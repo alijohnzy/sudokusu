@@ -10,7 +10,7 @@ let {
 } = $props()
 </script>
 
-<div class="mx-auto mt-4 grid max-w-[500px] grid-cols-5 gap-2">
+<div data-area="number-pad" class="mx-auto mt-4 grid max-w-[500px] grid-cols-5 gap-2">
     {#each Array.from({ length: size }, (_, i) => i + 1) as number (number)}
         <button
             data-numpad={number}

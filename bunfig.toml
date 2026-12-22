@@ -1,0 +1,4 @@
+[install]
+# Supply-chain guard: only install package versions that have been
+# published on the registry for at least 7 days (value is in seconds).
+minimumReleaseAge = 604800

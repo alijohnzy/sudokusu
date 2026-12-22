@@ -4,7 +4,7 @@ import {
 	setSudokusuContent,
 	type SudokuCell,
 } from "./ts"
-import { browser } from "$app/environment"
+import { browser } from "$app/env"
 import Timer from "./components/Timer.svelte"
 import GameMenu from "./components/GameMenu.svelte"
 import GameHeader from "./components/GameHeader.svelte"
@@ -22,7 +22,6 @@ import {
 import type { GameMode } from "./ts/types"
 import { SvelteSet } from "svelte/reactivity"
 
-let gridRef: HTMLDivElement
 let isWon = $state(false)
 let showMenu = $state(true)
 let {
@@ -135,10 +134,6 @@ $effect(() => {
 
 function toggleGuessMode() {
 	isGuess = !isGuess
-}
-
-function handleGridClick() {
-	gridRef?.focus()
 }
 
 function handleNextDifficulty() {
@@ -309,7 +304,6 @@ function isNumberDisabled(num: number): boolean {
     bind:selectedCell
     {highlightedNumber}
     onKeydown={handleKeydown}
-    onGridClick={handleGridClick}
     onCellClick={handleCellClick}
     onToggleGuess={toggleGuessMode}
 />

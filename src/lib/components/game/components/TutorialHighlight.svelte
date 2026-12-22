@@ -22,8 +22,10 @@ function getHighlightPosition() {
             element = document.querySelector(`[data-tutorial="${target}"]`)
             break
         case 'cell':
-            // Target specific cell or empty cells
-            element = document.querySelector(`[data-cell="${target}"]`)
+            // Target specific cell or the first empty cell
+            element = document.querySelector(
+                target === "empty" ? "[data-cell][data-empty]" : `[data-cell="${target}"]`
+            )
             break
         case 'area':
             // Target larger areas like the grid or number pad
