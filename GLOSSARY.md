@@ -30,7 +30,7 @@ _Avoid_: Retry, second attempt, rematch
 
 **Result**:
 The Stars, time and Mistakes of a finished Attempt. A player has at most one per Level.
-_Avoid_: Score, points
+_Avoid_: Score
 
 **Mistake**:
 A wrong number entered in a cell. Entering the number already showing there again is not another Mistake.
@@ -43,3 +43,11 @@ _Avoid_: Score, rating
 **Leaderboard**:
 The ranking of players on one Level by their Results: Stars first, then time. Results from different Levels are never ranked together.
 _Avoid_: High scores, global ranking
+
+**Points**:
+What a player earns for a Result on a Daily Level: its Stars, multiplied by 1 to 4 depending on the Size.
+_Avoid_: Score, stars
+
+**Monthly Ranking**:
+The ranking of players by the Points they earned in one calendar month, across all Daily Levels.
+_Avoid_: Leaderboard, global ranking, overall ranking
