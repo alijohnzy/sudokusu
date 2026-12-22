@@ -1,18 +1,16 @@
-/// <reference types="@sveltejs/kit" />
-/// <reference no-default-lib="true"/>
-/// <reference lib="esnext" />
-/// <reference lib="webworker" />
-
-const sw = self as unknown as ServiceWorkerGlobalScope
-import { build, files, version } from "$service-worker"
+import { self as sw } from "$app/service-worker"
+import { version } from "$app/env"
+import { assets, immutable } from "$app/manifest"
+import { asset } from "$app/paths"
+import type { AssetPath } from "$app/types"
 
 // Create a unique cache name for this deployment
 const CACHE = `game-sudokusu-${version ? version : ""}`
 
 const ASSETS = [
-	...build, // the app itself
-	...files, // everything in `static`
-]
+	...immutable, // the app itself
+	...assets, // everything in `static`
+].map(({ path }) => asset(path as AssetPath))
 
 sw.addEventListener("install", (event: ExtendableEvent) => {
 	// Create a new cache and add all files to it

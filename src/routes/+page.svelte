@@ -1,6 +1,6 @@
 <script lang="ts">
-import { browser } from "$app/environment";
-import Sudoku from "$lib/components/game/Sudoku.svelte";
+import { browser } from "$app/env";
+import Sudoku from "#lib/components/game/Sudoku.svelte";
 import { onMount } from "svelte";
 
 let size: 2 | 4 | 6 | 8 | 9 = $state(2)

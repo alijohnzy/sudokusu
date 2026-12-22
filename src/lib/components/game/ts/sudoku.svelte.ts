@@ -1,5 +1,5 @@
 import { SvelteMap, SvelteSet } from "svelte/reactivity"
-import {browser} from "$app/environment"
+import {browser} from "$app/env"
 import {
 	type BoxSize,
 	type GameMode,

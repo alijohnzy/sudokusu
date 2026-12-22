@@ -1,5 +1,5 @@
 import type { Statistics, MistakeCount, TimeCount } from "./types"
-import {browser} from "$app/environment"
+import {browser} from "$app/env"
 const DB_NAME = "sudokusuDB"
 export const GAME_STORE = "gameState"
 export const TIME_STORE = "timeState"
@@ -142,7 +142,7 @@ export async function storeInIndexedDB(
 	}
 }
 
-export async function fetchFromIndexedDB(key: string): Promise<gameStateType | Statistics> {
+export async function fetchFromIndexedDB(key: string): Promise<gameStateType | Statistics | null> {
   if (!browser) return null
 	try {
 		const db = await openDB()
