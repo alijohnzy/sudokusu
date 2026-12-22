@@ -1,5 +1,7 @@
 <script lang="ts">
 import { browser } from "$app/env";
+import { page } from "$app/state";
+import Prototype from "#lib/components/game/prototype/Prototype.svelte"; // PROTOTYPE, never merge
 import Sudoku from "#lib/components/game/Sudoku.svelte";
 import { onMount } from "svelte";
 
@@ -23,6 +25,9 @@ $effect(() => {
 })
 </script>
 
+{#if page.url.searchParams.has("variant")}
+<Prototype />
+{:else}
 <div class="min-h-screen transition-colors" class:dark={darkMode}>
     <div class="min-h-screen mx-auto p-4 {isGuess ? 'bg-green-50 dark:bg-[#08130b]': 'bg-yellow-50 dark:bg-gray-900'}">
 
@@ -30,6 +35,7 @@ $effect(() => {
     	<Sudoku bind:size bind:darkMode bind:isGuess />
     </div>
 </div>
+{/if}
 
 <style>
 /* Add smooth transitions */
