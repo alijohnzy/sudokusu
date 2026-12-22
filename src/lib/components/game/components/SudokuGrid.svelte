@@ -6,7 +6,6 @@ let {
 	selectedCell = $bindable(null),
 	highlightedNumber = null,
 	onKeydown,
-	onGridClick,
 	onCellClick,
 	onToggleGuess,
 }: {
@@ -14,7 +13,6 @@ let {
 	selectedCell: SudokuCell | null
 	highlightedNumber: number | null
 	onKeydown: (event: KeyboardEvent) => void
-	onGridClick: () => void
 	onCellClick: (cell: SudokuCell) => void
 	onToggleGuess: () => void
 } = $props()
@@ -83,12 +81,12 @@ function getCellClasses(cell: SudokuCell): string {
     style:grid-template-columns={`repeat(${game.size}, minmax(0, 1fr))`}
     style:max-width="500px"
     onkeydown={onKeydown}
-    onclick={onGridClick}
+    onclick={(event) => event.currentTarget.focus({ preventScroll: true })}
     role="button"
     tabindex="0"
 >
     {#each game.sudoku.values() as cell (cell)}
-        <div data-cell={`${cell.x}-${cell.y}`} class="relative {getCellClasses(cell)}">
+        <div data-cell={`${cell.x}-${cell.y}`} data-empty={cell.val === 0 || undefined} class="relative {getCellClasses(cell)}">
             <input
                 readonly
                 value={cell.guess.size > 0 && !cell.val ? "" : cell.val || ""}

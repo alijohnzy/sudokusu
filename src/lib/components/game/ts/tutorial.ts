@@ -25,7 +25,7 @@ export const TUTORIAL_STEPS: {
 	{
 		title: "Enter Numbers",
 		message: "Use the number pad below or your keyboard to enter numbers.",
-		highlight: { type: "number", target: "pad" },
+		highlight: { type: "area", target: "number-pad" },
 	},
 	{
 		title: "Taking Notes",

@@ -22,7 +22,6 @@ import {
 import type { GameMode } from "./ts/types"
 import { SvelteSet } from "svelte/reactivity"
 
-let gridRef: HTMLDivElement | undefined
 let isWon = $state(false)
 let showMenu = $state(true)
 let {
@@ -135,10 +134,6 @@ $effect(() => {
 
 function toggleGuessMode() {
 	isGuess = !isGuess
-}
-
-function handleGridClick() {
-	gridRef?.focus()
 }
 
 function handleNextDifficulty() {
@@ -309,7 +304,6 @@ function isNumberDisabled(num: number): boolean {
     bind:selectedCell
     {highlightedNumber}
     onKeydown={handleKeydown}
-    onGridClick={handleGridClick}
     onCellClick={handleCellClick}
     onToggleGuess={toggleGuessMode}
 />

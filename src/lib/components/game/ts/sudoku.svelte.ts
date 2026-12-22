@@ -219,8 +219,8 @@ export class SudokuGame {
 		const mode = this.size as GameMode
 		const modeStats = this.statistics.modes[mode]
 
+		// Mistakes are already added to the statistics as they happen, in isValid()
 		modeStats.gamesWon++
-		modeStats.mistakes += this.mistakes.current
 
 		switch (this.getStars(this.mistakes.current)) {
 			case 4:
@@ -244,7 +244,6 @@ export class SudokuGame {
 			modeStats.longestWin = this.time.timeElapsed
 		}
 
-		this.statistics.totalMistakes += this.mistakes.current
 		this.statistics.totalGamesWon++
 
 		await this.saveStatistics()
