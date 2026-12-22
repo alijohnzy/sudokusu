@@ -20,8 +20,16 @@ _Avoid_: Fixed cells, clues, hints
 The dimensions of a board: 2×2, 4×4, 6×6, 8×8 or 9×9.
 _Avoid_: Level, game mode
 
+**Attempt**:
+A player's one play of a Level that counts, from pressing Start until the board is finished. It cannot be started over.
+_Avoid_: Run, try, session
+
+**Replay**:
+Any play of a Level after the player's Attempt is finished. It never counts.
+_Avoid_: Retry, second attempt, rematch
+
 **Result**:
-The Stars, time and Mistakes a player ends with after finishing a Level.
+The Stars, time and Mistakes of a finished Attempt. A player has at most one per Level.
 _Avoid_: Score, points
 
 **Mistake**:
