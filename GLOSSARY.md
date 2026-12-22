@@ -51,3 +51,7 @@ _Avoid_: Score, stars
 **Monthly Ranking**:
 The ranking of players by the Points they earned in one calendar month, across all Daily Levels.
 _Avoid_: Leaderboard, global ranking, overall ranking
+
+**Nickname**:
+The public name a signed-in player picks, unique among all players. A player without one is hidden from every public list.
+_Avoid_: Username, display name, Google name
