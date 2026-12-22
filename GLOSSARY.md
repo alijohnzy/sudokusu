@@ -20,6 +20,18 @@ _Avoid_: Fixed cells, clues, hints
 The dimensions of a board: 2×2, 4×4, 6×6, 8×8 or 9×9.
 _Avoid_: Level, game mode
 
+**Result**:
+The Stars, time and Mistakes a player ends with after finishing a Level.
+_Avoid_: Score, points
+
+**Mistake**:
+A wrong number entered in a cell. Entering the number already showing there again is not another Mistake.
+_Avoid_: Error, wrong guess
+
+**Stars**:
+The rating of a finished board, from one to four, based only on Mistakes. Four Stars means none, also called a perfect game.
+_Avoid_: Score, rating
+
 **Leaderboard**:
-The ranking of players on one Level. Results from different Levels are never ranked together.
+The ranking of players on one Level by their Results: Stars first, then time. Results from different Levels are never ranked together.
 _Avoid_: High scores, global ranking
