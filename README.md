@@ -1,38 +1,37 @@
-# sv
+# SudokuSu
 
-Everything you need to build a Svelte project, powered by [`sv`](https://github.com/sveltejs/cli).
+A small sudoku game for the browser. It works offline and can be installed on your phone or computer.
 
-## Creating a project
+**Play it at [sudokusu.app](https://sudokusu.app)**
 
-If you're seeing this, you've probably already done this step. Congrats!
+- Boards from 2×2 to 9×9, with a tutorial for beginners
+- Pencil marks, statistics and dark mode
+- No account needed: your game is saved on your device
 
-```sh
-# create a new project in the current directory
-npx sv create
+Sign-in, shared boards and leaderboards are planned. The [spec](https://github.com/alijohnzy/sudokusu/issues/28) describes how they will work.
 
-# create a new project in my-app
-npx sv create my-app
-```
+## Development
 
-## Developing
-
-Once you've created a project and installed dependencies with `npm install` (or `pnpm install` or `yarn`), start a development server:
+You need [Bun](https://bun.sh) and the Node version from `.node-version`.
 
 ```sh
-npm run dev
-
-# or start the server and open the app in a new browser tab
-npm run dev -- --open
+bun install
+bun run dev
 ```
 
-## Building
+| Command           | What it does                          |
+| ----------------- | ------------------------------------- |
+| `bun run dev`     | starts the game with live reload      |
+| `bun run build`   | makes the production build            |
+| `bun run preview` | serves that build on port 4173        |
+| `bun run check`   | checks the types                      |
+| `bun run lint`    | checks formatting and code style      |
+| `bun run test`    | runs the unit tests and browser tests |
 
-To create a production version of your app:
+The browser tests need `bunx playwright install chromium` once.
 
-```sh
-npm run build
-```
+It is built with [SvelteKit](https://svelte.dev/docs/kit), Svelte 5 and Tailwind CSS. [CLAUDE.md](CLAUDE.md) explains how the code is organised, and [GLOSSARY.md](GLOSSARY.md) defines the words we use for the game.
 
-You can preview the production build with `npm run preview`.
+## License
 
-> To deploy your app, you may need to install an [adapter](https://svelte.dev/docs/kit/adapters) for your target environment.
+[MIT](LICENSE)

@@ -26,10 +26,10 @@ bun run test:e2e       # playwright; builds and previews on :4173 first
 Single test file or Vitest project:
 
 ```sh
-bunx vitest run src/demo.spec.ts
-bunx vitest run --project server   # node environment: src/**/*.{test,spec}.ts
+bunx vitest run src/routes/page.svelte.spec.ts
+bunx vitest run --project server   # node environment: src/**/*.{test,spec}.ts (none yet, so it exits with an error)
 bunx vitest run --project client   # real Chromium: src/**/*.svelte.{test,spec}.ts
-bunx playwright test e2e/demo.test.ts
+bunx playwright test e2e/game.test.ts
 ```
 
 Browser tests need `bunx playwright install chromium` once per Playwright version. `expect.requireAssertions` is on, so a unit test without an assertion fails.
@@ -63,11 +63,7 @@ There is one route, `src/routes/+page.svelte`, with `ssr = false`. It renders `S
 
 **Tutorial highlights** find their target through `data-*` attributes (`data-cell`, `data-numpad`, `data-tutorial`, `data-area`) in `TutorialHighlight.svelte`, driven by the steps in `ts/tutorial.ts`. Check them when changing the markup of the grid or number pad.
 
-**Auth and database are scaffolding, fully commented out**: `src/hooks.server.ts`, `src/lib/server/auth.ts` and `src/lib/server/db/`. The Drizzle, libSQL and Oslo packages and the `db:*` scripts (which need `DATABASE_URL`, see `.env.example`) exist only for that code.
-
 ## Configuration
 
 - There is no `svelte.config.js`. SvelteKit 3 takes its options as arguments to `sveltekit()` in `vite.config.ts`, and `eslint.config.js` reads them back through `@sveltejs/load-config`.
 - `$lib` no longer exists. Use `#lib/...`, declared under `imports` in `package.json`, and include the file extension (`#lib/components/game/Sudoku.svelte`). `$app/environment` is now `$app/env`.
-- `biome.json` matches the style of the game code (no semicolons, double quotes), but Biome is not a dependency and no script runs it.
-- `svelte-complete-medium.txt` is a 500 KB dump of old Svelte docs. Do not read it whole; it also predates SvelteKit 3.
