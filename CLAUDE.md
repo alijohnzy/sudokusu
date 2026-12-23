@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 SudokuSu: an offline-capable, client-only sudoku PWA (SvelteKit 3 + Svelte 5 runes, Vite 8, Tailwind CSS v4), deployed to Vercel via `@sveltejs/adapter-vercel`. The lockfile is `bun.lock`, so install with `bun install`.
 
-- **Everything runs on Bun 1.4, and Node is not needed.** `run.bun` in `bunfig.toml` makes `bun run` use Bun even for tools that ask for Node. `bunx` ignores that setting, so write `bun run <tool>` or `bunx --bun <tool>`. On Vercel, the server function runs on Bun 1.4 (`runtime` in `vite.config.ts`), but the build uses the Bun that Vercel ships, 1.3.14 in December 2026.
+- **Everything runs on Bun 1.4, and Node is not needed.** `run.bun` in `bunfig.toml` makes `bun run` use Bun even for tools that ask for Node. `bunx` ignores that setting, so write `bun run <tool>` or `bunx --bun <tool>`. On Vercel, `runtime` in `vite.config.ts` sets the Bun version of the server function, and `vercel.json` the one that builds. Keep the build on 1.4 or newer: Vercel's own Bun, 1.3.14 in December 2026, crashes while running Vite.
 - **`bunfig.toml` sets `install.minimumReleaseAge` to 7 days.** Bun will not install a version published less than a week ago, and `bun outdated` marks held-back versions with `*`. Keep the rule.
 - TypeScript stays on 6.0.x: SvelteKit 3 accepts `^6 || ^7.1`, but typescript-eslint requires `<6.1`. `@types/node` is only there for the types of the `node:` modules, which Bun also provides.
 
