@@ -5,7 +5,7 @@ A small sudoku game played in the browser, where players can compete on the same
 ## Language
 
 **Level**:
-One fixed board with exactly one solution that anyone can open through its own link. Every player of a Level gets the same Givens.
+One fixed board with exactly one solution, in one Game Mode, that anyone can open through its own link. Every player of a Level gets the same Givens.
 _Avoid_: Puzzle, map, difficulty
 
 **Daily Level**:
