@@ -1,17 +1,17 @@
-import { getContext, setContext } from "svelte"
-import { SudokuGame } from "./sudoku.svelte"
-import type { SudokuCell } from "./types"
+import { getContext, setContext } from 'svelte';
+import { SudokuGame } from './sudoku.svelte';
+import type { SudokuCell } from './types';
 
-export { SudokuGame }
+export { SudokuGame };
 
-export type { SudokuCell }
+export type { SudokuCell };
 
-const key = Symbol("Sudokusu")
+const key = Symbol('Sudokusu');
 
-export function setSudokusuContent(){
-  setContext(key, new SudokuGame())
+export function setSudokusuContent() {
+	setContext(key, new SudokuGame());
 }
 
-export function getSudokusuContent():SudokuGame{
-  return getContext(key)
+export function getSudokusuContent(): SudokuGame {
+	return getContext(key);
 }

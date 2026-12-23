@@ -34,7 +34,7 @@ bun run playwright test e2e/game.test.ts
 
 Browser tests need `bunx playwright install chromium` once per Playwright version. `expect.requireAssertions` is on, so a unit test without an assertion fails.
 
-`bun run lint` does not pass: most of `src/lib/components/game` was never formatted with Prettier, and ESLint reports about 20 long-standing errors. Compare against that baseline instead of expecting a clean run, and do not run `bun run format` as part of an unrelated change, since it rewrites about 24 files.
+`bun run lint` passes, so keep it that way: run `bun run format` before committing.
 
 ## Architecture
 

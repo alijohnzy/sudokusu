@@ -1,56 +1,56 @@
-import type { SvelteSet } from "svelte/reactivity"
+import type { SvelteSet } from 'svelte/reactivity';
 
 export interface BoxSize {
-	width: number
-	height: number
+	width: number;
+	height: number;
 }
 export interface MistakeCount {
-	current: number
-	total: number
+	current: number;
+	total: number;
 }
 export interface TimeCount {
-	timeElapsed: number
-	totalTime: number
+	timeElapsed: number;
+	totalTime: number;
 }
 
 export interface SudokuCell {
-	x: number
-	y: number
-	guess: SvelteSet<number>
-	val: number
-	isFixed: boolean
-	isValid: boolean
-	solution: number
+	x: number;
+	y: number;
+	guess: SvelteSet<number>;
+	val: number;
+	isFixed: boolean;
+	isValid: boolean;
+	solution: number;
 }
 
 export type gameState = {
-	size: number
-	autoPause: number
-	sudoku: [number, SudokuCell][]
-	remainingNumbers: [number, number][]
-	mistakes: MistakeCount
-}
+	size: number;
+	autoPause: number;
+	sudoku: [number, SudokuCell][];
+	remainingNumbers: [number, number][];
+	mistakes: MistakeCount;
+};
 
-export type GameMode = 2 | 4 | 6 | 8 | 9
+export type GameMode = 2 | 4 | 6 | 8 | 9;
 
 export interface ModeStats {
-	gamesWon: number
-	fastestWin: number | null
-	longestWin: number | null
-	totalPlayTime: number
-	mistakes: number
-	perfectGames: number
-	threeStarGames: number
-	twoStarGames: number
-	oneStarGames: number
+	gamesWon: number;
+	fastestWin: number | null;
+	longestWin: number | null;
+	totalPlayTime: number;
+	mistakes: number;
+	perfectGames: number;
+	threeStarGames: number;
+	twoStarGames: number;
+	oneStarGames: number;
 }
 
 export interface Statistics {
 	modes: {
-		[key in GameMode]: ModeStats
-	}
-	totalMistakes: number
-	totalGamesWon: number
+		[key in GameMode]: ModeStats;
+	};
+	totalMistakes: number;
+	totalGamesWon: number;
 }
 
 export const DEFAULT_MODE_STATS: ModeStats = {
@@ -62,8 +62,8 @@ export const DEFAULT_MODE_STATS: ModeStats = {
 	perfectGames: 0,
 	threeStarGames: 0,
 	twoStarGames: 0,
-	oneStarGames: 0,
-}
+	oneStarGames: 0
+};
 
 export const DEFAULT_STATISTICS: Statistics = {
 	modes: {
@@ -71,8 +71,8 @@ export const DEFAULT_STATISTICS: Statistics = {
 		4: { ...DEFAULT_MODE_STATS },
 		6: { ...DEFAULT_MODE_STATS },
 		8: { ...DEFAULT_MODE_STATS },
-		9: { ...DEFAULT_MODE_STATS },
+		9: { ...DEFAULT_MODE_STATS }
 	},
 	totalMistakes: 0,
-	totalGamesWon: 0,
-}
+	totalGamesWon: 0
+};
