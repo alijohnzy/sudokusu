@@ -12,7 +12,7 @@ Sign-in, shared boards and leaderboards are planned. The [spec](https://github.c
 
 ## Development
 
-You need [Bun](https://bun.sh) and the Node version from `.node-version`.
+You need [Bun](https://bun.sh) 1.4 or newer. Node is not needed.
 
 ```sh
 bun install

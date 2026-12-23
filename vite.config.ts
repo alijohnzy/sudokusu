@@ -24,7 +24,7 @@ export default defineConfig({
 		tailwindcss(),
 		sveltekit({
 			preprocess: vitePreprocess(),
-			adapter: adapter(),
+			adapter: adapter({ runtime: 'bun1.4.x' }),
 			version: {
 				name: getVersion(),
 				pollInterval: 30000
