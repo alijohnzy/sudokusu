@@ -194,7 +194,8 @@
 
 		if (cell) {
 			if (isGuess) {
-				cell.guess?.has(num) ? cell.guess?.delete(num) : cell.guess?.add(num);
+				if (cell.guess?.has(num)) cell.guess.delete(num);
+				else cell.guess?.add(num);
 			} else {
 				cell.val = num;
 				// Always update isValid

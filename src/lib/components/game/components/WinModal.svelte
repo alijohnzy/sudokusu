@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { fade, fly } from 'svelte/transition';
-	import { getSudokusuContent, type SudokuGame } from '../ts';
+	import { getSudokusuContent } from '../ts';
 	import type { GameMode } from '../ts/types';
 	import { formatTime } from '../utils/formatTime';
 
@@ -42,7 +42,7 @@
 
 		<!-- Stars Display -->
 		<div class="mb-4 flex justify-center gap-1 text-3xl">
-			{#each Array(stars) as _, i}
+			{#each { length: stars }, i (i)}
 				<span
 					class="transform text-yellow-400 dark:text-yellow-500"
 					style="animation: bounce 0.5s {i * 0.1}s"
@@ -50,7 +50,7 @@
 					★
 				</span>
 			{/each}
-			{#each Array(4 - stars) as _}
+			{#each { length: 4 - stars }, i (i)}
 				<span class="text-gray-300 dark:text-gray-600">★</span>
 			{/each}
 		</div>

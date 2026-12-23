@@ -154,6 +154,7 @@ export class SudokuGame {
 	}
 
 	private generateFullSolution(): Map<number, number> {
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- only used while making a board
 		const solution = new Map<number, number>();
 		// Initialize empty grid
 		for (let y = 1; y <= this.size; y++) {
@@ -278,7 +279,7 @@ export class SudokuGame {
 
 		// If we have too many numbers showing, hide some
 		if (shownNumbers > maxNumbers) {
-			const fixedCells = cells.filter(([_, cell]) => cell.isFixed).map(([id]) => id);
+			const fixedCells = cells.filter(([, cell]) => cell.isFixed).map(([id]) => id);
 
 			// Shuffle fixed cells
 			for (let i = fixedCells.length - 1; i > 0; i--) {
@@ -301,7 +302,7 @@ export class SudokuGame {
 		}
 		// If we don't have enough numbers showing, show more
 		else if (shownNumbers < minNumbers) {
-			const emptyCells = cells.filter(([_, cell]) => !cell.isFixed).map(([id]) => id);
+			const emptyCells = cells.filter(([, cell]) => !cell.isFixed).map(([id]) => id);
 
 			// Shuffle empty cells
 			for (let i = emptyCells.length - 1; i > 0; i--) {
@@ -325,6 +326,7 @@ export class SudokuGame {
 
 		// For larger grids (>6), ensure at least one of each number is shown
 		if (this.size > 6) {
+			// eslint-disable-next-line svelte/prefer-svelte-reactivity -- only used while making a board
 			const shownNumbers = new Set(
 				Array.from(this.sudoku.values())
 					.filter((cell) => cell.isFixed)
@@ -334,7 +336,7 @@ export class SudokuGame {
 			// For each missing number, find a cell with that solution and show it
 			for (let num = 1; num <= this.size; num++) {
 				if (!shownNumbers.has(num)) {
-					const availableCell = cells.find(([_, cell]) => !cell.isFixed && cell.solution === num);
+					const availableCell = cells.find(([, cell]) => !cell.isFixed && cell.solution === num);
 
 					if (availableCell) {
 						const [id, cell] = availableCell;
@@ -373,6 +375,7 @@ export class SudokuGame {
 	getUsedNumbersInBox(x: number, y: number): Set<number> {
 		const boxStartX = Math.floor((x - 1) / this.boxSize.width) * this.boxSize.width + 1;
 		const boxStartY = Math.floor((y - 1) / this.boxSize.height) * this.boxSize.height + 1;
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- made new on every call
 		const usedNumbers = new Set<number>();
 
 		for (let i = boxStartY; i < boxStartY + this.boxSize.height; i++) {

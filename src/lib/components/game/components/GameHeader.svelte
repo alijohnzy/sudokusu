@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { getSudokusuContent, type SudokuGame } from '../ts';
+	import { getSudokusuContent } from '../ts';
 	import { formatTime } from '../utils/formatTime';
 
 	let {
@@ -15,10 +15,10 @@
 	<div class="flex flex-col items-center">
 		<span>Mistakes: {game.mistakes.current}</span>
 		<div class="flex gap-1">
-			{#each Array(game.getStars(game.mistakes.current)) as _}
+			{#each { length: game.getStars(game.mistakes.current) }, i (i)}
 				<span class="text-yellow-400 dark:text-yellow-500">★</span>
 			{/each}
-			{#each Array(4 - game.getStars(game.mistakes.current)) as _}
+			{#each { length: 4 - game.getStars(game.mistakes.current) }, i (i)}
 				<span class="text-gray-300 dark:text-gray-600">★</span>
 			{/each}
 		</div>
