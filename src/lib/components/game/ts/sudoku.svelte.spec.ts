@@ -1,21 +1,105 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { hasOneSolution } from '#lib/rules/board.ts';
 import { clearIndexedDB } from './indexedDB';
 import { SudokuGame } from './sudoku.svelte';
 
+beforeEach(clearIndexedDB);
+
+async function openGame() {
+	const game = new SudokuGame();
+	await expect.poll(() => game.init).toBe(false);
+	return game;
+}
+
+/** Starts a new 4×4 and picks an empty cell with two different wrong numbers for it. */
+async function startGame() {
+	const game = await openGame();
+	await game.reload(4);
+	const [id, cell] = [...game.sudoku].find(([, cell]) => !cell.isFixed)!;
+	const [wrong, otherWrong] = [1, 2, 3, 4].filter((number) => number !== cell.solution);
+	return { game, id, right: cell.solution, wrong, otherWrong };
+}
+
 describe('SudokuGame statistics', () => {
-	beforeEach(clearIndexedDB);
-
 	it('counts a mistake once when the game is won', async () => {
-		const game = new SudokuGame();
-		await expect.poll(() => game.init).toBe(false);
-		await game.reload(4);
+		const { game, id, wrong } = await startGame();
 
-		const [id, cell] = [...game.sudoku].find(([, cell]) => !cell.isFixed)!;
-		game.isValid(id, (cell.solution % 4) + 1);
+		game.enterNumber(id, wrong);
 		await game.handleGameWon();
 
 		expect(game.statistics.modes[4].gamesWon).toBe(1);
 		expect(game.statistics.modes[4].mistakes).toBe(1);
 		expect(game.statistics.totalMistakes).toBe(1);
+	});
+});
+
+describe('entering a number', () => {
+	it('counts every wrong number as a Mistake', async () => {
+		const { game, id, wrong, otherWrong } = await startGame();
+
+		game.enterNumber(id, wrong);
+		game.enterNumber(id, otherWrong);
+		game.enterNumber(id, wrong);
+
+		expect(game.mistakes.current).toBe(3);
+	});
+
+	it('does not count the number already showing again', async () => {
+		const { game, id, wrong } = await startGame();
+
+		game.enterNumber(id, wrong);
+		game.enterNumber(id, wrong);
+
+		expect(game.mistakes.current).toBe(1);
+		expect(game.sudoku.get(id)).toMatchObject({ val: wrong, isValid: false });
+	});
+
+	it('counts a wrong number again after it was erased', async () => {
+		const { game, id, wrong } = await startGame();
+
+		game.enterNumber(id, wrong);
+		game.enterNumber(id, 0);
+		expect(game.sudoku.get(id)).toMatchObject({ val: 0, isValid: true });
+		game.enterNumber(id, wrong);
+
+		expect(game.mistakes.current).toBe(2);
+	});
+
+	it('keeps a correct number for good', async () => {
+		const { game, id, right, wrong } = await startGame();
+		const left = game.remainingNumbers.get(right)!;
+
+		game.enterNumber(id, right);
+		game.enterNumber(id, right);
+		game.enterNumber(id, wrong);
+
+		expect(game.mistakes.current).toBe(0);
+		expect(game.sudoku.get(id)).toMatchObject({ val: right, isFixed: true });
+		expect(game.remainingNumbers.get(right)).toBe(left - 1);
+	});
+});
+
+describe('a new board', () => {
+	const givens = (game: SudokuGame) =>
+		[...game.sudoku.values()].map((cell) => (cell.isGiven ? cell.val : 0));
+
+	it('has exactly one solution', async () => {
+		const game = await openGame();
+		await game.reload(9);
+
+		expect(hasOneSolution(9, givens(game))).toBe(true);
+	});
+
+	it('remembers its Givens after numbers were entered and the game was reopened', async () => {
+		const { game, id, right } = await startGame();
+		const before = givens(game);
+
+		game.enterNumber(id, right);
+		await game.saveGame();
+		const reopened = await openGame();
+
+		expect(reopened.sudoku.get(id)).toMatchObject({ val: right, isFixed: true });
+		expect(givens(reopened)).toEqual(before);
+		expect(before.filter(Boolean).length).toBeGreaterThan(0);
 	});
 });

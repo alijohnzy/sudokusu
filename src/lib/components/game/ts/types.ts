@@ -19,6 +19,8 @@ export interface SudokuCell {
 	guess: SvelteSet<number>;
 	val: number;
 	isFixed: boolean;
+	/** One of the Givens. Unknown in games saved before this was added, so those cannot be shared. */
+	isGiven?: boolean;
 	isValid: boolean;
 	solution: number;
 }

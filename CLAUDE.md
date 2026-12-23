@@ -26,8 +26,8 @@ bun run test:e2e       # playwright; builds and previews on :4173 first
 Single test file or Vitest project:
 
 ```sh
-bun run vitest run src/routes/page.svelte.spec.ts
-bun run vitest run --project server   # node environment: src/**/*.{test,spec}.ts (none yet, so it exits with an error)
+bun run vitest run src/lib/rules/board.spec.ts
+bun run vitest run --project server   # node environment: src/**/*.{test,spec}.ts
 bun run vitest run --project client   # real Chromium: src/**/*.svelte.{test,spec}.ts
 bun run playwright test e2e/game.test.ts
 ```
@@ -38,21 +38,23 @@ Browser tests need `bunx playwright install chromium` once per Playwright versio
 
 ## Architecture
 
-There is one route, `src/routes/+page.svelte`, with `ssr = false`. It renders `Sudoku.svelte`; everything else lives in `src/lib/components/game/`.
+There is one route, `src/routes/+page.svelte`, with `ssr = false`. It renders `Sudoku.svelte`; everything else lives in `src/lib/components/game/`, except the rules.
 
-**Game state is one class instance shared through context.** `SudokuGame` (`ts/sudoku.svelte.ts`) holds the board, mistakes, time, statistics and remaining counts, and does puzzle generation, validation and persistence. `Sudoku.svelte` calls `setSudokusuContent()`; child components call `getSudokusuContent()` (`ts/index.ts`) and read the instance directly.
+**The rules of the game are plain functions in `src/lib/rules/`**: making and checking boards, and Stars. They know nothing about screens, storage or Svelte, because the server will use them too. Their tests run in Bun without a browser. The words come from `GLOSSARY.md`.
 
-**`Sudoku.svelte` is the controller for UI state**: selected cell, paused, won, menu and tutorial visibility. Child components are presentational and report through callback props. Keyboard and number pad input both end in `handleNumberSelect`, which validates the entry, updates pencil marks, checks for a win and saves.
+**Game state is one class instance shared through context.** `SudokuGame` (`ts/sudoku.svelte.ts`) holds the board, mistakes, time, statistics and remaining counts, and does entering numbers and persistence. `Sudoku.svelte` calls `setSudokusuContent()`; child components call `getSudokusuContent()` (`ts/index.ts`) and read the instance directly.
+
+**`Sudoku.svelte` is the controller for UI state**: selected cell, paused, won, menu and tutorial visibility. Child components are presentational and report through callback props. Keyboard and number pad input both end in `handleNumberSelect`, which toggles a pencil mark or calls `game.enterNumber`, then checks for a win and saves.
 
 **Board size has two copies.** `size` is a bindable prop owned by `+page.svelte`, and `game.size` is the size of the loaded puzzle. An effect in `Sudoku.svelte` calls `game.reload(size)` whenever they differ, which generates a new puzzle. `reload` does nothing while `game.init` is true, meaning the saved game is still loading.
 
 **Board model:**
 
 - `game.sudoku` is a `SvelteMap` keyed by cell id, `size * (y - 1) + x`, with **1-based** `x` and `y`. A `selectedCell.x` of 0 means nothing is selected.
-- `cell.isFixed` is true for the given numbers and also for correct entries by the player, so solved cells cannot be edited.
-- An entry is compared with the stored `cell.solution`, not with the sudoku rules. Generation does not check that a puzzle has a unique solution, so a rule-abiding entry can still count as a mistake.
+- `cell.isFixed` is true for the given numbers and also for correct entries by the player, so solved cells cannot be edited. `cell.isGiven` is true only for the Givens, and missing in games saved before December 2026.
+- Every new board has exactly one solution, so an entry is simply compared with the stored `cell.solution`. Entering the number already showing is not another Mistake.
 - The puzzle is won when every count in `remainingNumbers` is 0.
-- Sizes are 2, 4, 6, 8 and 9. Box dimensions are in `GRIDSIZE`. Adding a size also means updating `GameMode` and `DEFAULT_STATISTICS` in `ts/types.ts` and the hardcoded size lists in `Sudoku.svelte`, `GameMenu.svelte`, `WinModal.svelte` and `StatisticView.svelte`.
+- Sizes are 2, 4, 6, 8 and 9. Adding a size means updating `Size`, `BOX` and `GIVENS` in `src/lib/rules/board.ts`, `DEFAULT_STATISTICS` in `ts/types.ts` and the hardcoded size lists in `Sudoku.svelte`, `GameMenu.svelte`, `WinModal.svelte` and `StatisticView.svelte`.
 
 **Persistence** is in the browser only:
 

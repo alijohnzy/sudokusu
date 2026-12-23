@@ -197,19 +197,7 @@
 				if (cell.guess?.has(num)) cell.guess.delete(num);
 				else cell.guess?.add(num);
 			} else {
-				cell.val = num;
-				// Always update isValid
-				const isValidGuess = num === 0 || game.isValid(id, num);
-				cell.isValid = isValidGuess;
-				// Only make it fixed if it's a correct guess
-				if (isValidGuess && num !== 0) {
-					cell.isFixed = true;
-					cell.guess?.clear();
-					game.updateGuessesInBox(selectedCell.x, selectedCell.y, num);
-				} else {
-					// Ensure cell stays unfixed if wrong or erased
-					cell.isFixed = false;
-				}
+				game.enterNumber(id, num);
 
 				// Force a reactive update by accessing selectedCell
 				selectedCell = {

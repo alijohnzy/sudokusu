@@ -1,5 +1,7 @@
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import { browser } from '$app/env';
+import { BOX, makeBoard } from '#lib/rules/board.ts';
+import { starsFor } from '#lib/rules/stars.ts';
 import {
 	type BoxSize,
 	type GameMode,
@@ -11,14 +13,6 @@ import {
 	type gameState
 } from './types';
 import { storeInIndexedDB, fetchFromIndexedDB, saveTime, loadTime, GAME_STORE } from './indexedDB';
-
-const GRIDSIZE: Map<number, BoxSize> = new Map([
-	[9, { width: 3, height: 3 }], // 3x3 boxes
-	[8, { width: 4, height: 2 }], // 4x2 boxes
-	[6, { width: 3, height: 2 }], // 3x2 boxes
-	[4, { width: 2, height: 2 }], // 2x2 boxes
-	[2, { width: 2, height: 1 }] // 2x1 boxes
-]);
 
 export class SudokuGame {
 	sudoku: SvelteMap<number, SudokuCell> = new SvelteMap();
@@ -83,13 +77,6 @@ export class SudokuGame {
 		this.lastInteractionTime = Date.now();
 	}
 
-	getStars(mistakes: number): number {
-		if (mistakes === 0) return 4;
-		if (mistakes <= 2) return 3;
-		if (mistakes <= 4) return 2;
-		return 1;
-	}
-
 	async loadTime(): Promise<void> {
 		const loadedTime = await loadTime();
 		this.time = {
@@ -99,7 +86,7 @@ export class SudokuGame {
 	}
 
 	getBoxSize(): BoxSize {
-		return GRIDSIZE.get(this.size) ?? { width: 3, height: 3 };
+		return BOX[this.size || 9];
 	}
 
 	reduceRemainingNumbers(val: number) {
@@ -124,74 +111,6 @@ export class SudokuGame {
 		}
 	}
 
-	private isValidPlacement(grid: Map<number, number>, x: number, y: number, num: number): boolean {
-		if (num > this.size) return false;
-
-		// Check row
-		for (let i = 1; i <= this.size; i++) {
-			const id = this.size * (y - 1) + i;
-			if (i !== x && grid.get(id) === num) return false;
-		}
-
-		// Check column
-		for (let i = 1; i <= this.size; i++) {
-			const id = this.size * (i - 1) + x;
-			if (i !== y && grid.get(id) === num) return false;
-		}
-
-		// Check box
-		const boxStartX = Math.floor((x - 1) / this.boxSize.width) * this.boxSize.width + 1;
-		const boxStartY = Math.floor((y - 1) / this.boxSize.height) * this.boxSize.height + 1;
-
-		for (let i = boxStartY; i < boxStartY + this.boxSize.height; i++) {
-			for (let j = boxStartX; j < boxStartX + this.boxSize.width; j++) {
-				const id = this.size * (i - 1) + j;
-				if (x !== j && y !== i && grid.get(id) === num) return false;
-			}
-		}
-
-		return true;
-	}
-
-	private generateFullSolution(): Map<number, number> {
-		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- only used while making a board
-		const solution = new Map<number, number>();
-		// Initialize empty grid
-		for (let y = 1; y <= this.size; y++) {
-			for (let x = 1; x <= this.size; x++) {
-				const id = this.size * (y - 1) + x;
-				solution.set(id, 0);
-			}
-		}
-
-		this.fillGrid(solution, 1);
-		return solution;
-	}
-
-	private fillGrid(grid: Map<number, number>, position: number): boolean {
-		if (position > this.size * this.size) return true;
-
-		const y = Math.floor((position - 1) / this.size) + 1;
-		const x = ((position - 1) % this.size) + 1;
-		const numbers = Array.from({ length: this.size }, (_, i) => i + 1);
-
-		// Shuffle numbers for randomization
-		for (let i = numbers.length - 1; i > 0; i--) {
-			const j = Math.floor(Math.random() * (i + 1));
-			[numbers[i], numbers[j]] = [numbers[j], numbers[i]];
-		}
-
-		for (const num of numbers) {
-			if (this.isValidPlacement(grid, x, y, num)) {
-				grid.set(position, num);
-				if (this.fillGrid(grid, position + 1)) return true;
-				grid.set(position, 0);
-			}
-		}
-
-		return false;
-	}
-
 	private async loadStatistics(): Promise<void> {
 		const stats = (await fetchFromIndexedDB('statistics')) as Statistics;
 		if (stats) {
@@ -207,10 +126,10 @@ export class SudokuGame {
 		const mode = this.size as GameMode;
 		const modeStats = this.statistics.modes[mode];
 
-		// Mistakes are already added to the statistics as they happen, in isValid()
+		// Mistakes are already added to the statistics as they happen, in countMistake()
 		modeStats.gamesWon++;
 
-		switch (this.getStars(this.mistakes.current)) {
+		switch (starsFor(this.mistakes.current)) {
 			case 4:
 				modeStats.perfectGames++;
 				break;
@@ -238,116 +157,23 @@ export class SudokuGame {
 	}
 
 	generateSudoku(): void {
-		const solution = this.generateFullSolution();
 		this.sudoku.clear();
+		if (this.size === 0) return; // No size chosen yet
 
-		// Calculate minimum and maximum numbers to show based on grid size
-		const totalCells = this.size * this.size;
-		const minNumbers = Math.max(
-			Math.floor(totalCells * 0.3), // At least 30%
-			this.size > 2 ? this.size : 2 // At least 2 numbers for 2x2
-		);
-		const maxNumbers = Math.floor(totalCells * 0.7); // Never more than 70% filled
-
-		let shownNumbers = 0;
-
-		// First pass: Create the puzzle by selectively hiding numbers
-		for (let y = 1; y <= this.size; y++) {
-			for (let x = 1; x <= this.size; x++) {
-				const id = this.size * (y - 1) + x;
-				const solutionNum = solution.get(id) ?? 0;
-				// Adjust probability based on grid size
-				const showProbability = this.size > 6 ? 0.4 : this.size > 2 ? 0.3 : 0.2;
-				const isFixed = Math.random() < showProbability;
-
-				this.sudoku.set(id, {
-					x,
-					y,
-					val: isFixed ? solutionNum : 0,
-					isFixed: isFixed,
-					isValid: true,
-					solution: solutionNum,
-					guess: new SvelteSet()
-				});
-
-				if (isFixed) shownNumbers++;
-			}
-		}
-
-		// Second pass: Adjust number of shown cells if needed
-		const cells = Array.from(this.sudoku.entries());
-
-		// If we have too many numbers showing, hide some
-		if (shownNumbers > maxNumbers) {
-			const fixedCells = cells.filter(([, cell]) => cell.isFixed).map(([id]) => id);
-
-			// Shuffle fixed cells
-			for (let i = fixedCells.length - 1; i > 0; i--) {
-				const j = Math.floor(Math.random() * (i + 1));
-				[fixedCells[i], fixedCells[j]] = [fixedCells[j], fixedCells[i]];
-			}
-
-			// Hide cells until we reach maximum
-			while (shownNumbers > maxNumbers && fixedCells.length > 0) {
-				const id = fixedCells.pop();
-				if (id !== undefined) {
-					const cell = this.sudoku.get(id);
-					if (cell) {
-						cell.val = 0;
-						cell.isFixed = false;
-						shownNumbers--;
-					}
-				}
-			}
-		}
-		// If we don't have enough numbers showing, show more
-		else if (shownNumbers < minNumbers) {
-			const emptyCells = cells.filter(([, cell]) => !cell.isFixed).map(([id]) => id);
-
-			// Shuffle empty cells
-			for (let i = emptyCells.length - 1; i > 0; i--) {
-				const j = Math.floor(Math.random() * (i + 1));
-				[emptyCells[i], emptyCells[j]] = [emptyCells[j], emptyCells[i]];
-			}
-
-			// Fill cells until we reach minimum
-			while (shownNumbers < minNumbers && emptyCells.length > 0) {
-				const id = emptyCells.pop();
-				if (id !== undefined) {
-					const cell = this.sudoku.get(id);
-					if (cell) {
-						cell.val = cell.solution;
-						cell.isFixed = true;
-						shownNumbers++;
-					}
-				}
-			}
-		}
-
-		// For larger grids (>6), ensure at least one of each number is shown
-		if (this.size > 6) {
-			// eslint-disable-next-line svelte/prefer-svelte-reactivity -- only used while making a board
-			const shownNumbers = new Set(
-				Array.from(this.sudoku.values())
-					.filter((cell) => cell.isFixed)
-					.map((cell) => cell.val)
-			);
-
-			// For each missing number, find a cell with that solution and show it
-			for (let num = 1; num <= this.size; num++) {
-				if (!shownNumbers.has(num)) {
-					const availableCell = cells.find(([, cell]) => !cell.isFixed && cell.solution === num);
-
-					if (availableCell) {
-						const [id, cell] = availableCell;
-						this.sudoku.set(id, {
-							...cell,
-							val: cell.solution,
-							isFixed: true
-						});
-					}
-				}
-			}
+		const { givens, solution } = makeBoard(this.size);
+		for (const [i, val] of givens.entries()) {
+			const x = (i % this.size) + 1;
+			const y = Math.floor(i / this.size) + 1;
+			this.sudoku.set(this.cellID(x, y), {
+				x,
+				y,
+				val,
+				isFixed: val !== 0,
+				isGiven: val !== 0,
+				isValid: true,
+				solution: solution[i],
+				guess: new SvelteSet()
+			});
 		}
 	}
 
@@ -355,21 +181,32 @@ export class SudokuGame {
 		return this.size * (y - 1) + x;
 	}
 
-	isValid(id: number, num: number): boolean {
+	/** Enters a number, or erases it with 0. A correct number stays for good. */
+	enterNumber(id: number, num: number): void {
 		const cell = this.sudoku.get(id);
-		const result = cell?.solution === num;
+		// Entering the number already showing is not another Mistake
+		if (!cell || cell.isFixed || cell.val === num) return;
 
-		if (!result && num !== 0) {
-			this.mistakes.current++;
-			this.mistakes.total++;
-
-			const mode = this.size as GameMode;
-			this.statistics.modes[mode].mistakes++;
-			this.statistics.totalMistakes++;
-			this.saveStatistics();
+		cell.val = num;
+		cell.isValid = num === 0 || num === cell.solution;
+		if (!cell.isValid) {
+			this.countMistake();
+		} else if (num !== 0) {
+			cell.isFixed = true;
+			cell.guess.clear();
+			this.updateGuessesInBox(cell.x, cell.y, num);
+			this.reduceRemainingNumbers(num);
 		}
-		if (result) this.reduceRemainingNumbers(num);
-		return result;
+	}
+
+	private countMistake() {
+		this.mistakes.current++;
+		this.mistakes.total++;
+
+		const mode = this.size as GameMode;
+		this.statistics.modes[mode].mistakes++;
+		this.statistics.totalMistakes++;
+		this.saveStatistics();
 	}
 
 	getUsedNumbersInBox(x: number, y: number): Set<number> {
@@ -484,6 +321,7 @@ export class SudokuGame {
 					y: cell.y,
 					val: cell.val,
 					isFixed: cell.isFixed,
+					isGiven: cell.isGiven,
 					isValid: cell.isValid,
 					solution: cell.solution,
 					guess: guessSet

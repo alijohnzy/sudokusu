@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { fade, fly } from 'svelte/transition';
+	import { starsFor } from '#lib/rules/stars.ts';
 	import { getSudokusuContent } from '../ts';
 	import type { GameMode } from '../ts/types';
 	import { formatTime } from '../utils/formatTime';
@@ -18,7 +19,7 @@
 
 	const game = getSudokusuContent();
 
-	const stars = game.getStars(game.mistakes.current);
+	const stars = starsFor(game.mistakes.current);
 	const modeStats = game.statistics.modes[size];
 	const isNewRecord = modeStats.fastestWin === game.time.timeElapsed;
 
