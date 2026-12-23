@@ -20,6 +20,10 @@ _Avoid_: Fixed cells, clues, hints
 The dimensions of a board: 2×2, 4×4, 6×6, 8×8 or 9×9.
 _Avoid_: Level, game mode
 
+**Game Mode**:
+A way to play with its own rules, which can have its own ranked lists. There is one today: the normal game, called Classic.
+_Avoid_: Size, Level, difficulty
+
 **Attempt**:
 A player's one play of a Level that counts, from pressing Start until the board is finished. It cannot be started over.
 _Avoid_: Run, try, session
