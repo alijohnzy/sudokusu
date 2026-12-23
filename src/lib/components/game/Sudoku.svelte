@@ -12,7 +12,7 @@
 	import Tutorial from './components/Tutorial.svelte';
 
 	import { handleKeyboardInput, type KeyboardHandlers } from './utils/keyboardControls';
-	import type { GameMode } from './ts/types';
+	import type { Size } from '#lib/rules/board.ts';
 	import { SvelteSet } from 'svelte/reactivity';
 
 	let isWon = $state(false);
@@ -21,7 +21,7 @@
 		size = $bindable(),
 		darkMode = $bindable(false),
 		isGuess = $bindable(false)
-	}: { size: GameMode; darkMode?: boolean; isGuess?: boolean } = $props();
+	}: { size: Size; darkMode?: boolean; isGuess?: boolean } = $props();
 
 	// const sendGuess = $derived(isGuess)
 
@@ -72,7 +72,7 @@
 			: new Set<number>()
 	);
 
-	function handleNewGame(selectedSize: GameMode) {
+	function handleNewGame(selectedSize: Size) {
 		size = selectedSize;
 		handleReset();
 		showMenu = false;
@@ -129,7 +129,7 @@
 	}
 
 	function handleNextDifficulty() {
-		const difficulties: GameMode[] = [2, 4, 6, 8, 9];
+		const difficulties: Size[] = [2, 4, 6, 8, 9];
 		const currentIndex = difficulties.indexOf(size);
 		if (currentIndex < difficulties.length - 1) {
 			size = difficulties[currentIndex + 1];

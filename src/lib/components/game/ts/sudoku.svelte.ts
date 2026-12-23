@@ -1,10 +1,9 @@
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import { browser } from '$app/env';
-import { BOX, makeBoard } from '#lib/rules/board.ts';
+import { BOX, makeBoard, type Size } from '#lib/rules/board.ts';
 import { starsFor } from '#lib/rules/stars.ts';
 import {
 	type BoxSize,
-	type GameMode,
 	type MistakeCount,
 	type SudokuCell,
 	type TimeCount,
@@ -19,7 +18,7 @@ export class SudokuGame {
 	mistakes: MistakeCount = $state({ current: 0, total: 0 });
 	statistics: Statistics = $state(DEFAULT_STATISTICS);
 	autoPause: number = $state(60);
-	size: GameMode | 0 = $state(0);
+	size: Size | 0 = $state(0);
 	init = $state(true);
 	time: TimeCount = $state({ timeElapsed: 0, totalTime: 0 });
 	lastInteractionTime = $state(Date.now());
@@ -44,7 +43,7 @@ export class SudokuGame {
 	async reload(size = 9) {
 		if (this.init) return;
 		if (size !== this.size) {
-			this.size = size as GameMode;
+			this.size = size as Size;
 			this.generateSudoku();
 			this.mistakes.current = 0;
 			this.time.timeElapsed = 0;
@@ -66,7 +65,7 @@ export class SudokuGame {
 		this.time.timeElapsed++;
 		this.time.totalTime++;
 
-		const mode = this.size as GameMode;
+		const mode = this.size as Size;
 		this.statistics.modes[mode].totalPlayTime++;
 
 		this.saveTime().catch(console.error);
@@ -123,7 +122,7 @@ export class SudokuGame {
 	}
 
 	async handleGameWon() {
-		const mode = this.size as GameMode;
+		const mode = this.size as Size;
 		const modeStats = this.statistics.modes[mode];
 
 		// Mistakes are already added to the statistics as they happen, in countMistake()
@@ -203,7 +202,7 @@ export class SudokuGame {
 		this.mistakes.current++;
 		this.mistakes.total++;
 
-		const mode = this.size as GameMode;
+		const mode = this.size as Size;
 		this.statistics.modes[mode].mistakes++;
 		this.statistics.totalMistakes++;
 		this.saveStatistics();
@@ -295,7 +294,7 @@ export class SudokuGame {
 				this.reset();
 				return false;
 			}
-			this.size = gameState.size as GameMode;
+			this.size = gameState.size as Size;
 			this.mistakes = gameState.mistakes;
 			this.autoPause = gameState.autoPause ?? this.autoPause;
 			// Clear existing maps

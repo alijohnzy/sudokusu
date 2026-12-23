@@ -2,7 +2,7 @@
 	import { fade, fly } from 'svelte/transition';
 	import { starsFor } from '#lib/rules/stars.ts';
 	import { getSudokusuContent } from '../ts';
-	import type { GameMode } from '../ts/types';
+	import type { Size } from '#lib/rules/board.ts';
 	import { formatTime } from '../utils/formatTime';
 
 	let {
@@ -11,9 +11,9 @@
 		onNextDifficulty,
 		onShowMenu
 	}: {
-		size: GameMode;
+		size: Size;
 		onReset: () => void;
-		onNextDifficulty: (size: GameMode) => void;
+		onNextDifficulty: (size: Size) => void;
 		onShowMenu: () => void;
 	} = $props();
 
@@ -120,7 +120,7 @@
 			</button>
 
 			{#if size < 9}
-				{@const sizes = [2, 4, 6, 8, 9] as GameMode[]}
+				{@const sizes = [2, 4, 6, 8, 9] as Size[]}
 				{@const nextSize = sizes[sizes.indexOf(size) + 1]}
 				<button
 					class="rounded bg-green-500 px-4 py-2 text-white transition-colors hover:bg-green-600"

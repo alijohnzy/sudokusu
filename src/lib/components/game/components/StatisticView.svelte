@@ -1,17 +1,17 @@
 <script lang="ts">
 	import { getSudokusuContent } from '../ts';
-	import type { GameMode } from '../ts/types';
+	import type { Size } from '#lib/rules/board.ts';
 	import { formatTime } from '../utils/formatTime';
 
 	let {
 		currentMode = $bindable()
 	}: {
-		currentMode: GameMode | null;
+		currentMode: Size | null;
 	} = $props();
 
 	const game = getSudokusuContent();
 
-	const difficulties: { size: GameMode; label: string }[] = [
+	const difficulties: { size: Size; label: string }[] = [
 		{ size: 2, label: '2×2 Tutorial' },
 		{ size: 4, label: '4×4 Easy' },
 		{ size: 6, label: '6×6 Medium' },
@@ -19,7 +19,7 @@
 		{ size: 9, label: '9×9 Expert' }
 	];
 
-	function getStarDistribution(mode: GameMode) {
+	function getStarDistribution(mode: Size) {
 		const stats = game.statistics.modes[mode];
 		return [
 			{ stars: 4, count: stats.perfectGames },
@@ -29,11 +29,11 @@
 		];
 	}
 
-	function totalTime(currentMode: GameMode) {
+	function totalTime(currentMode: Size) {
 		return formatTime(game.statistics.modes[currentMode].totalPlayTime) || '00:00';
 	}
 
-	function bestTime(currentMode: GameMode) {
+	function bestTime(currentMode: Size) {
 		return game.statistics.modes[currentMode].fastestWin
 			? formatTime(game.statistics.modes[currentMode].fastestWin)
 			: '--:--';

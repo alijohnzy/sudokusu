@@ -1,3 +1,4 @@
+import type { Size } from '#lib/rules/board.ts';
 import type { SvelteSet } from 'svelte/reactivity';
 
 export interface BoxSize {
@@ -33,8 +34,6 @@ export type gameState = {
 	mistakes: MistakeCount;
 };
 
-export type GameMode = 2 | 4 | 6 | 8 | 9;
-
 export interface ModeStats {
 	gamesWon: number;
 	fastestWin: number | null;
@@ -49,7 +48,7 @@ export interface ModeStats {
 
 export interface Statistics {
 	modes: {
-		[key in GameMode]: ModeStats;
+		[key in Size]: ModeStats;
 	};
 	totalMistakes: number;
 	totalGamesWon: number;
