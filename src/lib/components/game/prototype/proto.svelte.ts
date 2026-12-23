@@ -1,5 +1,7 @@
-// PROTOTYPE, throwaway. Pretend data and state for the three variants. See README.md.
-import { dig, TODAY } from "./generator.js"
+// PROTOTYPE, throwaway. Pretend data and state. See README.md.
+import { flushSync } from "svelte"
+import { BOX, dig, TODAY } from "./generator.js"
+import { motion } from "./motion.svelte"
 
 export type Size = 4 | 6 | 8 | 9
 export type Result = { stars: number; time: number; mistakes: number }
@@ -186,6 +188,14 @@ function finished(q: Play, mistakes: number, seconds: number): Play {
 	return { ...q, vals: q.solution.slice(), mistakes, ms: seconds * 1000, state: "done", result: { stars: starsFor(mistakes), time: seconds, mistakes } }
 }
 
+// --- where a cell sits ---------------------------------------------------------
+export const boxOf = (i: number, n: number) => {
+	const [w, h] = (BOX as Record<number, number[]>)[n]
+	return Math.floor(Math.floor(i / n) / h) * n + Math.floor((i % n) / w)
+}
+export const apart = (a: number, b: number, n: number) => Math.hypot((a % n) - (b % n), Math.floor(a / n) - Math.floor(b / n))
+const AUTO_PAUSE = 60_000 // same as the real game
+
 export const SCENES: [string, string][] = [
 	["regular", "Regular player opens the game"],
 	["first", "First visit, signed out"],
@@ -214,6 +224,14 @@ export class Proto {
 	noteMode = $state(false)
 	now = $state(Date.now())
 	copied = $state(false)
+	mark = $state(0) // the highlighted number, as in the real game
+	reveal = $state(false) // the board is being shown: its numbers appear one after another
+	glow = $state.raw<{ id: number; cells: Map<number, number> }>({ id: 0, cells: new Map() })
+	ending = $state(false) // last number placed, on the way to the finish screen
+	arriving = $state(false) // the new Result still has to enter the Leaderboard
+	pressed = $state(0) // the New game button that turns into the board
+	settled = $state(false) // the start page has been left once, so it no longer builds up
+	touched = Date.now()
 
 	current = $derived(this.plays.find((q) => q.id === this.currentId) ?? this.plays[0])
 	today = $derived(this.plays.filter((q) => q.day === "today"))
@@ -237,6 +255,10 @@ export class Proto {
 		const s = new Set(["regular", "win-in", "replay", "ranking", "account", "reopen", "playing"])
 		this.sheet = null
 		this.sel = -1
+		this.mark = 0
+		this.pressed = 0
+		this.ending = this.arriving = this.reveal = this.settled = false
+		this.touched = Date.now()
 		this.noteMode = false
 		this.copied = false
 		this.online = true
@@ -283,8 +305,8 @@ export class Proto {
 	}
 
 	// --- lists
-	level(q: Play): Row[] {
-		const mine = q.result ? [{ ...q.result, name: this.visible ? this.nickname! : "You", me: true }] : []
+	level(q: Play, withMe = true): Row[] {
+		const mine = q.result && withMe ? [{ ...q.result, name: this.visible ? this.nickname! : "You", me: true }] : []
 		if (this.visible || !mine.length) return placed([...others(q), ...mine], better)
 		// Signed out or hidden: the row is only visible to the player and pushes nobody down
 		const rows: Row[] = placed(others(q), better)
@@ -338,61 +360,179 @@ export class Proto {
 
 	// --- actions
 	go(view: View) {
-		if (view !== "play") this.pause()
-		this.view = view
-		this.sheet = null
+		const from = this.view
+		const way = view !== "home" ? "in" : from === "ranking" || from === "account" ? "back" : "shrink"
+		motion.travel(way, () => {
+			if (view !== "play") this.pause()
+			this.leave()
+			this.view = view
+		})
 	}
 	open(id: string, view: View = "level") {
-		this.pause()
-		this.currentId = id
-		this.sel = -1
-		this.view = view
-		this.sheet = null
+		const set = () => {
+			this.pause()
+			this.leave()
+			this.currentId = id
+			this.sel = -1
+			this.mark = 0
+		}
+		const fromHome = this.view === "home"
+		if (fromHome) flushSync(set) // the pressed card must be the one that grows
+		motion.travel(fromHome ? "grow" : "swap", () => {
+			if (!fromHome) set()
+			this.view = view
+		})
 	}
-	start() {
-		if (this.current.day === "yesterday") this.current.replay = true // closed, just for fun
-		this.current.state = "running"
-		this.view = "play"
+	leave() {
 		this.sheet = null
+		this.noteMode = false
+		this.settled = true
+		this.ending = this.arriving = false
+		this.pressed = 0
+	}
+	start(before?: () => void) {
+		const run = () => {
+			before?.()
+			if (this.current.day === "yesterday") this.current.replay = true // closed, just for fun
+			this.show()
+			this.current.state = "running"
+			this.touched = Date.now()
+			this.sheet = null
+			this.view = "play"
+		}
+		if (this.view === "play") run()
+		else motion.travel(this.view === "home" ? "grow" : "swap", run)
+	}
+	#revealing = 0
+	show() {
+		this.reveal = true
+		clearTimeout(this.#revealing)
+		this.#revealing = window.setTimeout(() => (this.reveal = false), 1200)
 	}
 	pause() {
 		const q = this.plays.find((x) => x.state === "running")
 		if (q) q.state = "paused"
 	}
+	toggle() {
+		if (this.current.state === "running") this.pause()
+		else if (this.current.state === "paused") this.start()
+	}
+	// The clock runs from the moment the first number is visible, so pausing never gives free time to look
+	tick(ms: number) {
+		if (this.current.state === "running") {
+			this.current.ms += ms
+			if (Date.now() - this.touched > AUTO_PAUSE) this.pause()
+		}
+	}
 	replay() {
-		const q = this.current
-		Object.assign(q, { vals: q.given.slice(), notes: q.given.map(() => []), mistakes: 0, ms: 0, replay: true, replayTime: null })
-		this.sel = -1
-		this.start()
+		this.start(() => {
+			const q = this.current
+			Object.assign(q, { vals: q.given.slice(), notes: q.given.map(() => []), mistakes: 0, ms: 0, replay: true, replayTime: null })
+			this.sel = -1
+			this.mark = 0
+			this.ending = this.arriving = false
+		})
 	}
 	newGame(size: Size) {
-		const id = `normal-${Date.now()}`
-		this.pause()
-		this.plays = [...this.plays.filter((q) => q.kind !== "normal"), play(id, "normal", size)]
-		this.currentId = id
-		this.start()
+		flushSync(() => (this.pressed = size))
+		this.start(() => {
+			const id = `normal-${Date.now()}`
+			this.pause()
+			this.plays = [...this.plays.filter((q) => q.kind !== "normal"), play(id, "normal", size)]
+			this.currentId = id
+			this.sel = -1
+			this.mark = 0
+			this.leave()
+		})
+	}
+
+	// --- playing, with the rules of the real game (Sudoku.svelte)
+	pick(i: number) {
+		if (this.current.state !== "running") return
+		this.touched = Date.now()
+		this.sel = i
+		if (this.current.vals[i]) this.mark = this.current.vals[i]
+	}
+	move(x: number, y: number) {
+		const n = this.current.size
+		if (this.sel < 0) return
+		const cx = (this.sel % n) + x
+		const cy = Math.floor(this.sel / n) + y
+		if (cx >= 0 && cx < n && cy >= 0 && cy < n) this.pick(cy * n + cx)
+	}
+	usedInBox(num: number) {
+		const q = this.current
+		return this.sel >= 0 && q.vals.some((v, i) => v === num && boxOf(i, q.size) === boxOf(this.sel, q.size))
+	}
+	remaining(num: number) {
+		const q = this.current
+		return q.size - q.vals.filter((v, i) => v === num && v === q.solution[i]).length
 	}
 	enter(num: number) {
 		const q = this.current
 		const i = this.sel
-		if (i < 0 || q.state !== "running" || q.vals[i] === q.solution[i]) return
+		if (i < 0 || q.state !== "running") return
+		this.touched = Date.now()
+		if (q.vals[i] === q.solution[i]) return
+		this.mark = num
 		if (this.noteMode && num) {
 			q.notes[i] = q.notes[i].includes(num) ? q.notes[i].filter((n) => n !== num) : [...q.notes[i], num]
 			return
 		}
 		if (num && num !== q.solution[i] && num !== q.vals[i]) q.mistakes++
 		q.vals[i] = num
-		if (num) q.notes[i] = []
+		if (num !== q.solution[i]) return
+		q.notes[i] = []
+		q.notes.forEach((list, j) => {
+			if (list.includes(num) && boxOf(j, q.size) === boxOf(i, q.size)) q.notes[j] = list.filter((n) => n !== num)
+		})
 		if (q.vals.every((v, j) => v === q.solution[j])) this.finish()
+		else this.celebrate(i)
+	}
+	// A finished row, column, box or number lights up, starting at the cell that finished it
+	celebrate(i: number) {
+		const q = this.current
+		const n = q.size
+		const all = q.vals.map((_, j) => j)
+		const groups = [
+			all.filter((j) => Math.floor(j / n) === Math.floor(i / n)),
+			all.filter((j) => j % n === i % n),
+			all.filter((j) => boxOf(j, n) === boxOf(i, n)),
+		].filter((g) => g.every((j) => q.vals[j] === q.solution[j]))
+		if (!this.remaining(q.vals[i])) groups.push(all.filter((j) => q.vals[j] === q.vals[i]))
+		if (groups.length) this.light(i, groups.flat())
+	}
+	light(from: number, cells: number[]) {
+		this.glow = { id: this.glow.id + 1, cells: new Map(cells.map((j) => [j, apart(from, j, this.current.size)])) }
+	}
+	// Prototype control: leaves one number to place, so the finish can be felt by hand
+	almost() {
+		const q = this.current
+		const last = q.vals.findLastIndex((v, i) => v !== q.solution[i])
+		q.vals = q.solution.map((v, i) => (i === last ? 0 : v))
+		this.pick(last)
 	}
 	finish() {
 		const q = this.current
 		const time = Math.round(q.ms / 100) / 10
+		const from = Math.max(this.sel, 0)
 		q.vals = q.solution.slice()
 		q.state = "done"
 		if (q.replay) q.replayTime = time
 		else q.result = { stars: starsFor(q.mistakes), time, mistakes: q.mistakes }
-		this.view = "win"
+		this.sel = -1
+		this.mark = 0
+		this.noteMode = false
+		this.ending = true
+		this.light(from, q.vals.map((_, j) => j))
+		window.setTimeout(() => {
+			if (!this.ending || this.current !== q || this.view !== "play") return // went elsewhere meanwhile
+			motion.travel("swap", () => {
+				this.arriving = !q.replay
+				this.view = "win"
+			})
+			window.setTimeout(() => (this.ending = false), motion.ms(700))
+		}, motion.ms(430 + 50 * Math.max(...this.glow.cells.values())))
 	}
 	signIn() {
 		this.sheet = "google"

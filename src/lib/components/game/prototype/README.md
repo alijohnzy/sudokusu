@@ -2,12 +2,14 @@
 
 Question: how do sharing, signing in and the Leaderboard fit into the game? (GitHub issue #20)
 
-Three variants on the existing `/` route, switchable with `?variant=A|B|C`, plus `&scene=` to jump to a moment.
+**Round two.** Layout A (Home page) was picked in round one. This round puts the real game's board behaviour into it and asks how much it should move. The arrows in the black bar switch between:
 
-- A, Home page: a real start page with today's Levels; a Level opens on its Leaderboard first.
-- B, Tabs: Today, Play, Ranking and Me along the bottom; a Level opens straight on its hidden board.
-- C, Board first: no menu; the board is always there and its cover does the talking.
+- Smooth: short, soft movements.
+- Playful: the same movements, longer and with a bounce.
+- No motion: only quick fades. Devices set to "reduce motion" always get this one.
 
-Run: `bun install && bun run dev`, then open `/?variant=A`.
+Round one, with layouts B (Tabs) and C (Board first), is the first commit on this branch.
+
+Run: `bun install && bun run dev`, then open `/?variant=A`. `&feel=smooth|playful|off` and `&scene=` jump to a version and a moment.
 
 Everything is pretend and in memory: players, times, sign-in and sync. Never merge this branch.

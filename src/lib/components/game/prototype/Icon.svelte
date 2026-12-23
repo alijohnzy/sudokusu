@@ -7,6 +7,7 @@ const PATHS = {
 	board: "M4 4h16v16H4zM4 12h16M12 4v16",
 	person: "M12 12a4 4 0 100-8 4 4 0 000 8zM5 20a7 7 0 0114 0",
 	pause: "M9 6v12M15 6v12",
+	play: "M8 5l11 7-11 7z",
 	plus: "M12 5v14M5 12h14",
 	close: "M6 6l12 12M18 6L6 18",
 }
