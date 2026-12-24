@@ -264,11 +264,11 @@ test('deleting an account removes everything of the player', async () => {
 	expect(left.map(({ player }) => player)).toEqual([grace.id, grace.id, grace.id]);
 	// How often the player did something is gone too
 	const used = (key: string) =>
-		backend.run((ctx) =>
-			Promise.all(LIMITS.map((name) => limits.getValue(ctx, name, { key }))).then((values) =>
-				values.filter(({ value, config }) => value < config.rate)
-			)
-		);
+		backend.run(async (ctx) => {
+			const look = (name: string) => limits.getValue(ctx, name as 'finishLevel', { key });
+			const values = await Promise.all(LIMITS.map(look));
+			return values.filter(({ value, config }) => value < config.rate);
+		});
 	expect(await used(grace.id)).toHaveLength(3);
 	expect(await used(ada.id)).toHaveLength(0);
 });
