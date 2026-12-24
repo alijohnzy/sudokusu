@@ -104,7 +104,7 @@
 						{#each getStarDistribution(currentMode) as { stars, count } (stars)}
 							<div class="flex items-center justify-between">
 								<div class="flex gap-1">
-									{#each Array(stars) as _ (_)}
+									{#each { length: stars }, i (i)}
 										<span class="text-yellow-400 dark:text-yellow-500">★</span>
 									{/each}
 								</div>
