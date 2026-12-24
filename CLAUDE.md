@@ -29,7 +29,7 @@ Single test file or Vitest project:
 bun run vitest run src/lib/rules/board.spec.ts
 bun run vitest run --project server   # node environment: src/**/*.{test,spec}.ts
 bun run vitest run --project client   # real Chromium: src/**/*.svelte.{test,spec}.ts
-bun run playwright test e2e/game.test.ts
+bun run playwright test e2e/clock.test.ts
 ```
 
 Browser tests need `bunx playwright install chromium` once per Playwright version. `expect.requireAssertions` is on, so a unit test without an assertion fails.
@@ -44,7 +44,14 @@ There is one route, `src/routes/+page.svelte`, with `ssr = false`. It renders `S
 
 **Game state is one class instance shared through context.** `SudokuGame` (`ts/sudoku.svelte.ts`) holds the board, mistakes, time, statistics and remaining counts, and does entering numbers and persistence. `Sudoku.svelte` calls `setSudokusuContent()`; child components call `getSudokusuContent()` (`ts/index.ts`) and read the instance directly.
 
-**`Sudoku.svelte` is the controller for UI state**: selected cell, paused, won, menu and tutorial visibility. Child components are presentational and report through callback props. Keyboard and number pad input both end in `handleNumberSelect`, which toggles a pencil mark or calls `game.enterNumber`, then checks for a win and saves.
+**The game owns the clock**, and it runs exactly while `game.isPaused` is false. Only `resume()`, `pause()` and `togglePause()` change that.
+
+- It measures real time with `performance.now()`, so a slow page or a changed device date makes no difference. Never use `Date.now()` for playing time. Times are in seconds, exact to the millisecond; a finished time is cut to tenths.
+- It pauses by itself when the page is hidden, after `autoPause` seconds without input, and after the device slept. Every pause saves at once.
+- While it is stopped, `SudokuGrid.svelte` shows no numbers, unless the board is finished. Anything new that shows the board must follow this rule.
+- Do not stop the clock in the cleanup of an effect: Svelte hands out old values there, so the time since the last update would be lost.
+
+**`Sudoku.svelte` is the controller for UI state**: selected cell, won, menu and tutorial visibility. Child components are presentational and report through callback props. Keyboard and number pad input both end in `handleNumberSelect`, which toggles a pencil mark or calls `game.enterNumber`, then checks for a win and saves.
 
 **Board size has two copies.** `size` is a bindable prop owned by `+page.svelte`, and `game.size` is the size of the loaded puzzle. An effect in `Sudoku.svelte` calls `game.reload(size)` whenever they differ, which generates a new puzzle. `reload` does nothing while `game.init` is true, meaning the saved game is still loading.
 
@@ -58,7 +65,7 @@ There is one route, `src/routes/+page.svelte`, with `ssr = false`. It renders `S
 
 **Persistence** is in the browser only:
 
-- IndexedDB `sudokusuDB` (`ts/indexedDB.ts`): the game is stored under key `gameState` and the statistics under key `statistics`, both in the `gameState` store. Time is in `timeState`. The `statsState` store and its `saveStats`/`loadStats` helpers are unused. Values go through `JSON.stringify`, so the `guess` sets are converted to arrays on save and rebuilt as `SvelteSet` in `loadGame`. New object stores need a `DB_VERSION` bump.
+- IndexedDB `sudokusuDB` (`ts/indexedDB.ts`): the game is stored under key `gameState` and the statistics under key `statistics`, both in the `gameState` store. Time is in `timeState`. The `statsState` store is unused. One connection stays open, and every save commits at once: a save made while the page closes is lost if it has to open the database first. Values go through `JSON.stringify`, so the `guess` sets are converted to arrays on save and rebuilt as `SvelteSet` in `loadGame`. New object stores need a `DB_VERSION` bump.
 - `localStorage`: `gamemode-size`, `sudoku-dark-mode`, `tutorial-completed`.
 
 **Service worker** (`src/service-worker/index.ts`) precaches the build output and everything in `static/`, and uses network-first for other GET requests. Its cache name includes the app version, which `vite.config.ts` derives from the Vercel commit SHA, then the local git hash, then the `package.json` version. It has its own `tsconfig.json` because it needs worker types. It is only bundled by `bun run build`, so test changes with `bun run preview`.

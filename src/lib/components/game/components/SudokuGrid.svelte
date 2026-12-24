@@ -18,6 +18,8 @@
 	} = $props();
 
 	const game = getSudokusuContent();
+	// Nobody gets to think while the clock is stopped
+	const isHidden = $derived(game.isPaused && !game.isPuzzleComplete());
 
 	function getCellClasses(cell: SudokuCell): string {
 		const baseClasses = [
@@ -56,8 +58,10 @@
 					: 'dark:text-white';
 
 		const bgClasses = [
-			cell.isFixed ? 'bg-gray-200 dark:bg-gray-700' : 'bg-white dark:bg-gray-800',
-			highlightedNumber === cell.val && cell.val !== 0 ? 'bg-yellow-100 dark:bg-yellow-900' : '',
+			cell.isFixed && !isHidden ? 'bg-gray-200 dark:bg-gray-700' : 'bg-white dark:bg-gray-800',
+			highlightedNumber === cell.val && cell.val !== 0 && !isHidden
+				? 'bg-yellow-100 dark:bg-yellow-900'
+				: '',
 			selectedCell &&
 			Math.floor((cell.x - 1) / game.boxSize.width) ===
 				Math.floor((selectedCell.x - 1) / game.boxSize.width) &&
@@ -91,13 +95,13 @@
 		>
 			<input
 				readonly
-				value={cell.guess.size > 0 && !cell.val ? '' : cell.val || ''}
+				value={isHidden ? '' : cell.val || ''}
 				data-fixed={cell.isFixed}
 				class={getCellClasses(cell)}
 				ondblclick={onToggleGuess}
 				onclick={() => onCellClick(cell)}
 			/>
-			{#if cell.guess.size > 0 && !cell.val}
+			{#if cell.guess.size > 0 && !cell.val && !isHidden}
 				<div
 					class="pointer-events-none absolute inset-0 grid grid-cols-3 grid-rows-3 p-0.5 text-xs"
 				>

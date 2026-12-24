@@ -35,7 +35,7 @@
 
 	function bestTime(currentMode: Size) {
 		return game.statistics.modes[currentMode].fastestWin
-			? formatTime(game.statistics.modes[currentMode].fastestWin)
+			? formatTime(game.statistics.modes[currentMode].fastestWin, { tenths: true })
 			: '--:--';
 	}
 </script>

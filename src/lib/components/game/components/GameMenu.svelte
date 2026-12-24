@@ -6,11 +6,9 @@
 	import { fly } from 'svelte/transition';
 
 	let {
-		isWon = false,
 		onNewGame,
 		onContinue
 	}: {
-		isWon: boolean;
 		onNewGame: (size: Size) => void;
 		onContinue: () => void;
 	} = $props();
@@ -43,7 +41,7 @@
 				</span><span class="text-[#38b6ff]">Su</span>
 			</h1>
 
-			{#if game.sudoku.size > 0 && game.time.totalTime > 0 && !isWon}
+			{#if game.sudoku.size > 0 && game.time.totalTime > 0 && !game.isPuzzleComplete()}
 				<div class="mb-6">
 					<h2 class="mb-2 text-xl">Continue Previous Game?</h2>
 					<p class="text-sm text-gray-600 dark:text-gray-400">

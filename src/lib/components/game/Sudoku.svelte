@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { getSudokusuContent, setSudokusuContent, type SudokuCell } from './ts';
 	import { browser } from '$app/env';
-	import Timer from './components/Timer.svelte';
 	import GameMenu from './components/GameMenu.svelte';
 	import GameHeader from './components/GameHeader.svelte';
 	import RemainingNumbers from './components/RemainingNumbers.svelte';
@@ -55,7 +54,6 @@
 		size = game.size;
 	}
 
-	let isPaused = $state(true);
 	let highlightedNumber: number | null = $state(null);
 	let selectedCell: SudokuCell = $state({
 		x: 0,
@@ -76,7 +74,6 @@
 		size = selectedSize;
 		handleReset();
 		showMenu = false;
-		isPaused = false;
 		// Start tutorial if it's never been completed
 		if (browser && localStorage.getItem('tutorial-completed') !== 'true') {
 			showTutorial = true;
@@ -85,7 +82,7 @@
 
 	function handleContinueGame() {
 		showMenu = false;
-		isPaused = false;
+		game.resume();
 	}
 
 	$effect(() => {
@@ -109,8 +106,8 @@
 			solution: 0
 		};
 		highlightedNumber = null;
-		isPaused = false;
 		isWon = false;
+		game.resume();
 	}
 
 	$effect(() => {
@@ -141,7 +138,9 @@
 		const handlers: KeyboardHandlers = {
 			onNumberSelect: handleNumberSelect,
 			onToggleGuess: toggleGuessMode,
-			onTogglePause: () => (isPaused = !isPaused),
+			onTogglePause: () => {
+				if (!isWon && !showMenu) game.togglePause();
+			},
 			onMoveCursor: (moveX, moveY) => {
 				if (!selectedCell || selectedCell.x === 0) return;
 
@@ -157,11 +156,11 @@
 		};
 
 		game.updateInteraction();
-		handleKeyboardInput(event, handlers, isPaused, size);
+		handleKeyboardInput(event, handlers, game.isPaused, size);
 	}
 
 	function handleCellClick(cell: SudokuCell) {
-		if (isPaused) return;
+		if (game.isPaused) return;
 		game.updateInteraction();
 		// If cell has a value, highlight it
 		if (cell.val !== 0) {
@@ -180,8 +179,8 @@
 		};
 	}
 
-	async function handleNumberSelect(num: number) {
-		if (isPaused) return;
+	function handleNumberSelect(num: number) {
+		if (game.isPaused) return;
 		game.updateInteraction();
 
 		if (!selectedCell || selectedCell.x === 0) return;
@@ -211,7 +210,7 @@
 
 		highlightedNumber = num || null;
 		// Check completion after state updates
-		const isComplete = await game.checkAndHandleCompletion();
+		const isComplete = game.checkAndHandleCompletion();
 		if (isComplete) {
 			selectedCell = {
 				x: 0,
@@ -224,30 +223,33 @@
 			};
 			highlightedNumber = null;
 			isWon = true;
-			isPaused = true;
 		}
 
 		game.saveGame();
 	}
 
 	function isNumberDisabled(num: number): boolean {
-		if (!selectedCell || selectedCell.x === 0) return false;
+		if (game.isPaused || selectedCell.x === 0) return false;
 		return usedNumbersInBox.has(num);
 	}
 </script>
 
-{#if showTutorial && !showMenu && !isPaused}
+<svelte:document
+	onvisibilitychange={() => {
+		if (document.hidden) game.pause();
+	}}
+/>
+
+{#if showTutorial && !showMenu && !game.isPaused}
 	<Tutorial onComplete={handleTutorialComplete} onSkip={handleTutorialSkip} />
 {/if}
 
-<Timer bind:isPaused bind:isWon bind:showTutorial autoPauseTimeout={game.autoPause} />
-
 <!-- Add Menu component -->
 {#if showMenu}
-	<GameMenu {isWon} onNewGame={handleNewGame} onContinue={handleContinueGame} />
+	<GameMenu onNewGame={handleNewGame} onContinue={handleContinueGame} />
 {/if}
 
-<GameHeader bind:isPaused />
+<GameHeader />
 
 <RemainingNumbers {highlightedNumber} />
 
@@ -274,18 +276,12 @@
 />
 
 <!-- Pause Overlay -->
-{#if isPaused && !isWon && !showMenu}
+{#if game.isPaused && !isWon && !showMenu}
 	<PauseModal
 		bind:darkMode
 		onReset={handleReset}
-		onNewGame={() => {
-			showMenu = true;
-			isPaused = true;
-		}}
-		onResume={() => {
-			isPaused = false;
-			game.updateInteraction();
-		}}
+		onNewGame={() => (showMenu = true)}
+		onResume={() => game.resume()}
 		onEnableTutorial={() => {
 			showTutorial = true;
 		}}
