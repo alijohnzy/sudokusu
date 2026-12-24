@@ -35,13 +35,14 @@ export interface SudokuCell extends Position {
 	solution: number;
 }
 
-export type gameState = {
+/** A game as it is saved, with lists in the place of sets and maps */
+export interface SavedGame {
 	size: number;
 	autoPause: number;
-	sudoku: [number, SudokuCell][];
+	sudoku: [number, Omit<SudokuCell, 'guess'> & { guess: number[] }][];
 	remainingNumbers: [number, number][];
 	mistakes: MistakeCount;
-};
+}
 
 export interface ModeStats {
 	gamesWon: number;
@@ -86,3 +87,23 @@ export const DEFAULT_STATISTICS: Statistics = {
 	totalMistakes: 0,
 	totalGamesWon: 0
 };
+
+/** What a device sends from the old address to the new one, see src/lib/moving.ts */
+export interface MovedData {
+	/** Stays the same on this device, so that nothing is counted twice */
+	id: string;
+	statistics: Statistics;
+	time: TimeCount;
+	game: SavedGame | null;
+	theme: string | null;
+	knowsTutorial: boolean;
+}
+
+/** Everything in the database */
+export interface Saved {
+	game?: SavedGame;
+	statistics?: Statistics;
+	time?: TimeCount;
+	/** What already came from the old address, by id */
+	received?: Record<string, MovedData>;
+}
