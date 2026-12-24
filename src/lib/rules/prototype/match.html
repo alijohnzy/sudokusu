@@ -28,8 +28,10 @@ button:disabled{opacity:.35;cursor:not-allowed}button[aria-pressed=true]{backgro
 @media(min-width:900px){h1{font-size:32px;margin:12px 0 6px}#scenes{margin-bottom:18px}#scenes{flex-wrap:wrap}.cols{grid-template-columns:minmax(0,500px) minmax(0,1fr);gap:44px}}
 #play{width:100%;max-width:500px;margin-inline:auto}
 #players{display:grid;gap:5px;list-style:none;margin:0 0 6px;padding:0}
+#bar,#keys{position:relative}#turn{position:absolute;left:0;top:0;border:2px solid;border-radius:8px;pointer-events:none}
+#shine{position:absolute;inset:0;pointer-events:none;overflow:hidden;opacity:0;--light:light-dark(rgb(37 99 235/.42),rgb(191 219 254/.6))}#shine i{position:absolute;left:0;top:50%;width:34%;height:320%;background:linear-gradient(90deg,transparent,var(--light) 45%,var(--light) 55%,transparent)}
 #players li{border:2px solid transparent;background:var(--panel);border-radius:8px;padding:3px 7px;line-height:1.25}
-#players li.now{border-color:currentColor}#players li.out{opacity:.45;text-decoration:line-through}
+#players li.out{opacity:.45;text-decoration:line-through}
 #players b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}#players small{color:var(--soft);font-size:13px}
 #players .value{color:var(--ink);font-variant-numeric:tabular-nums;font-size:15px}
 @media(max-width:480px){#players small{display:none}}
@@ -71,7 +73,7 @@ aside{display:grid;gap:30px;align-content:start}
 th,td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:bottom}th:first-child,td:first-child{text-align:left;min-width:170px}
 textarea{width:100%;min-height:90px;font:14px/1.45 ui-monospace,monospace;background:var(--cell);color:inherit;border:1px solid var(--line);border-radius:6px;padding:8px}
 @media(max-width:600px){.page{padding-top:4px}h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#scenes{margin:0 0 4px}#status{line-height:1.3;min-height:1.3em}#left{margin:0 0 3px}#pad{margin-top:8px;gap:6px}#pad button,#tools button{min-height:44px}#tools{margin-top:6px;gap:6px}}
-@media(prefers-reduced-motion:no-preference){#board .new{animation:land .24s cubic-bezier(.2,.8,.2,1)}#board .oops{animation:shake .32s}}
+@media(prefers-reduced-motion:no-preference){#turn.slides{transition:transform .38s cubic-bezier(.2,.75,.15,1),width .38s,height .38s,border-color .3s,opacity .2s}#board .new{animation:land .24s cubic-bezier(.2,.8,.2,1)}#board .oops{animation:shake .32s}}
 @keyframes land{from{opacity:0;transform:scale(.55)}}@keyframes shake{25%{transform:translateX(-14%)}60%{transform:translateX(10%)}}
 </style>
 </head>
@@ -82,13 +84,14 @@ textarea{width:100%;min-height:90px;font:14px/1.45 ui-monospace,monospace;backgr
 <nav class="scroll" id="scenes" aria-label="Sets of rules"></nav>
 <div class="cols">
 <section id="play" aria-label="Match">
-<ol id="players"></ol>
+<div id="bar"><ol id="players"></ol><div id="turn"></div></div>
 <div id="status" role="status"></div>
 <div id="clock"><i></i></div>
 <div id="left" aria-label="Numbers still to place"></div>
 <div id="stage"><div id="board" role="grid" aria-label="Board" tabindex="0"></div><div id="sky" aria-hidden="true"></div></div>
-<div id="pad"></div>
+<div id="keys"><div id="pad"></div>
 <div id="tools"><button id="guess" aria-label="Guess mode" title="Guess mode (C)">﹖</button><button id="power">Extra Move<small></small></button><button id="enter"></button></div>
+<div id="shine" aria-hidden="true"><i></i></div></div>
 <div id="acts"><button id="stop" hidden>End my Turn</button><button id="skip" hidden>Skip to the end</button></div>
 <div id="end" hidden></div>
 <ol id="log" aria-label="What happened"></ol>
@@ -756,6 +759,7 @@ const placeOf = (i) => `row ${Math.floor(i / rules.size) + 1}, column ${(i % rul
 
 function start() {
 	run++;
+	$('turn').className = '';
 	$('sky').replaceChildren();
 	bits = [];
 	clearTimeout(timer);
@@ -791,8 +795,11 @@ function next() {
 				if (left <= 0) act({ type: 'time' });
 			}, 100);
 		}
-		return render();
+		render();
+		if (rules.count > 1 && !match.sending) shine();
+		return;
 	}
+	stopShine();
 	render();
 	const id = run;
 	const { action, seconds } = Engine.think(match, { skill: skills[match.turn] });
@@ -1020,7 +1027,16 @@ function render() {
 	set(board, 'aria-activedescendant', selected === null ? '' : 'cell-' + selected);
 
 	$('players').style.gridTemplateColumns = `repeat(${rules.count > 4 ? rules.count / 2 : rules.count},minmax(0,1fr))`;
-	$('players').innerHTML = match.players.map((p, i) => `<li class="${!match.winners && match.turn === i ? 'now' : ''} ${p.out ? 'out' : ''}" style="color:${colour(i)}"><b>${p.name}</b><span class="value">${kind === 'survival' ? `${p.out ? 'out' : `<span style="color:var(--red)">${'♥'.repeat(p.lives)}</span>`} ` : ''}<b style="display:inline">${p.score}</b></span> <small>${skills[i] ?? ''}</small>${last && last.player === i && last.earned ? `<i class="${last.earned < 0 ? 'minus' : ''}">${last.earned < 0 ? '−' : '+'}${Math.abs(last.earned)}</i>` : ''}</li>`).join('');
+	if ($('players').children.length !== rules.count) $('players').innerHTML = '<li></li>'.repeat(rules.count);
+	for (const [i, p] of match.players.entries()) {
+		const tile = $('players').children[i];
+		set(tile, 'class', p.out ? 'out' : '');
+		set(tile, 'style', `color:${colour(i)}`);
+		if (match.winners || match.turn !== i) tile.removeAttribute('aria-current');
+		else tile.setAttribute('aria-current', 'true');
+		set(tile, 'html', `<b>${p.name}</b><span class="value">${kind === 'survival' ? `${p.out ? 'out' : `<span style="color:var(--red)">${'♥'.repeat(p.lives)}</span>`} ` : ''}<b style="display:inline">${p.score}</b></span> <small>${skills[i] ?? ''}</small>${last && last.player === i && last.earned ? `<i class="${last.earned < 0 ? 'minus' : ''}">${last.earned < 0 ? '−' : '+'}${Math.abs(last.earned)}</i>` : ''}`);
+	}
+	placeTurn();
 	$('status').textContent = statusText() + (rules.full === 'board' && kind === 'survival' && match.boards > 1 ? ` Board ${match.boards}.` : '');
 	$('clock').hidden = !rules.seconds;
 
@@ -1056,6 +1072,19 @@ function render() {
 	renderEnd();
 }
 
+/** One border for everyone, which slides to whoever is next. */
+function placeTurn() {
+	const ring = $('turn');
+	const tile = $('players').children[match.turn];
+	ring.style.opacity = match.winners || rules.count === 1 ? 0 : 1;
+	ring.style.color = colour(match.turn);
+	ring.style.width = tile.offsetWidth + 'px';
+	ring.style.height = tile.offsetHeight + 'px';
+	ring.style.transform = `translate(${tile.offsetLeft}px,${tile.offsetTop}px)`;
+	// The first place of a Match is taken without a slide
+	if (effects === 'off') ring.className = '';
+	else if (!ring.className) requestAnimationFrame(() => (ring.className = 'slides'));
+}
 function renderEnd() {
 	const end = $('end');
 	if (!match.winners) return void (end.hidden = true);
@@ -1123,6 +1152,7 @@ document.addEventListener('click', (event) => {
 		setTimeout(() => (b.textContent = 'Copy'), 2000);
 	} else if (b.id === 'sim') simulateMany(b);
 });
+new ResizeObserver(() => match && placeTurn()).observe($('players'));
 $('board').addEventListener('dblclick', () => taps.length === 2 && taps[0] === taps[1] && toggleGuess());
 $('notes').addEventListener('input', () => {
 	notes = $('notes').value.split('\n').filter(Boolean);
@@ -1253,6 +1283,31 @@ function show(event, player, { wasSecond, charge, wasOut }) {
 		setTimeout(() => match.winners && burst(null, match.winners.map((p) => colour(match.players.indexOf(p))), youWon ? 220 : 80, true), isStill() ? 0 : 900);
 		for (const winner of match.winners) move($('players').children[match.players.indexOf(winner)], HOP(14), { duration: 700, iterations: 3, delay: 900, easing: 'ease-out' });
 	}
+}
+
+const stopShine = () => { for (const old of $('shine').getAnimations({ subtree: true })) old.cancel(); };
+/** Your Turn: a light runs over the keys, from the top left corner to the bottom right one. */
+function shine() {
+	if (effects === 'off' || skipping) return;
+	const glass = $('shine');
+	const box = glass.getBoundingClientRect();
+	// Only the keys light up, not the gaps between them
+	glass.style.clipPath = `path('${[...$('keys').querySelectorAll('button')]
+		.map((key) => key.getBoundingClientRect())
+		.filter((key) => key.width)
+		.map(({ x, y, width: w, height: h }) => `M${x - box.x + 6} ${y - box.y}h${w - 12}a6 6 0 0 1 6 6v${h - 12}a6 6 0 0 1-6 6h${12 - w}a6 6 0 0 1-6-6v${12 - h}a6 6 0 0 1 6-6z`)
+		.join('')}')`;
+	stopShine();
+	const light = glass.firstChild;
+	if (isStill()) {
+		light.style.cssText = 'width:100%;height:100%;top:0;background:var(--light)';
+		glass.animate([{ opacity: 0 }, { opacity: 0.6 }, { opacity: 0 }], { duration: 400 });
+		return;
+	}
+	light.style.cssText = '';
+	glass.animate([{ opacity: 1 }, { opacity: 1 }], { duration: 1000 });
+	const at = (x) => `translate(${x}px,-50%) rotate(32deg)`;
+	light.animate([{ transform: at(-0.75 * box.width) }, { transform: at(1.4 * box.width) }], { duration: 1000, easing: 'cubic-bezier(.35,.1,.45,1)' });
 }
 
 /** Paper bits from a cell, behind the board. For the winner they rain in front of everything. */
