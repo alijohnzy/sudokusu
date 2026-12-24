@@ -75,7 +75,7 @@ There are two routes, both with `ssr = false`: `/` renders `StartPage.svelte`, `
 **Service worker** (`src/service-worker/index.ts`) makes the game open without a connection after one visit.
 
 - At install it saves the start page and the files the game needs, about 0.2 MB. It saves nothing later, so the saved page always fits its files and answers about players never end up on the device. A new file in `static/` that the game needs offline must be added to `FILES`.
-- Pages come from the server first. The saved start page opens instead when the server is out of reach, answers with an error of its own (500 and up), or stays silent for 4 seconds. It opens at any address, which is why `paths.relative` is `false` in `vite.config.ts`.
+- Pages come from the server first. The saved start page opens instead when the server is out of reach, answers with an error of its own (500 and up), or stays silent for 4 seconds. It opens at any address, which is why `paths.relative` is `false` in `vite.config.ts`. An address that the saved version does not know shows `+error.svelte`, so a new route opens offline only once its version is saved.
 - A new version waits until every tab with the old one is closed. Do not add `skipWaiting`: it would delete files that an open page may still ask for.
 - The cache name includes the app version, which `vite.config.ts` derives from the Vercel commit SHA, then the local git hash, then the `package.json` version.
 - It has its own `tsconfig.json` because it needs worker types. It is only bundled by `bun run build`, so test changes with `bun run preview`; `e2e/offline.test.ts` covers it.

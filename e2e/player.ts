@@ -30,6 +30,7 @@ export const board = (page: Page) =>
 /** Clicks what is at that place right now. Playwright's own click waits until nothing moves. */
 export async function clickNow(page: Page, selector: string) {
 	const { x, y } = await page.locator(selector).evaluate((element) => {
+		element.scrollIntoView({ block: 'nearest' });
 		const { x, y, width, height } = element.getBoundingClientRect();
 		return { x: x + width / 2, y: y + height / 2 };
 	});

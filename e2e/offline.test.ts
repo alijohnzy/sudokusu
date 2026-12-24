@@ -63,16 +63,14 @@ for (const state of ['gone', 'server error', 'no answer'] as const) {
 	});
 }
 
-test('a link that was never opened before starts the game offline', async ({
-	page,
-	connection
-}) => {
+test('an unknown link leads to the start page, also offline', async ({ page, connection }) => {
 	await visitOnce(page, connection);
 
 	connection.state = 'gone';
 	await page.goto(`${connection.url}/a/link/from/a/friend`);
-	// There are no such links yet, so the game itself says that it does not know this one
-	await expect(page.getByRole('heading', { name: '404' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'This page does not exist' })).toBeVisible();
+	await page.getByRole('link', { name: 'Home' }).click();
+	await expect(unfinishedGame(page)).toBeVisible();
 });
 
 test('only the game itself is saved', async ({ page, connection }) => {
