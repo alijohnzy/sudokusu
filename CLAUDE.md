@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-SudokuSu: an offline-capable, client-only sudoku PWA (SvelteKit 3 + Svelte 5 runes, Vite 8, Tailwind CSS v4), deployed to Vercel via `@sveltejs/adapter-vercel`. The lockfile is `bun.lock`, so install with `bun install`.
+SudokuSu: an offline-capable sudoku PWA (SvelteKit 3 + Svelte 5 runes, Vite 8, Tailwind CSS v4), deployed to Vercel via `@sveltejs/adapter-vercel`. Signing in, with [Convex](https://convex.dev) behind it, is being built and not live yet. The lockfile is `bun.lock`, so install with `bun install`.
 
 - **Everything runs on Bun 1.4, and Node is not needed.** `run.bun` in `bunfig.toml` makes `bun run` use Bun even for tools that ask for Node. `bunx` ignores that setting, so write `bun run <tool>` or `bunx --bun <tool>`. On Vercel, `runtime` in `vite.config.ts` sets the Bun version of the server function, and `vercel.json` the one that builds. Keep the build on 1.4 or newer: Vercel's own Bun, 1.3.14 in December 2026, crashes while running Vite.
 - **`bunfig.toml` sets `install.minimumReleaseAge` to 7 days.** Bun will not install a version published less than a week ago, and `bun outdated` marks held-back versions with `*`. Keep the rule.
@@ -16,11 +16,12 @@ SudokuSu: an offline-capable, client-only sudoku PWA (SvelteKit 3 + Svelte 5 run
 bun run dev            # dev server (no service worker in dev)
 bun run build          # production build (Vercel adapter)
 bun run preview        # serve the build on :4173
+bun run backend        # Convex on this computer only, see below
 bun run check          # svelte-check for the app, then tsc for the service worker
 bun run lint           # prettier --check + eslint
 bun run test           # unit tests (run once) + e2e
 bun run test:unit      # vitest in watch mode
-bun run test:e2e       # playwright; builds and previews on :4173 first
+bun run test:e2e       # playwright; starts the backend, builds, and previews on :4173 and :4174
 ```
 
 Single test file or Vitest project:
@@ -31,6 +32,8 @@ bun run vitest run --project server   # node environment: src/**/*.{test,spec}.t
 bun run vitest run --project client   # real Chromium: src/**/*.svelte.{test,spec}.ts
 bun run playwright test e2e/clock.test.ts
 ```
+
+Playwright has two projects: `alone` is the game as it is live, without a backend, and `online` has one (`sign-in.test.ts`). Stop your own `bun run backend` before testing, because both use port 3210.
 
 `e2e/player.ts` has the steps that the browser tests share, like starting and finishing a game.
 
@@ -88,7 +91,7 @@ There are three routes for the game, all with `ssr = false`. Everything they sho
 
 **Service worker** (`src/service-worker/index.ts`) makes the game open without a connection after one visit.
 
-- At install it saves the start page, About, Privacy and the files the game needs, about 0.2 MB. It saves nothing later, so the saved page always fits its files and answers about players never end up on the device. A new file in `static/` that the game needs offline must be added to `FILES`.
+- At install it saves the start page, About, Privacy and the files the game needs, about 0.3 MB. It saves nothing later, so the saved page always fits its files and answers about players never end up on the device. A new file in `static/` that the game needs offline must be added to `FILES`.
 - Pages come from the server first. The saved start page opens instead when the server is out of reach, answers with an error of its own (500 and up), or stays silent for 4 seconds. It opens at any address except those of About and Privacy, which is why `paths.relative` is `false` in `vite.config.ts`. An address that the saved version does not know shows `+error.svelte`, so a new route opens offline only once its version is saved.
 - A new version waits until every tab with the old one is closed. Do not add `skipWaiting`: it would delete files that an open page may still ask for.
 - The cache name includes the app version, which `vite.config.ts` derives from the Vercel commit SHA, then the local git hash, then the `package.json` version.
@@ -106,6 +109,21 @@ There are three routes for the game, all with `ssr = false`. Everything they sho
 
 **What's new** (`WhatsNew.svelte`) opens once per release, over the start page, for players who were here before. Someone new never sees it. For the next release, add a list at the end of `RELEASES` in `src/lib/news.ts`. Players see every list they have not read, so never remove one.
 
+**The backend** (`src/convex/`) runs on Convex. Its versions change fast, so read `node_modules/convex/docs/what-to-use-when.md` before writing for it.
+
+- `bun run backend` runs it on this computer with test players, and needs no account. The data is in `.convex/`, and the address goes to `.env.local`, where `bun run dev` finds it. `src/convex/_generated/` is written by Convex and belongs in git.
+- **The game has a backend only when `PUBLIC_CONVEX_URL` is set**, which is read when the site is served. The live site does not set it, so nobody can sign in there yet. Before that changes, the privacy page has to say what the backend keeps.
+- `src/convex/convex.config.ts` lists the settings that the backend itself needs.
+- **Test players** (`testPlayers.ts`) sign in with any name and no password. They only work while `TEST_PLAYERS` is `yes`, and the live backend has to be deployed without that file.
+- Its tests (`src/convex/*.spec.ts`) use `convex-test`, which knows no HTTP routes.
+
+**Signing in** (`src/lib/account.svelte.ts`, `AccountWindow.svelte`). `account` is null without a backend and at the old address.
+
+- Playing never waits for it. The Convex client (`src/lib/backend.ts`) is loaded only when somebody signs in or is signed in, so import it nowhere else.
+- Google is asked for the account number only. The package would ask for the name, email and photo too.
+- The sign-in is saved in `localStorage` under a fixed name. Changing the name signs everybody out.
+- Without a connection a player stays signed in. Convex gives up for good when renewing fails once, so `#fetchToken` never fails and keeps trying.
+
 **About and Privacy** (`src/routes/about`, `src/routes/privacy`, `TextPage.svelte`) are prerendered and work without JavaScript. Links from the game to them need `data-sveltekit-reload`. The privacy page makes promises: a change to what is saved, sent or loaded from elsewhere must change its text and date too. `e2e/pages.test.ts` fails when the game sends something or contacts another server.
 
 **Tutorial highlights** find their target through `data-*` attributes (`data-cell`, `data-numpad`, `data-tutorial`, `data-area`) in `TutorialHighlight.svelte`, driven by the steps in `ts/tutorial.ts`. The browser tests use them too. Check them when changing the markup of the grid or number pad.
@@ -121,5 +139,6 @@ There are three routes for the game, all with `ssr = false`. Everything they sho
 
 ## Configuration
 
+- `src/env.ts` lists the settings of the site. All are optional.
 - There is no `svelte.config.js`. SvelteKit 3 takes its options as arguments to `sveltekit()` in `vite.config.ts`, and `eslint.config.js` reads them back through `@sveltejs/load-config`.
 - `$lib` no longer exists. Use `#lib/...`, declared under `imports` in `package.json`, and include the file extension (`#lib/components/game/Sudoku.svelte`). `$app/environment` is now `$app/env`.

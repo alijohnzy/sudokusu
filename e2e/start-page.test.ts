@@ -95,3 +95,9 @@ test('without a game, the address of the board opens the start page', async ({ p
 	await expect(startPage(page)).toBeVisible();
 	await expect(page).toHaveURL('/');
 });
+
+test('without a backend nobody is asked to sign in', async ({ page }) => {
+	await page.goto('/');
+	await expect(startPage(page)).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Sign in' })).toBeHidden();
+});

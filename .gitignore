@@ -13,6 +13,9 @@ node_modules
 .DS_Store
 Thumbs.db
 
+# The local backend
+.convex
+
 # Env
 .env
 .env.*
