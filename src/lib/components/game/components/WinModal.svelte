@@ -4,6 +4,7 @@
 	import type { Size } from '#lib/rules/board.ts';
 	import { formatTime } from '../utils/formatTime';
 	import Dialog from './Dialog.svelte';
+	import ResultNote from './ResultNote.svelte';
 	import ShareButton from './ShareButton.svelte';
 	import Stars from './Stars.svelte';
 
@@ -30,7 +31,7 @@
 	const stars = starsFor(game.mistakes.current);
 	const { isReplay } = game;
 	const result = isReplay && player.results.get(game.path!);
-	const modeStats = player.statistics.modes[game.size as Size];
+	const modeStats = player.totals.modes[game.size as Size];
 	const isNewRecord = !isReplay && modeStats.fastestWin === game.timeElapsed;
 
 	// Calculate improvement over average time
@@ -85,6 +86,8 @@
 				</div>
 			</div>
 		</div>
+
+		{#if game.path && !isReplay}<ResultNote path={game.path} />{/if}
 
 		{#if result}
 			<p>

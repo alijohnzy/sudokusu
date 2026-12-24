@@ -1,9 +1,10 @@
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import { BOX, makeBoard, type Cells, type Size } from '#lib/rules/board.ts';
 import type { Level, LevelPath } from '#lib/rules/level.ts';
+import { cutToTenths } from '#lib/rules/result.ts';
 import { gameEntry, levelEntry, save, type Entry } from './indexedDB';
 import type { Player } from './player.svelte';
-import type { BoxSize, MistakeCount, Position, SavedGame, SudokuCell } from './types';
+import type { BoxSize, MistakeCount, Place, Position, SavedGame, SudokuCell } from './types';
 
 /** How often the clock is updated, in milliseconds */
 const TICK = 100;
@@ -37,6 +38,8 @@ export class SudokuGame {
 	boxSize = $derived(this.getBoxSize());
 	/** When it was last saved, by the device's date. Only good for putting games in order. */
 	playedAt = 0;
+	/** The time of the place that the account has */
+	sentTime: number | undefined = $state();
 	private countedUntil = 0;
 	private lastInput = 0;
 	private timer?: ReturnType<typeof setInterval>;
@@ -167,8 +170,7 @@ export class SudokuGame {
 
 	async handleGameWon() {
 		this.pause();
-		// A finished time counts in tenths of a second
-		this.timeElapsed = Math.floor(this.timeElapsed * 10) / 10;
+		this.timeElapsed = cutToTenths(this.timeElapsed);
 		if (!this.isReplay) await this.player.countWin(this);
 	}
 
@@ -332,8 +334,35 @@ export class SudokuGame {
 		// Not before Start, and not after the finish
 		if (this.player.startedLevels.get(this.path) !== this) return [];
 		this.playedAt = Date.now();
-		const { path, timeElapsed, playedAt } = this;
-		return [levelEntry(path, { ...saved, timeElapsed, playedAt })];
+		const { path, timeElapsed, playedAt, sentTime } = this;
+		return [levelEntry(path, { ...saved, timeElapsed, playedAt, sentTime })];
+	}
+
+	/** Where the player is in this Level, for their other devices */
+	toPlace(): Place {
+		const cells = [...this.sudoku.values()];
+		return {
+			level: this.path!,
+			numbers: cells.map((cell) => cell.val),
+			pencilMarks: cells.map((cell) => [...cell.guess]),
+			time: this.timeElapsed,
+			mistakes: this.mistakes.current
+		};
+	}
+
+	/** Goes to where the player was on another device. The board may be on the screen already. */
+	setPlace({ size, givens, solution }: Level, { numbers, pencilMarks, time, mistakes }: Place) {
+		if (!this.sudoku.size) this.setBoard(size, givens, solution);
+		for (const [i, cell] of [...this.sudoku.values()].entries()) {
+			cell.val = givens[i] || numbers[i];
+			cell.isFixed = cell.val === cell.solution;
+			cell.isValid = cell.isFixed || cell.val === 0;
+			cell.guess.clear();
+			for (const number of pencilMarks[i]) cell.guess.add(number);
+		}
+		this.mistakes = { current: mistakes, total: mistakes };
+		this.timeElapsed = this.sentTime = time;
+		this.calculateRemainingNumbers();
 	}
 
 	/** Returns false when the saved game is damaged. */

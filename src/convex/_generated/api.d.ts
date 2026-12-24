@@ -13,6 +13,7 @@ import type * as blockedWords from "../blockedWords.js";
 import type * as limits from "../limits.js";
 import type * as owner from "../owner.js";
 import type * as players from "../players.js";
+import type * as sync from "../sync.js";
 import type * as testPlayers from "../testPlayers.js";
 
 import type {
@@ -27,6 +28,7 @@ declare const fullApi: ApiFromModules<{
   limits: typeof limits;
   owner: typeof owner;
   players: typeof players;
+  sync: typeof sync;
   testPlayers: typeof testPlayers;
 }>;
 

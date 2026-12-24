@@ -2,7 +2,7 @@ import { vGoogleProfile } from '@convex-dev/auth/methods/google/server';
 import { getAuthUserId } from '@convex-dev/auth/server';
 import { ConvexError, v, type Infer } from 'convex/values';
 import { nicknameKey, nicknameProblem, tidyNickname } from '../lib/rules/nickname.ts';
-import { components } from './_generated/api';
+import { components, internal } from './_generated/api';
 import type { Id } from './_generated/dataModel';
 import {
 	internalMutation,
@@ -42,6 +42,21 @@ export const me = query({
 	}
 });
 
+/** For a device that is signed out, and does not know why. Anyone may ask. */
+export const isDeleted = query({
+	args: { player: v.string() },
+	returns: v.boolean(),
+	handler: async (ctx, args) => {
+		const player = ctx.db.normalizeId('players', args.player);
+		if (!player) return false;
+		const deleted = await ctx.db
+			.query('deletedPlayers')
+			.withIndex('by_player', (q) => q.eq('player', player))
+			.first();
+		return deleted !== null;
+	}
+});
+
 /** Null hides the player. Returns what is wrong with the Nickname, or null once the player has it. */
 export const setNickname = mutation({
 	args: { nickname: vNickname },
@@ -77,7 +92,7 @@ export const deleteAccount = mutation({
 	}
 });
 
-async function signedInPlayer(ctx: QueryCtx): Promise<Id<'players'>> {
+export async function signedInPlayer(ctx: QueryCtx): Promise<Id<'players'>> {
 	const player = await getAuthUserId<'players'>(ctx);
 	if (!player) throw new ConvexError('NOT_SIGNED_IN');
 	return player;
@@ -96,12 +111,48 @@ export const saveNickname = (ctx: MutationCtx, player: Id<'players'>, nickname: 
 		nicknameKey: nickname === null ? undefined : nicknameKey(nickname)
 	});
 
+/** Ends every sign-in at once. When there is very much to remove, the rest follows within moments. */
 export async function deletePlayer(ctx: MutationCtx, player: Id<'players'>): Promise<void> {
 	await ctx.db.delete('players', player);
+	await ctx.db.insert('deletedPlayers', { player });
 	await limits.reset(ctx, 'changeNickname', { key: player });
+	await limits.reset(ctx, 'finishLevel', { key: player });
 	await ctx.runMutation(components.authGoogle.provider.deleteUser, { userId: player });
 	const sessions = await ctx.runQuery(components.auth.public.listSessions, { userId: player });
 	await ctx.runMutation(components.auth.public.revokeSessions, {
 		sessionIds: sessions.map(({ sessionId }) => sessionId)
 	});
+	await deleteGames(ctx, player);
+}
+
+export const deleteMoreGames = internalMutation({
+	args: { player: v.id('players') },
+	returns: v.null(),
+	handler: async (ctx, { player }) => {
+		await deleteGames(ctx, player);
+		return null;
+	}
+});
+
+async function deleteGames(ctx: MutationCtx, player: Id<'players'>): Promise<void> {
+	const BATCH = 1000;
+	const { db } = ctx;
+	const rows = [
+		...(await db
+			.query('results')
+			.withIndex('by_player', (q) => q.eq('player', player))
+			.take(BATCH)),
+		...(await db
+			.query('startedLevels')
+			.withIndex('by_player_level', (q) => q.eq('player', player))
+			.take(BATCH)),
+		...(await db
+			.query('deviceStatistics')
+			.withIndex('by_player_device', (q) => q.eq('player', player))
+			.take(BATCH))
+	];
+	for (const { _id } of rows) await db.delete(_id);
+	if (rows.length >= BATCH) {
+		await ctx.scheduler.runAfter(0, internal.players.deleteMoreGames, { player });
+	}
 }

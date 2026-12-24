@@ -6,6 +6,7 @@ Signing in, the Nickname, signing out and deleting the account.
 	import { resolve } from '$app/paths';
 	import { PUBLIC_TEST_PLAYERS } from '$app/env/public';
 	import type { Account } from '#lib/account.svelte.ts';
+	import { getPlayer } from '../ts';
 	import Dialog from './Dialog.svelte';
 	import GoogleLogo from './GoogleLogo.svelte';
 	import NicknameForm from './NicknameForm.svelte';
@@ -16,6 +17,7 @@ Signing in, the Nickname, signing out and deleting the account.
 	let isNaming = $state(false);
 	const isPicking = $derived(account.isNew || isNaming);
 	let isDeleting = $state(false);
+	let isLeaving = $state(false);
 	let testPlayer = $state('');
 
 	const wide = 'w-full rounded-lg px-6 py-3 disabled:opacity-60';
@@ -27,6 +29,26 @@ Signing in, the Nickname, signing out and deleting the account.
 	async function closeAfter(action: Promise<void>) {
 		await action;
 		if (!account.problem) onClose();
+	}
+
+	const player = getPlayer();
+	/** What signing out would lose, because it is on this device only */
+	const lost = $derived.by(() => {
+		const { waitingGames, isSynced } = player.sync;
+		const { isUnfinished, size } = player.normalGame;
+		return [
+			waitingGames === 1 && '1 finished game',
+			waitingGames > 1 && `${waitingGames} finished games`,
+			!waitingGames && !isSynced && 'what you played last',
+			isUnfinished && `your unfinished ${size}×${size} game`
+		].filter(Boolean);
+	});
+
+	async function signOut() {
+		// First, so that the window does not change while it closes
+		close();
+		await account.signOut();
+		await player.clear();
 	}
 
 	function close() {
@@ -45,7 +67,13 @@ Signing in, the Nickname, signing out and deleting the account.
 			}}
 		/>
 	{:else}
-		{#if isDeleting}
+		{#if isLeaving}
+			<h2 class="text-xl font-bold">Sign out?</h2>
+			<p class="mt-2">
+				This is not in your account, and signing out deletes it: {lost.join(' and ')}. Everything
+				else comes back when you sign in again.
+			</p>
+		{:else if isDeleting}
 			<h2 class="text-xl font-bold">Delete your account?</h2>
 			<p class="mt-2">
 				This removes your account and everything in it, on all your devices. Nobody can bring it
@@ -75,7 +103,10 @@ Signing in, the Nickname, signing out and deleting the account.
 		<Problem text={account.problem} />
 
 		<div class="mt-6 space-y-3">
-			{#if isDeleting}
+			{#if isLeaving}
+				<button class={danger} onclick={signOut}>Sign out anyway</button>
+				<button class={outlined} onclick={() => (isLeaving = false)}>Stay signed in</button>
+			{:else if isDeleting}
 				<button
 					class={danger}
 					disabled={account.isBusy}
@@ -86,14 +117,7 @@ Signing in, the Nickname, signing out and deleting the account.
 				<button class={outlined} onclick={() => (isDeleting = false)}>Keep it</button>
 			{:else if account.isSignedIn}
 				<button class={main} onclick={close}>Close</button>
-				<button
-					class={outlined}
-					onclick={() => {
-						// First, so that the window does not change while it closes
-						close();
-						account.signOut();
-					}}
-				>
+				<button class={outlined} onclick={() => (lost.length ? (isLeaving = true) : signOut())}>
 					Sign out
 				</button>
 				<button class="p-2 text-sm underline" onclick={() => (isDeleting = true)}>

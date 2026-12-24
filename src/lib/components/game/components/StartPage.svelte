@@ -24,23 +24,30 @@ Where the game opens: the unfinished game, and a new one for every Size.
 
 	const player = getPlayer();
 	const isFirstPage = !navigating.type;
-	// Read only once, so that this page keeps still while a game opens
-	const isNew = !player.statistics.totalGamesWon && !player.totalTime;
-	const levels = [...player.startedLevels.values()].sort((a, b) => b.playedAt - a.playedAt);
-	const unfinished = [player.normalGame, ...levels]
-		.filter((game) => game.path || game.isUnfinished)
-		.map((game) => ({
-			address: (game.path ?? '/play') as GamePath,
-			title: game.path ? `${game.size}×${game.size} Level` : `Your ${game.size}×${game.size} game`,
-			stars: starsFor(game.mistakes.current),
-			time: formatTime(game.timeElapsed)
-		}));
+	const now = $derived({
+		isNew: !player.totals.totalGamesWon && !player.allTime,
+		unfinished: [
+			player.normalGame,
+			...[...player.startedLevels.values()].sort((a, b) => b.playedAt - a.playedAt)
+		]
+			.filter((game) => game.path || game.isUnfinished)
+			.map((game) => ({
+				address: (game.path ?? '/play') as GamePath,
+				title: game.path
+					? `${game.size}×${game.size} Level`
+					: `Your ${game.size}×${game.size} game`,
+				stars: starsFor(game.mistakes.current),
+				time: formatTime(game.timeElapsed)
+			}))
+	});
+	/** While a game opens, this page keeps still */
+	let frozen = $state.raw<typeof now>();
+	const shown = $derived(frozen ?? now);
 
 	/** The button that the board grows out of, or shrinks back into */
 	let shared = $state<Size | string | undefined>(
 		isFirstPage ? undefined : navigating.from?.url.pathname
 	);
-	let isLeaving = false;
 
 	/** Moving needs a connection, so without one the old game just opens */
 	let showMoved = $state(isOldAddress && isInstalled && navigator.onLine);
@@ -52,9 +59,15 @@ Where the game opens: the unfinished game, and a new one for every Size.
 	let isNothingToPaste = $state(false);
 	const nickname = $derived(account?.nickname === null ? 'Hidden' : account?.nickname);
 
+	const syncText = $derived.by(() => {
+		const { waitingGames, isSynced } = player.sync;
+		if (waitingGames) return `${waitingGames} ${waitingGames === 1 ? 'game' : 'games'} waiting`;
+		return isSynced ? 'Synced' : 'Not synced';
+	});
+
 	async function open(button: Size | GamePath, address: GamePath, prepare?: () => void) {
-		if (isLeaving) return;
-		isLeaving = true;
+		if (frozen) return;
+		frozen = now;
 		shared = button;
 		await travel(address, prepare);
 	}
@@ -67,13 +80,16 @@ Where the game opens: the unfinished game, and a new one for every Size.
 		<h1 class="shrink-0"><Logo /></h1>
 		{#if account}
 			<button
-				class="{card} truncate px-4 py-2"
-				aria-label={account.isSignedIn && nickname ? `Account: ${nickname}` : null}
+				class="{card} min-w-0 px-4 {account.isSignedIn ? 'py-1' : 'py-2'}"
+				aria-label={account.isSignedIn
+					? `Account: ${nickname ?? 'no Nickname'}, ${syncText}`
+					: null}
 				disabled={account.isBusy}
 				onclick={() => (showAccount = true)}
 			>
 				{#if account.isSignedIn}
-					{nickname ?? 'Account'}
+					<span class="block truncate">{nickname ?? 'Account'}</span>
+					<span class="block text-xs text-gray-600 dark:text-gray-400">{syncText}</span>
 				{:else}
 					{account.isBusy ? 'Signing in…' : 'Sign in'}
 				{/if}
@@ -81,18 +97,23 @@ Where the game opens: the unfinished game, and a new one for every Size.
 		{/if}
 	</header>
 
-	{#if hasArrived}
-		<p
-			class="mt-6 rounded-lg bg-green-100 p-3 text-green-900 dark:bg-green-900 dark:text-green-100"
-		>
-			Your games from the old address are here.
-		</p>
+	{#if hasArrived}{@render good('Your games from the old address are here.')}{/if}
+	{#if player.sync.added}
+		{@const { games, levels } = player.sync.added}
+		{@render good(
+			`Added to your account: ${[
+				games && `${games} finished ${games === 1 ? 'game' : 'games'}`,
+				levels && `${levels} started ${levels === 1 ? 'Level' : 'Levels'}`
+			]
+				.filter(Boolean)
+				.join(' and ')}.`
+		)}
 	{/if}
 
-	{#if unfinished.length}
+	{#if shown.unfinished.length}
 		<section class="mt-8">
 			<h2 class="text-lg font-bold">Continue</h2>
-			{#each unfinished as { address, title, stars, time } (address)}
+			{#each shown.unfinished as { address, title, stars, time } (address)}
 				<button
 					class="{card} mt-2 flex w-full items-center justify-between p-4"
 					style:view-transition-name={shared === address ? 'game' : null}
@@ -112,7 +133,7 @@ Where the game opens: the unfinished game, and a new one for every Size.
 		<h2 class="text-lg font-bold">New game</h2>
 		<p class="text-sm text-gray-600 dark:text-gray-400">
 			A fresh board, just for you.
-			{isNew ? 'New here? Start with 2×2.' : 'You can share it at any time.'}
+			{shown.isNew ? 'New here? Start with 2×2.' : 'You can share it at any time.'}
 		</p>
 		<div class="mt-2 grid grid-cols-5 gap-2">
 			{#each SIZES as size (size)}
@@ -159,6 +180,12 @@ Where the game opens: the unfinished game, and a new one for every Size.
 		<a class="p-2 underline" href={resolve('/privacy')}>Privacy</a>
 	</footer>
 </main>
+
+{#snippet good(news: string)}
+	<p class="mt-6 rounded-lg bg-green-100 p-3 text-green-900 dark:bg-green-900 dark:text-green-100">
+		{news}
+	</p>
+{/snippet}
 
 {#if showMoved}
 	<MovedWindow onLater={() => (showMoved = false)} />

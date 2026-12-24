@@ -66,3 +66,10 @@ export function readLevel(sizeText: string, board: string): Level | 'broken' | '
 	if (!solution) return 'unfair';
 	return { path: levelPath(size, givens), size, givens, solution };
 }
+
+/** The Level at this address, or null when there is none */
+export function levelAt(path: string): Level | null {
+	const [, mode, size = '', board = ''] = path.split('/');
+	const level = mode === 'classic' && readLevel(size, board);
+	return level && typeof level === 'object' && level.path === path ? level : null;
+}

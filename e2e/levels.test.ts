@@ -10,23 +10,20 @@ import {
 	showTab,
 	startGame,
 	startPage,
-	unfinishedGame
+	unfinishedGame,
+	cells,
+	LINK,
+	result,
+	solve,
+	start,
+	startedLevels,
+	startLevel,
+	statistics
 } from './player';
 
-/** A Level that somebody once shared. 4231 1324 3412 2143 is its solution. */
-const LINK = '/classic/4x4/10439xb0';
 const GIVENS = [...'0030100034000003'].map((number) => number.replace('0', '')).join('|');
-const SOLUTION = '4231132434122143';
 
-const start = (page: Page) => page.getByRole('button', { name: 'Start', exact: true });
-const cells = (page: Page) => page.locator('[data-cell]');
 const time = (page: Page, text: string) => page.getByText(`Time: ${text}`, { exact: true });
-const result = (page: Page) => page.getByRole('region', { name: 'Your Result' });
-/** The cards of started Levels on the start page */
-const startedLevels = (page: Page) => page.getByRole('button', { name: /^\d×\d Level/ });
-const statistics = (page: Page, name: string) =>
-	page.getByRole('heading', { name }).locator('xpath=following-sibling::p');
-
 /** Clicks on "Share this board" and returns the link that was copied. */
 async function share(page: Page) {
 	await page.getByRole('button', { name: 'Share this board' }).click();
@@ -39,27 +36,6 @@ async function friend(browser: Browser) {
 	const page = await (await browser.newContext()).newPage();
 	await knowsTutorial(page);
 	return page;
-}
-
-async function startLevel(page: Page) {
-	await start(page).click();
-	await expect(cells(page)).toHaveCount(16);
-	await cells(page).first().click({ trial: true });
-}
-
-/** Enters the solution of the Level, after as many Mistakes as asked for. */
-async function solve(page: Page, { mistakes = 0 } = {}) {
-	for (const position of await emptyCells(page).evaluateAll((cells) =>
-		cells.map((cell) => (cell as HTMLElement).dataset.cell!)
-	)) {
-		const [x, y] = position.split('-').map(Number);
-		const right = Number(SOLUTION[4 * (y - 1) + x - 1]);
-		await page.locator(`[data-cell="${position}"]`).click();
-		for (; mistakes > 0; mistakes--)
-			await page.keyboard.press(String(((right + mistakes) % 4) + 1));
-		await page.keyboard.press(String(right));
-	}
-	await expect(finishScreen(page)).toBeVisible();
 }
 
 test.beforeEach(async ({ page, context, browserName }) => {

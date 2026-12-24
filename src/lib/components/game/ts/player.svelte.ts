@@ -1,20 +1,33 @@
 import { SvelteMap } from 'svelte/reactivity';
 import { browser } from '$app/env';
 import type { Size } from '#lib/rules/board.ts';
-import { levelPath, type LevelPath } from '#lib/rules/level.ts';
+import { levelAt, levelPath, type LevelPath } from '#lib/rules/level.ts';
 import { starsFor } from '#lib/rules/stars.ts';
 import {
 	fetchFromIndexedDB,
 	GAME_STORE,
+	levelEntry,
+	loadAccount,
 	loadLevels,
 	loadTime,
+	replaceEverything,
+	resultEntry,
 	save,
 	saveResult,
 	statisticsEntry,
-	timeEntry
+	timeEntry,
+	type Entry
 } from './indexedDB';
+import { addStatistics } from './statistics';
 import { SudokuGame } from './sudoku.svelte';
-import { DEFAULT_STATISTICS, type Result, type SavedGame, type Statistics } from './types';
+import { Sync } from './sync.svelte';
+import {
+	DEFAULT_STATISTICS,
+	type Place,
+	type Result,
+	type SavedGame,
+	type Statistics
+} from './types';
 
 /** Tells the other tabs that something was saved */
 const otherTabs = browser ? new BroadcastChannel('saved') : null;
@@ -35,13 +48,29 @@ export class Player {
 	results = new SvelteMap<LevelPath, Result>();
 	/** The one whose clock runs */
 	runningGame: SudokuGame | null = null;
+	/** Another tab has saved something that this one does not know */
+	isOutdated = false;
+	sync = new Sync(this);
+	/** The statistics of every device of the player together */
+	totals = $derived(
+		this.sync.otherDevices.reduce((sum, there) => addStatistics(sum, there), this.statistics)
+	);
+	/** Playing time on every device, in seconds */
+	allTime = $derived(
+		this.sync.otherDevices
+			.flatMap(({ modes }) => Object.values(modes))
+			.reduce((sum, { totalPlayTime }) => sum + totalPlayTime, this.totalTime)
+	);
+	/** One game for each Level, so that a page keeps showing the right one */
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- no page depends on it
+	private levelGames = new Map<LevelPath, SudokuGame>();
 
 	constructor() {
 		if (!browser) return;
 		this.watchOtherTabs();
 		Promise.all(
-			[this.loadNormalGame(), this.loadLevels(), this.loadStatistics()].map((loading) =>
-				loading.catch(console.error)
+			[this.loadNormalGame(), this.loadLevels(), this.loadStatistics(), this.loadAccount()].map(
+				(loading) => loading.catch(console.error)
 			)
 		).then(() => (this.isLoading = false));
 	}
@@ -61,9 +90,10 @@ export class Player {
 		for (const [path, saved] of started) {
 			// Another tab may have finished it
 			if (this.results.has(path)) continue;
-			const game = new SudokuGame(this, path);
+			const game = this.levelGame(path);
 			if (game.load(saved, saved.timeElapsed)) this.startedLevels.set(path, game);
 			game.playedAt = saved.playedAt;
+			game.sentTime = saved.sentTime;
 		}
 	}
 
@@ -72,17 +102,28 @@ export class Player {
 			((await fetchFromIndexedDB('statistics')) as Statistics | undefined) ?? this.statistics;
 	}
 
+	private async loadAccount(): Promise<void> {
+		this.sync.account = (await loadAccount()) ?? null;
+	}
+
+	/** The game of a Level, which waits for Start when the player has not started it. */
+	levelGame(path: LevelPath, size: Size | 0 = 0): SudokuGame {
+		const game =
+			this.startedLevels.get(path) ?? this.levelGames.get(path) ?? new SudokuGame(this, path, size);
+		this.levelGames.set(path, game);
+		return game;
+	}
+
 	/**
 	 * Every tab has its own copy of everything, and saving an old copy would undo what happened in
 	 * another tab. So a tab opens again before the player can go on in it.
 	 */
 	private watchOtherTabs() {
-		let isOutdated = false;
 		const openAgain = () => {
-			if (isOutdated && !document.hidden && !this.runningGame) location.reload();
+			if (this.isOutdated && !document.hidden && !this.runningGame) location.reload();
 		};
 		otherTabs!.onmessage = () => {
-			isOutdated = true;
+			this.isOutdated = true;
 			openAgain();
 		};
 		document.addEventListener('visibilitychange', openAgain);
@@ -93,6 +134,7 @@ export class Player {
 		const entries = games.flatMap((game) => game.toEntries());
 		await save([...entries, this.timeEntry, statisticsEntry(this.statistics)]);
 		otherTabs?.postMessage('saved');
+		this.sync.update();
 	}
 
 	/** For every second that passes. A Level has its time in its own entry. */
@@ -141,6 +183,38 @@ export class Player {
 		const result = { mistakes: mistakes.current, time: timeElapsed };
 		this.results.set(path, result);
 		saveResult(path, result);
+	}
+
+	/** What the account says about a finished Level. Returns what has to be saved. */
+	setResult(path: LevelPath, result: Result): Entry[] {
+		this.startedLevels.delete(path);
+		this.results.set(path, result);
+		return [levelEntry(path), resultEntry(path, result)];
+	}
+
+	/** Where the player is on another device, unless they are further here. */
+	takePlace(place: Place): Entry[] {
+		const level = levelAt(place.level);
+		if (!level || this.results.has(level.path)) return [];
+		const started = this.startedLevels.get(level.path);
+		if (started && (started === this.runningGame || started.timeElapsed >= place.time)) return [];
+		const game = this.levelGame(level.path, level.size);
+		game.setPlace(level, place);
+		this.startedLevels.set(level.path, game);
+		return game.toEntries();
+	}
+
+	/** Removes everything except the settings, as if nobody had played on this device. */
+	async clear(): Promise<void> {
+		this.sync.account = this.sync.added = null;
+		this.statistics = DEFAULT_STATISTICS;
+		this.totalTime = 0;
+		this.startedLevels.clear();
+		this.results.clear();
+		this.levelGames.clear();
+		this.normalGame = new SudokuGame(this);
+		await replaceEverything([...this.normalGame.toEntries(), this.timeEntry]);
+		otherTabs?.postMessage('saved');
 	}
 
 	/**

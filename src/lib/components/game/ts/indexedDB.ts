@@ -1,5 +1,13 @@
 import type { LevelPath } from '#lib/rules/level.ts';
-import type { Result, Saved, SavedGame, SavedLevel, Statistics, TimeCount } from './types';
+import type {
+	Result,
+	Saved,
+	SavedAccount,
+	SavedGame,
+	SavedLevel,
+	Statistics,
+	TimeCount
+} from './types';
 import { browser } from '$app/env';
 const DB_NAME = 'sudokusuDB';
 export const GAME_STORE = 'gameState';
@@ -12,6 +20,7 @@ const DB_VERSION = 2;
 // own would need a new version of the database, which older versions of the game cannot open.
 const STARTED = 'started:';
 const RESULT = 'result:';
+const ACCOUNT = 'account';
 
 let connection: Promise<IDBDatabase> | null = null;
 
@@ -75,16 +84,20 @@ function finish(transaction: IDBTransaction): Promise<void> {
 	});
 }
 
-/** Something to save. Without a `store` it goes to the games. */
+/** Something to save, or to remove when there is no value. Without a `store` it goes to the games. */
 export interface Entry {
 	store?: typeof TIME_STORE;
 	key: string;
-	value: SavedGame | SavedLevel | Statistics | TimeCount;
+	value?: SavedGame | SavedLevel | Result | Statistics | TimeCount | SavedAccount;
 }
 
 export const gameEntry = (value: SavedGame): Entry => ({ key: GAME_STORE, value });
-export const levelEntry = (path: LevelPath, value: SavedLevel): Entry => ({
+export const levelEntry = (path: LevelPath, value?: SavedLevel): Entry => ({
 	key: STARTED + path,
+	value
+});
+export const resultEntry = (path: LevelPath, value: Result): Entry => ({
+	key: RESULT + path,
 	value
 });
 export const statisticsEntry = (value: Statistics): Entry => ({ key: 'statistics', value });
@@ -97,15 +110,60 @@ export const timeEntry = (value: TimeCount): Entry => ({
 /** Saves everything in one step. A page that is closing has no time for a second one. */
 export async function save(entries: Entry[]): Promise<void> {
 	try {
-		const plain: Entry[] = JSON.parse(JSON.stringify(entries));
 		const transaction = await openTransaction([GAME_STORE, TIME_STORE], 'readwrite');
-		for (const { store = GAME_STORE, key, value } of plain) {
-			transaction.objectStore(store).put(value, key);
-		}
+		write(transaction, entries);
 		await finish(transaction);
 	} catch (error) {
 		console.error('Error saving the game:', error);
 	}
+}
+
+function write(transaction: IDBTransaction, entries: Entry[]) {
+	const plain: Entry[] = JSON.parse(JSON.stringify(entries));
+	for (const { store = GAME_STORE, key, value } of plain) {
+		if (value === undefined) transaction.objectStore(store).delete(key);
+		else transaction.objectStore(store).put(value, key);
+	}
+}
+
+/** Saves what `change` returns for the account that is on this device, in one step. */
+async function changeForAccount(change: (saved?: SavedAccount) => Entry[]): Promise<void> {
+	const transaction = await openTransaction([GAME_STORE, TIME_STORE], 'readwrite');
+	return new Promise((resolve, reject) => {
+		transaction.oncomplete = () => resolve();
+		transaction.onabort = () => reject(transaction.error);
+		const request = transaction.objectStore(GAME_STORE).get(ACCOUNT);
+		request.onsuccess = () => write(transaction, change(request.result));
+	});
+}
+
+/** Every tab has to use the same device, or the account would count its statistics twice. */
+export async function claimAccount(account: SavedAccount): Promise<SavedAccount> {
+	let claimed = account;
+	await changeForAccount((saved) => {
+		if (saved?.player !== account.player) return [{ key: ACCOUNT, value: account }];
+		claimed = saved;
+		return [];
+	});
+	return claimed;
+}
+
+/** Saves nothing when another tab has signed out, which removed everything of the account. */
+export const saveForAccount = (account: SavedAccount, entries: Entry[]) =>
+	changeForAccount((saved) =>
+		saved?.device === account.device ? [...entries, { key: ACCOUNT, value: account }] : []
+	);
+
+export const loadAccount = () => fetchFromIndexedDB(ACCOUNT) as Promise<SavedAccount | undefined>;
+
+/** Removes the games, the statistics and the account, and saves these entries in their place. */
+export async function replaceEverything(entries: Entry[]): Promise<void> {
+	const transaction = await openTransaction([GAME_STORE, TIME_STORE], 'readwrite');
+	const games = transaction.objectStore(GAME_STORE);
+	for (const word of [STARTED, RESULT]) games.delete(allWith(word));
+	for (const key of ['statistics', ACCOUNT]) games.delete(key);
+	write(transaction, entries);
+	await finish(transaction);
 }
 
 export async function loadTime(): Promise<TimeCount> {
@@ -128,8 +186,10 @@ export async function fetchFromIndexedDB(key: string): Promise<unknown> {
 	}
 }
 
+const allWith = (word: string) => IDBKeyRange.bound(word, `${word}\uffff`);
+
 async function loadAll<T>(word: string): Promise<[LevelPath, T][]> {
-	const range = IDBKeyRange.bound(word, `${word}\uffff`);
+	const range = allWith(word);
 	let keys: IDBRequest<IDBValidKey[]>;
 	const values = await run(GAME_STORE, 'readonly', (store) => {
 		keys = store.getAllKeys(range);
