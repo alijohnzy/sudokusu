@@ -84,7 +84,7 @@ test('the board celebrates before the finish screen, and a tap skips that', asyn
 for (const reducedMotion of ['reduce', 'no-preference'] as const) {
 	test(`what moves with "${reducedMotion}"`, async ({ page }) => {
 		await page.emulateMedia({ reducedMotion });
-		await page.evaluate(() => {
+		await page.addInitScript(() => {
 			const moving = new Set<string>();
 			const look = () => {
 				for (const animation of document.getAnimations()) {
@@ -98,6 +98,8 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
 			look();
 			Object.assign(window, { moving });
 		});
+		// The setting has to be there before the first window opens
+		await page.reload();
 
 		await startGame(page);
 		await page.getByRole('button', { name: 'Pause', exact: true }).click();
