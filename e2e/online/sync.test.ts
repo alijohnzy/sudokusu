@@ -52,12 +52,13 @@ async function finishSmallGame(page: Page) {
 	await expect(startPage(page)).toBeVisible();
 }
 
-/** Only a page that opened with the saved files can open the others without a connection */
+/** Opens the saved game again, because Firefox keeps the connections that are open already */
 async function goOffline(page: Page, context: BrowserContext) {
+	await expect(accountButton(page)).toContainText('Synced');
 	await page.evaluate(() => navigator.serviceWorker.ready.then(() => {}));
+	await context.setOffline(true);
 	await page.reload();
 	await expect(accountButton(page)).toContainText('Synced');
-	await context.setOffline(true);
 }
 
 async function finishLevel(page: Page, { seconds = 5, mistakes = 0 } = {}) {

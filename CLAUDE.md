@@ -51,7 +51,7 @@ There are three routes for the game, all with `ssr = false`. Everything they sho
 - Change pages with `travel()` (`utils/travel.ts`). It lets the element with `view-transition-name: game` grow or shrink into the one on the other page, and lets taps through meanwhile.
 - The clock starts when a player opens `/play` from the start page, and stays paused after a reload, the Back button, or sharing.
 
-**The rules of the game are plain functions in `src/lib/rules/`**: making and checking boards, the links of Levels, Stars and Nicknames. They know nothing about screens, storage or Svelte, because the server will use them too. Their tests run in Bun without a browser. The words come from `GLOSSARY.md`.
+**The rules of the game are plain functions in `src/lib/rules/`**: making and checking boards, the links of Levels, Stars, Nicknames, and what a Result has to be like. They know nothing about screens, storage or Svelte, because the server will use them too. Their tests run in Bun without a browser. The words come from `GLOSSARY.md`.
 
 **`Player` has everything on the device, `SudokuGame` has one board.** Both are classes in `ts/`, shared through context (`ts/index.ts`).
 
@@ -86,7 +86,7 @@ There are three routes for the game, all with `ssr = false`. Everything they sho
 
 **Persistence** is in the browser only:
 
-- IndexedDB `sudokusuDB` (`ts/indexedDB.ts`): the game is stored under key `gameState` and the statistics under key `statistics`, both in the `gameState` store. Its time is in `timeState`, together with the playing time of all games. Started Levels are under `started:<path>`, with their time, and Results under `result:<path>`. `changeSaved` changes everything except Levels in one step. The `statsState` store is unused. One connection stays open, and every save commits at once: a save made while the page closes is lost if it has to open the database first. For the same reason, save what belongs together with one call of `save`, because a closing page may lose the second one. Values go through `JSON.stringify`, so the `guess` sets are converted to arrays on save and rebuilt as `SvelteSet` in `load`. A new object store needs a higher `DB_VERSION`, and then older versions of the game cannot open the database any more.
+- IndexedDB `sudokusuDB` (`ts/indexedDB.ts`): the game is stored under key `gameState` and the statistics under key `statistics`, both in the `gameState` store. Its time is in `timeState`, together with the playing time of all games. Started Levels are under `started:<path>`, with their time, and Results under `result:<path>`. What the device knows about the account is under `account`. `changeSaved` changes everything except Levels in one step. The `statsState` store is unused. One connection stays open, and every save commits at once: a save made while the page closes is lost if it has to open the database first. For the same reason, save what belongs together with one call of `save`, because a closing page may lose the second one. Values go through `JSON.stringify`, so the `guess` sets are converted to arrays on save and rebuilt as `SvelteSet` in `load`. A new object store needs a higher `DB_VERSION`, and then older versions of the game cannot open the database any more.
 - `localStorage`: `gamemode-size`, `tutorial-completed`, `whats-new`, and `theme` only when the player picked other colours than the device. `sudoku-dark-mode` from older versions means nothing, because the button never worked then.
 
 **Service worker** (`src/service-worker/index.ts`) makes the game open without a connection after one visit.
@@ -130,6 +130,16 @@ There are three routes for the game, all with `ssr = false`. Everything they sho
 - The backend alone decides whether a Nickname is possible: the rules, the blocked words (`blockedWords.ts`), one player per `nicknameKey`, and 5 changes a day (`limits.ts`). Hiding is never limited.
 - Save a Nickname only with `saveNickname`, which keeps `nicknameKey` right.
 - The owner renames, hides and deletes players with the functions in `owner.ts`, such as `bun run convex run owner:hide '{"nickname":"…"}'`. Everything a player gets in the backend has to go in `deletePlayer`.
+
+**Syncing** (`ts/sync.svelte.ts`, `src/convex/sync.ts`). `+layout.svelte` connects it to the sign-in. Everything is saved on the device first, and works the same without an account.
+
+- What has to be sent is found by comparing, not kept in a list: a Result without `isSent`, a started Level whose `sentTime` is not its time, and statistics that differ from the copy in `sync.account`. So a save that fails or a closed page loses nothing.
+- It never runs while a clock runs. Every pause and every finish calls `Player.save`, which starts it.
+- Each device counts its own statistics under a name that it makes up at sign-in. `player.statistics` are the ones of this device, and screens show `player.totals`.
+- For a started Level, the place with more playing time wins. The first Result that reaches the backend counts, with at least the time and Mistakes of the place in the account. `note` on a Result says when it is not what the player played.
+- **The device has one set of games.** Signed-out games join the first account that signs in. Signing out removes them (`Player.clear`), and so does somebody else signing in. A sign-in that ends by itself keeps them, except when the account was deleted (`deletedPlayers`).
+- What arrives from the account is saved with `saveForAccount` and not announced to the other tabs: they get it themselves.
+- Leave rows that are already in the backend readable: devices with an older version of the game keep sending to it.
 
 **About and Privacy** (`src/routes/about`, `src/routes/privacy`, `TextPage.svelte`) are prerendered and work without JavaScript. Links from the game to them need `data-sveltekit-reload`. The privacy page makes promises: a change to what is saved, sent or loaded from elsewhere must change its text and date too. `e2e/pages.test.ts` fails when the game sends something or contacts another server.
 
