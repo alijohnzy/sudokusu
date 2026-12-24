@@ -3,16 +3,19 @@
 // One section: bun simulate.ts stalling
 const here = import.meta.dir;
 const section = process.argv[2];
-const SECTIONS = ['length4', 'length6', 'length8', 'length9', 'one6', 'one9', 'boards4', 'boards6', 'boards9', 'stalling', 'score6', 'score9', 'seats6', 'seats9', 'flow'];
-if (!section) {
+const SECTIONS = ['length4', 'length6', 'length8', 'length9', 'one6', 'one9', 'boards4', 'boards6', 'boards9', 'stalling', 'score6', 'score9', 'seats6', 'seats9', 'flow', 'combo6', 'combo9', 'last6', 'last9', 'stall6', 'stall9'];
+// The second round, after the first test: bun simulate.ts combos
+const SECOND = SECTIONS.slice(SECTIONS.indexOf('combo6'));
+if (!section || section === 'combos') {
 	// At most 8 at a time, to leave the computer usable
 	// The longest ones start first
-	const waiting = ['boards9', 'boards6', 'boards4', 'score9', 'seats9', ...SECTIONS].filter((name, i, all) => all.indexOf(name) === i);
+	const chosen = section ? SECOND : SECTIONS;
+	const waiting = ['boards9', 'boards6', 'boards4', 'score9', 'seats9', 'combo9', 'last9', ...chosen].filter((name, i, all) => chosen.includes(name) && all.indexOf(name) === i);
 	const texts: Record<string, string> = {};
 	await Promise.all(Array.from({ length: 8 }, async () => {
 		for (let name; (name = waiting.shift()); ) texts[name] = await new Response(Bun.spawn(['bun', import.meta.path, name]).stdout).text();
 	}));
-	for (const name of SECTIONS) console.log(texts[name]);
+	for (const name of chosen) console.log(texts[name]);
 	process.exit();
 }
 
@@ -105,6 +108,32 @@ if (section === 'flow') {
 		const at = (part: number) => f(mean(runs.map((r) => r.choices[Math.floor(part * (r.choices.length - 1))])));
 		const turns = (test: (c: number) => boolean) => f(100 * mean(runs.map((r) => mean(r.choices.map((c: number) => (test(c) ? 1 : 0))))), 0) + '%';
 		rows.push({ size, givens, where, start: at(0), halfway: at(0.5), 'near the end': at(0.8), 'Turns with none': turns((c) => !c), 'Turns with 1 or 2': turns((c) => c > 0 && c < 3) });
+	}
+}
+const four = (skill: string) => Array.from({ length: 4 }, () => ({ skill }));
+const NEW = { equal: false, marks: 'secret', combo: true, power: 3 };
+const opened = (r: any) => r.match.log.filter((e: any) => e.opened).map((e: any) => e.opened.length + 1);
+if (section.startsWith('combo')) {
+	title = 'Combos and the Extra Move in a Score Match';
+	for (const players of [2, 4, 8]) for (const [name, extra] of [['neither', { combo: false, power: 0 }], ['combos', { power: 0 }], ['combos, Extra Move after 3', {}], ['the same, 3 more for a line', { points: 'lines', oneBonus: true }], ['Extra Move, no combos', { combo: false }]] as any) {
+		const equal = run({ size, ...NEW, ...extra }, Array.from({ length: players }, () => ({ skill: 'average' })), 300, false);
+		const mixed = run({ size, ...NEW, ...extra }, players === 2 ? [{ skill: 'strong' }, { skill: 'beginner' }] : players, 300);
+		rows.push({ size, players, rules: name, Turns: f(mean(equal.map(turnsOf)), 0), 'live minutes': f(mean(equal.map(minutes))), 'opened by combos': f(100 * mean(equal.map((r) => r.match.players.reduce((s: number, p: any) => s + p.opened, 0) / r.match.givens.filter((n: number) => !n).length)), 0) + '%', 'biggest combo': f(mean(equal.map((r) => Math.max(...opened(r))))), 'last entry opens': f(mean(equal.map((r) => opened(r).at(-1)))), 'Extra Moves each': f(mean(equal.map((r) => mean(r.match.players.map((p: any) => p.extraMoves))))), 'shared win': share(equal.map((r) => r.winners.length > 1)), 'decided after': f(100 * mean(equal.filter((r) => r.winners.length === 1).map((r) => r.decided)), 0) + '%', 'wins by seat': Array.from({ length: players }, (_, i) => f(100 * mean(equal.map((r) => wins(r, i))), 0)).join('/'), 'strong wins': winsBy(mixed, (s) => s.skill === 'strong'), 'beginner wins': winsBy(mixed, (s) => s.skill === 'beginner') });
+	}
+}
+if (section.startsWith('last')) {
+	title = 'Survival with Score, combos and the Extra Move';
+	for (const players of [2, 4, 8]) for (const lives of [1, 2, 3]) for (const full of ['score', 'livesScore', 'board']) {
+		const runs = run({ kind: 'survival', size, lives, full, ...NEW }, players, 200);
+		rows.push({ size, players, lives, 'full board': full, Turns: f(mean(runs.map(turnsOf)), 0), 'live minutes': f(mean(runs.map(minutes))), boards: f(mean(runs.map((r) => r.match.boards))), 'somebody out': share(runs.map((r) => r.match.players.some((p: any) => p.out))), 'only one left': share(runs.map((r) => r.match.players.filter((p: any) => !p.out).length === 1)), 'shared win': share(runs.map((r) => r.winners.length > 1)), 'strong wins': players > 2 ? winsBy(runs, (s) => s.skill === 'strong') : '-', 'beginner wins': players > 2 ? winsBy(runs, (s) => s.skill === 'beginner') : '-' });
+	}
+}
+if (section.startsWith('stall') && section !== 'stalling') {
+	title = 'Stalling with Open Pencil Marks once Score decides between the survivors, 4 equal players, 2 Lives';
+	for (const full of ['score', 'livesScore', 'board']) for (const limit of ['none', 'one']) {
+		const seats = four('average').map((seat, i) => ({ ...seat, stalls: i === 0, isFirst: i === 0 }));
+		const runs = run({ kind: 'survival', size, lives: 2, full, limit, ...NEW, marks: 'open' }, seats, 200);
+		rows.push({ size, 'full board': full, limit, Turns: f(mean(runs.map(turnsOf)), 0), 'staller wins (fair: 25%)': winsBy(runs, (s) => s.isFirst) });
 	}
 }
 console.log(`\n# ${title}`);

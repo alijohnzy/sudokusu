@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Sudoku Match prototype</title>
-<meta name="claude:search" content="A playable prototype of a turn-based sudoku Match for 2 to 8 players against simulated opponents. You take Turns on one shared board, in Survival with Lives or in a Score Match, change the rules at any time, and let the computer play hundreds of Matches to measure length and fairness. A board with a number pad, player list and rule switches.">
+<meta name="claude:search" content="A playable prototype of a turn-based sudoku Match for 2 to 8 players against simulated opponents. You take Turns on one shared board, in Survival with Lives or in a Score Match, collect an Extra Move, open cells with combos, change the rules at any time, and let the computer play hundreds of Matches to measure length and fairness. A board with a number pad, player list and rule switches.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- PROTOTYPE, never merge. The first script holds the rules, the second one only shows them. -->
 <style>
@@ -49,9 +49,12 @@ button:disabled{opacity:.35;cursor:not-allowed}button[aria-pressed=true]{backgro
 #pad button{font-size:20px;font-weight:700;min-height:46px;padding:2px;line-height:1.1}#pad button small{display:none;font-size:13px;font-weight:400;opacity:.55}
 @media(hover:hover){#pad button{min-height:56px}#pad button small{display:block}}
 #pad .dim{opacity:.25}#pad .shown{background:var(--same)}
-#pad #guess[aria-pressed=true]{background:var(--guessbg);border-color:var(--guess);color:var(--guess)}
-#pad #enter{grid-column:span 4;font-size:17px}#pad #enter:not(:disabled){background:var(--blue);border-color:var(--blue);color:var(--onblue)}#pad #enter:disabled{opacity:1;color:var(--soft);font-weight:500;background:var(--panel)}
-#pad[data-size="4"]{grid-template-columns:repeat(5,minmax(0,1fr))}
+#tools #guess[aria-pressed=true]{background:var(--guessbg);border-color:var(--guess);color:var(--guess)}
+#tools{display:flex;gap:7px;margin-top:7px}#tools *{pointer-events:none}#tools button{pointer-events:auto;min-height:46px;padding:2px 6px;line-height:1.15;font-weight:600}
+#guess{flex:0 0 54px;font-size:26px}#power{flex:0 0 92px;font-size:15px}#power small{display:block;font-weight:400;font-size:13px}#power[hidden]{display:none}#power:not(:disabled){border:2px solid var(--p2);color:var(--p2)}#power[aria-pressed=true]{background:var(--p2);border-color:var(--p2);color:var(--bg)}
+#enter{flex:1;font-size:16px}#enter:not(:disabled){background:var(--blue);border-color:var(--blue);color:var(--onblue)}#enter:disabled{opacity:1;color:var(--soft);font-weight:500;background:var(--panel)}
+#board .second{outline:3px dashed currentColor;outline-offset:-5px}#board.declaring button:not(.full){cursor:cell;outline:2px dashed var(--p2);outline-offset:-4px}
+#players li{position:relative}#players i{position:absolute;right:6px;top:3px;font-style:normal;font-weight:700;font-size:14px;color:var(--guess)}#players i.minus{color:var(--red)}
 #acts{display:flex;gap:8px;margin-top:8px}#acts button{flex:1;font-weight:600}#acts button[hidden]{display:none}
 #end{background:var(--panel);border-radius:10px;padding:14px;margin-top:14px;display:grid;gap:10px}#end[hidden]{display:none}#end strong{font-size:20px}
 .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
@@ -63,8 +66,7 @@ aside{display:grid;gap:30px;align-content:start}
 .wide{overflow-x:auto;margin-top:12px}table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
 th,td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:bottom}th:first-child,td:first-child{text-align:left;min-width:170px}
 textarea{width:100%;min-height:90px;font:14px/1.45 ui-monospace,monospace;background:var(--cell);color:inherit;border:1px solid var(--line);border-radius:6px;padding:8px}
-#pad #guess{font-size:26px}
-@media(max-width:600px){.page{padding-top:4px}h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#scenes{margin:0 0 4px}#status{line-height:1.3;min-height:1.3em}#left{margin:0 0 3px}#pad{margin-top:8px;gap:6px}#pad button{min-height:44px}}
+@media(max-width:600px){.page{padding-top:4px}h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#scenes{margin:0 0 4px}#status{line-height:1.3;min-height:1.3em}#left{margin:0 0 3px}#pad{margin-top:8px;gap:6px}#pad button,#tools button{min-height:44px}#tools{margin-top:6px;gap:6px}}
 @media(prefers-reduced-motion:no-preference){#board .new{animation:land .24s cubic-bezier(.2,.8,.2,1)}#board .oops{animation:shake .32s}}
 @keyframes land{from{opacity:0;transform:scale(.55)}}@keyframes shake{25%{transform:translateX(-14%)}60%{transform:translateX(10%)}}
 </style>
@@ -81,6 +83,7 @@ textarea{width:100%;min-height:90px;font:14px/1.45 ui-monospace,monospace;backgr
 <div id="left" aria-label="Numbers still to place"></div>
 <div id="board" role="grid" aria-label="Board" tabindex="0"></div>
 <div id="pad"></div>
+<div id="tools"><button id="guess" aria-label="Guess mode" title="Guess mode (C)">﹖</button><button id="power">Extra Move<small></small></button><button id="enter"></button></div>
 <div id="acts"><button id="stop" hidden>End my Turn</button><button id="skip" hidden>Skip to the end</button></div>
 <div id="end" hidden></div>
 <ol id="log" aria-label="What happened"></ol>
@@ -224,6 +227,10 @@ const Engine = (() => {
 	 * rules: kind 'survival' | 'score', size, givens 'normal' | 'few', lives, numbers 1 | 3 | 'any',
 	 * marks 'open' | 'secret', limit 'none' | 'three' | 'one' | 'relay', seconds 0 | 30 | 15 | 'faster',
 	 * full 'lives' | 'board', points 'one' | 'lines' | 'box', penalty, equal, oneBonus (at most one per number),
+	 * combo: a correct number also opens every cell that is then the last empty one of its row, column
+	 * or box, and so on; all of them count for the same player,
+	 * power: correct numbers needed for an Extra Move (0: there is none); only with one number a Turn,
+	 * full may also be 'score' (survivor with the highest Score) or 'livesScore' (most Lives, then Score)
 	 * where 'any' | 'near' (in line with the last number) | 'sent' (in the box the last player picked)
 	 */
 	function newMatch(rules, names, board = makeBoard(rules.size, rules.givens)) {
@@ -239,7 +246,10 @@ const Engine = (() => {
 				mistakes: 0,
 				markTurns: 0,
 				turns: 0,
-				marksLeft: MARKS_PER_BOARD
+				marksLeft: MARKS_PER_BOARD,
+				charge: 0,
+				opened: 0,
+				extraMoves: 0
 			})),
 			boards: 0,
 			turns: 0,
@@ -247,7 +257,12 @@ const Engine = (() => {
 			entered: 0,
 			lastWasMarks: false,
 			sending: false,
+			/** Extra Move: the cell picked in advance for the second number */
+			declared: null,
+			/** The first number was correct, now the second one is due */
+			second: false,
 			log: [],
+
 			winners: null
 		};
 		open(match, board);
@@ -272,7 +287,14 @@ const Engine = (() => {
 
 	const alive = (match) => match.players.filter((player) => !player.out);
 	const isFull = (match) => match.cells.every(Boolean);
-	const mayPlayIn = (match, cell) => !match.cells[cell] && (!match.area || match.area.includes(cell));
+	const mayPlayIn = (match, cell) =>
+		!match.cells[cell] &&
+		(!match.area || match.area.includes(cell)) &&
+		(match.declared === null || (match.second ? cell === match.declared : cell !== match.declared));
+	const mayDeclare = (match) => {
+		const { power, numbers } = match.rules;
+		return Boolean(power) && numbers === 1 && !match.entered && !match.second && match.players[match.turn].charge >= power;
+	};
 	const secondsFor = (match) =>
 		match.rules.seconds === 'faster'
 			? FASTER[Math.min(match.boards, FASTER.length) - 1]
@@ -287,30 +309,57 @@ const Engine = (() => {
 	/** Whether the player whose Turn it is may write Open Pencil Marks now. */
 	function mayMark(match) {
 		const { marks, limit } = match.rules;
-		if (marks !== 'open' || match.entered) return false;
+		if (marks !== 'open' || match.entered || match.declared !== null) return false;
 		if (limit === 'three' || limit === 'one') return match.players[match.turn].marksLeft > 0;
 		if (limit === 'relay') return !match.lastWasMarks;
 		return true;
 	}
 
-	/** What a correct number in this cell earns now. */
-	function worth(match, cell) {
-		const { points, size } = match.rules;
+	/** What one correct number in this cell earns, without what it opens. */
+	function worthAlone(rules, cells, cell) {
+		const { points, size } = rules;
 		const { units, unitsOf } = shape(size);
-		const empty = (u) => units[u].reduce((count, i) => count + (match.cells[i] ? 0 : 1), 0);
+		const empty = (u) => units[u].reduce((count, i) => count + (cells[i] ? 0 : 1), 0);
 		if (points === 'box') return empty(unitsOf[cell][2]);
 		if (points === 'lines') {
 			const finished = unitsOf[cell].filter((u) => empty(u) === 1).length;
-			return 1 + LINE_BONUS * (match.rules.oneBonus ? Math.min(1, finished) : finished);
+			return 1 + LINE_BONUS * (rules.oneBonus ? Math.min(1, finished) : finished);
 		}
 		return 1;
 	}
 
+	/** Fills a cell, and with combos every last empty cell that follows. Changes `cells`. */
+	function openFrom(rules, cells, solution, cell) {
+		const { units, unitsOf } = shape(rules.size);
+		const opened = [];
+		const waiting = [cell];
+		while (waiting.length) {
+			const i = waiting.shift();
+			if (cells[i]) continue;
+			const earned = worthAlone(rules, cells, i);
+			cells[i] = solution[i];
+			opened.push({ cell: i, number: solution[i], earned });
+			if (!rules.combo) break;
+			for (const u of unitsOf[i]) {
+				const empty = units[u].filter((j) => !cells[j]);
+				if (empty.length === 1) waiting.push(empty[0]);
+			}
+		}
+		return opened;
+	}
+	const sum = (opened) => opened.reduce((total, { earned }) => total + earned, 0);
+
+	/** What a correct number in this cell earns now, with everything it opens. */
+	const worth = (match, cell) => sum(openFrom(match.rules, [...match.cells], match.solution, cell));
+
 	function endTurn(match, isMarks = false) {
 		match.lastWasMarks = isMarks;
+		match.declared = null;
+		match.second = false;
 		match.entered = 0;
 		match.turns++;
 		match.players[match.turn].turns++;
+		if (match.winners) return;
 		do match.turn = (match.turn + 1) % match.players.length;
 		while (match.players[match.turn].out);
 	}
@@ -338,6 +387,8 @@ const Engine = (() => {
 				if (!action.numbers.includes(+number)) delete match.marks[action.cell][number];
 			for (const number of action.numbers) match.marks[action.cell][number] ??= match.turn;
 			endTurn(match, true);
+		} else if (action.type === 'declare') {
+			match.declared = action.cell;
 		} else if (action.type === 'stop') {
 			endTurn(match);
 		} else if (action.type === 'send') {
@@ -351,15 +402,20 @@ const Engine = (() => {
 		} else if (action.number === match.solution[action.cell]) {
 			const { units, unitsOf } = shape(rules.size);
 			event.correct = true;
-			event.earned = worth(match, action.cell);
+			const opened = openFrom(rules, match.cells, match.solution, action.cell);
+			event.opened = opened.slice(1);
+			event.earned = sum(opened);
 			player.score += event.earned;
 			player.correct++;
-			match.cells[action.cell] = action.number;
-			match.by[action.cell] = match.turn;
-			for (const u of unitsOf[action.cell])
-				for (const i of units[u]) delete match.marks[i][action.number];
-			match.marks[action.cell] = {};
+			player.opened += opened.length - 1;
+			for (const { cell, number } of opened) {
+				match.by[cell] = match.turn;
+				for (const u of unitsOf[cell]) for (const i of units[u]) delete match.marks[i][number];
+				match.marks[cell] = {};
+			}
 			match.entered++;
+			// Numbers of an Extra Move do not count for the next one
+			if (match.declared === null) player.charge = Math.min(rules.power ?? 0, player.charge + 1);
 			if (rules.where === 'near')
 				limitTo(match, [...new Set(unitsOf[action.cell].flatMap((u) => units[u]))]);
 			const full = isFull(match);
@@ -368,19 +424,28 @@ const Engine = (() => {
 				open(match, nextBoard ? nextBoard() : makeBoard(rules.size, rules.givens));
 				endTurn(match);
 			} else if (full) {
-				const key = rules.kind === 'survival' ? 'lives' : 'score';
-				const best = Math.max(...alive(match).map((other) => other[key]));
-				match.winners = alive(match).filter((other) => other[key] === best);
+				const left = alive(match);
+				const keys = rules.kind === 'score' || rules.full === 'score' ? ['score'] : rules.full === 'livesScore' ? ['lives', 'score'] : ['lives'];
+				match.winners = keys.reduce((best, key) => {
+					const most = Math.max(...best.map((other) => other[key]));
+					return best.filter((other) => other[key] === most);
+				}, left);
 				endTurn(match);
+			} else if (match.declared !== null && !match.second && !match.cells[match.declared]) {
+				match.second = true;
+				player.charge = 0;
+				player.extraMoves++;
 			} else if (rules.numbers !== 'any' && match.entered >= rules.numbers) {
+				// When the first number opened the declared cell too, the Extra Move stays for later
 				if (rules.where === 'sent') match.sending = true;
 				else endTurn(match);
 			}
 		} else {
 			player.mistakes++;
+			if (match.declared !== null) player.charge = 0;
 			match.wrong[action.cell] |= 1 << action.number;
+			if (rules.kind === 'score' || rules.full !== 'lives') player.score -= rules.penalty;
 			if (rules.kind === 'survival') loseLife(match, player);
-			else player.score -= rules.penalty;
 			event.earned = -rules.penalty;
 			endTurn(match);
 		}
@@ -458,6 +523,20 @@ const Engine = (() => {
 			: 0;
 	}
 
+	/** With combos: what this move would leave for the next player, the most in one entry. */
+	function leaves(match, cell) {
+		const { units } = shape(match.rules.size);
+		const cells = [...match.cells];
+		openFrom(match.rules, cells, match.solution, cell);
+		let most = 1;
+		for (const unit of units) {
+			const empty = unit.filter((i) => !cells[i]);
+			if (empty.length !== 2) continue;
+			for (const i of empty) most = Math.max(most, sum(openFrom(match.rules, [...cells], match.solution, i)));
+		}
+		return most - 1;
+	}
+
 	/** What a simulated player does next, and the seconds it takes. */
 	function think(match, { skill = 'average', stalls = false }) {
 		const { size, kind, points, penalty } = match.rules;
@@ -466,6 +545,18 @@ const Engine = (() => {
 		const scale = SCALE[size];
 		const move = 1.5 + 1.5 * scale;
 		const patience = Math.min(80 * scale + 5, seconds ? Math.max(1, seconds - 3) : Infinity);
+
+		// Every wrong number that somebody could enter here by accident
+		const slipOr = (cell) => {
+			const numbers = [];
+			for (let n = 1; n <= size; n++)
+				if (n !== match.solution[cell] && !(match.wrong[cell] & (1 << n))) numbers.push(n);
+			return numbers.length && Math.random() < slip ? pick(numbers) : match.solution[cell];
+		};
+		if (match.declared !== null) {
+			const cell = match.second ? match.declared : match.plan;
+			return { action: { type: 'number', cell, number: slipOr(cell) }, seconds: move };
+		}
 
 		if (match.sending) {
 			// Sends the next player where the fewest numbers are certain, if they see it
@@ -517,23 +608,33 @@ const Engine = (() => {
 
 		if (finds.length && finds[0].after <= patience) {
 			let choice = finds[0];
-			if (kind === 'score' && points !== 'one') {
+			if (match.rules.combo || (kind === 'score' && points !== 'one')) {
 				// Looks a little longer for a cell that is worth more
 				const value = ({ cell }) =>
-					worth(match, cell) - (points === 'lines' ? gift(match, cell) : 0);
+					worth(match, cell) - (match.rules.combo ? leaves(match, cell) : points === 'lines' ? gift(match, cell) : 0);
 				for (const find of finds)
 					if (find.after <= Math.min(patience, finds[0].after + 6 * scale) && value(find) > value(choice))
 						choice = find;
 			}
-			const numbers = [];
-			for (let n = 1; n <= size; n++)
-				if (n !== match.solution[choice.cell] && !(match.wrong[choice.cell] & (1 << n))) numbers.push(n);
-			const isSlip = numbers.length > 0 && Math.random() < slip;
+			if (mayDeclare(match)) {
+				// Uses an Extra Move as soon as a second certain number shows in time
+				const cells = [...match.cells];
+				openFrom(match.rules, cells, match.solution, choice.cell);
+				const second = finds.find((find) => !cells[find.cell] && find.after <= patience);
+				if (second) {
+					match.plan = choice.cell;
+					return {
+						action: { type: 'declare', cell: second.cell },
+						seconds: 1.5 + Math.max(choice.after, second.after),
+						certain: finding.length
+					};
+				}
+			}
 			return {
 				action: {
 					type: 'number',
 					cell: choice.cell,
-					number: isSlip ? pick(numbers) : match.solution[choice.cell]
+					number: slipOr(choice.cell)
 				},
 				seconds: move + choice.after,
 				certain: finding.length,
@@ -595,7 +696,7 @@ const Engine = (() => {
 		};
 	}
 
-	return { BOX, SKILLS, LINE_BONUS, FASTER, secondsFor, mayPlayIn, MARKS_PER_BOARD, shape, optionsOf, makeBoard, newMatch, play, mayMark, worth, alive, certain, think, simulate, numbersIn };
+	return { BOX, SKILLS, LINE_BONUS, FASTER, secondsFor, mayPlayIn, MARKS_PER_BOARD, mayDeclare, shape, optionsOf, makeBoard, newMatch, play, mayMark, worth, alive, certain, think, simulate, numbersIn };
 })();
 </script>
 <script>
@@ -603,31 +704,31 @@ const Engine = (() => {
 const $ = (id) => document.getElementById(id);
 const NAMES = ['You', 'Mila', 'Noah', 'Zoe', 'Ivan', 'Lena', 'Omar', 'Kai'];
 const LEVELS = { mixed: ['average', 'strong', 'average', 'beginner', 'average', 'strong', 'beginner'], strong: Array(7).fill('strong'), beginner: Array(7).fill('beginner') };
-const BASE = { kind: 'score', size: 9, count: 4, others: 'mixed', numbers: 1, where: 'any', marks: 'secret', limit: 'one', seconds: 0, lives: 2, full: 'board', points: 'lines', confirm: true, oneBonus: true, penalty: 1, givens: 'normal', equal: true };
+const BASE = { kind: 'score', size: 9, count: 3, others: 'mixed', combo: true, power: 3, numbers: 1, where: 'any', marks: 'secret', limit: 'none', seconds: 0, lives: 2, full: 'score', points: 'one', confirm: true, oneBonus: true, penalty: 1, givens: 'normal', equal: false };
 const SCENES = [
-	['Survival as planned', { kind: 'survival', lives: 3, full: 'lives' }, 'The plan so far: 3 Lives, one number a Turn, play anywhere. Watch whether anyone gets into danger. In the simulation, nobody was out by the time the board was full in 9 of 10 Matches.'],
-	['Survival, picked box', { kind: 'survival', count: 3, where: 'sent', seconds: 30 }, 'New idea: after your number, you pick the box in which the next player has to play. Send them somewhere hard. Is choosing the box fun, or one step too many?'],
-	['Score, 1 point each', { size: 6, points: 'one', equal: false }, 'The simplest Score. Watch who wins when nobody makes a Mistake: on 25 empty cells with 4 players, whoever starts gets one Turn more.'],
-	['Score with lines', { size: 6 }, 'Finishing a row, column or box earns 3 extra. Watch for the moment when you hold back a number, because it would set up the next player.'],
-	['Score, picked box', { count: 2, where: 'sent' }, 'Both ideas together, against one player. Do not send them to a box with one empty cell.'],
-	['3 numbers a Turn', { numbers: 3, count: 3 }, 'For Matches over several days: up to 3 numbers a Turn, so a 9×9 needs about 18 Turns instead of 50. Does a longer Turn feel better?'],
-	['Until a Mistake', { size: 6, count: 2, numbers: 'any' }, 'Your Turn goes on until you make a Mistake or stop. In the simulation, one player fills about 85% of the board while the others watch.'],
-	['Open Pencil Marks', { kind: 'survival', count: 3, where: 'sent', marks: 'open' }, 'Everyone sees all Pencil Marks, in the colour of the writer. Writing them in one cell takes your Turn, once per board. Is that a useful way out when you are stuck, or would you miss your own free marks?']
+	['Survival with Score', { kind: 'survival' }, 'Two Lives. A correct number earns 1 point, a Mistake costs a Life and 1 point. When the board is full, the survivor with the highest Score wins. Watch for combos: a number that leaves one empty cell in a row, column or box opens that cell for you too.'],
+	['Score Match', {}, 'The same without Lives. After 3 correct numbers you may use your Extra Move: first pick the cell for your second number, then play the first one. If it is correct, you play the second too.'],
+	['Short Match', { size: 6, count: 2 }, 'A 6×6 against one player, about 11 Turns together. In the simulation, combos open half of the board. Is that exciting, or does the game play itself?'],
+	['Open Pencil Marks', { kind: 'survival', marks: 'open' }, 'Play anywhere. Everyone sees all Pencil Marks, in the colour of the writer, and writing them in one cell takes your Turn. Without a limit, because Score now decides: in the simulation, whoever only writes marks almost never wins.'],
+	['One Life', { kind: 'survival', lives: 1, count: 4 }, 'For more danger: the first Mistake puts you out. In the simulation, somebody goes out in 2 of 3 Matches on a 9×9. With two Lives it is about 1 in 6.'],
+	['Alone, with combos', { count: 1, power: 0, confirm: false }, 'Your normal game with combos, to feel them there. On a 9×9 they open about 2 of every 5 empty cells. Is that still enough to solve?'],
+	['Alone, without', { count: 1, power: 0, confirm: false, combo: false }, 'The normal game as it is today, to compare.']
 ];
 const RULES = [
 	['kind', 'Kind of Match', [['survival', 'Survival'], ['score', 'Score Match']]],
 	['size', 'Size', [[4, '4×4'], [6, '6×6'], [8, '8×8'], [9, '9×9']]],
-	['count', 'Players', [[2, '2'], [3, '3'], [4, '4'], [6, '6'], [8, '8']]],
-	['others', 'The others are', [['mixed', 'Mixed'], ['strong', 'Strong'], ['beginner', 'Beginners']]],
+	['count', 'Players', [[1, 'Alone'], [2, '2'], [3, '3'], [4, '4'], [6, '6'], [8, '8']]],
+	['others', 'The others are', [['mixed', 'Mixed'], ['strong', 'Strong'], ['beginner', 'Beginners']], 'others'],
+	['combo', 'Combos', [[true, 'On'], [false, 'Off']]],
+	['power', 'Extra Move', [[3, 'After 3 correct numbers'], [2, 'After 2'], [0, 'Off']], 'power'],
 	['numbers', 'Numbers in one Turn', [[1, '1'], [3, 'Up to 3'], ['any', 'Until a Mistake']]],
-	['where', 'Where you may play', [['any', 'Anywhere'], ['near', 'In line with the last number'], ['sent', 'In the box the last player picked']]],
 	['seconds', 'Time for a Turn', [[0, 'No limit'], [30, '30 s'], [15, '15 s'], ['faster', 'Less on every board']]],
 	['lives', 'Lives', [[1, '1'], [2, '2'], [3, '3']], 'survival'],
-	['full', 'When the board is full', [['lives', 'Most Lives win'], ['board', 'Go on with a new board']], 'survival'],
-	['points', 'A correct number earns', [['one', '1'], ['lines', '1, and 3 for finishing a line or box'], ['box', 'More in an emptier box']], 'score'],
+	['full', 'When the board is full', [['score', 'The highest Score wins'], ['livesScore', 'Most Lives win, then Score'], ['board', 'Go on with a new board']], 'survival'],
+	['points', 'A correct number earns', [['one', '1'], ['lines', '1, and 3 for finishing a line or box'], ['box', 'More in an emptier box']]],
 	['oneBonus', 'Finishing two at once', [[true, '3 in total'], [false, '3 for each']], 'lines'],
-	['penalty', 'A Mistake costs', [[0, 'Only the Turn'], [1, '1 point'], [2, '2 points']], 'score'],
-	['equal', 'Equal Turns for everyone', [[true, 'Yes'], [false, 'No']], 'score'],
+	['penalty', 'A Mistake costs', [[0, 'Only the Turn'], [1, '1 point'], [2, '2 points']]],
+	['equal', 'Equal Turns for everyone', [[true, 'Yes'], [false, 'No']], 'plain'],
 	['marks', 'Pencil Marks', [['open', 'Open'], ['secret', 'Secret']]],
 	['confirm', 'Entering a number', [[true, 'Press Enter to confirm'], [false, 'At once, as today']]],
 	['limit', 'Turns with Open Pencil Marks', [['none', 'No limit'], ['three', '3 per board'], ['one', '1 per board']], 'open'],
@@ -635,11 +736,11 @@ const RULES = [
 ];
 const SPEEDS = [[1, 'Real time'], [4, '4× faster'], [40, 'At once']];
 
-let rules, scene = 0, match, you, skills, selected, draft, guessing = false, shown = null, secret, last, speed = 4, timer, tick, deadline, startedAt, mine, waited, run = 0, skipping;
+let rules, scene = 0, match, you, skills, selected, draft, guessing = false, declaring = false, note = '', shown = null, secret, last, speed = 4, timer, tick, deadline, startedAt, mine, waited, run = 0, skipping;
 let notes = [];
 try { notes = JSON.parse(localStorage.getItem('match-prototype-notes')) ?? []; } catch {}
 
-const applies = (test) => !test || test === rules.kind || (test === 'lines' && rules.kind === 'score' && rules.points === 'lines') || (test === 'open' && rules.marks === 'open');
+const applies = (test) => !test || test === rules.kind || (test === 'lines' && rules.points === 'lines') || (test === 'others' && rules.count > 1) || (test === 'power' && rules.count > 1 && rules.numbers === 1) || (test === 'plain' && !rules.combo && rules.count > 1) || (test === 'open' && rules.marks === 'open');
 const nameOf = (rule, value) => rule[2].find(([v]) => v === value)?.[1];
 const colour = (player) => `var(--p${player === you ? 0 : player < you ? player + 1 : player})`;
 const isMine = () => !match.winners && match.turn === you;
@@ -657,7 +758,8 @@ function start() {
 	const names = NAMES.slice(1, rules.count);
 	match = Engine.newMatch(rules, [...names.slice(0, you), 'You', ...names.slice(you)]);
 	selected = draft = last = shown = null;
-	skipping = false;
+	skipping = declaring = false;
+	note = '';
 	secret = match.cells.map(() => new Set());
 	mine = waited = 0;
 	next();
@@ -696,13 +798,23 @@ function act(action) {
 	const boards = match.boards;
 	const turns = match.turns;
 	if (wasMine && startedAt) mine += (performance.now() - startedAt) / 1000;
+	const declared = match.declared;
+	const wasSecond = match.second;
 	last = Engine.play(match, action);
+	note = '';
+	declaring = false;
 	if (wasMine) draft = null;
+	if (wasMine && match.second) {
+		selected = match.declared;
+		guessing = false;
+	} else if (wasMine && last.correct && declared !== null && !wasSecond) note = 'That opened your second cell too, so you keep the Extra Move.';
 	if (last.correct && !last.newBoard) {
 		// As in the normal game: a correct number leaves your marks in that box
 		const { units, unitsOf } = Engine.shape(rules.size);
-		secret[last.cell].clear();
-		for (const i of units[unitsOf[last.cell][2]]) secret[i].delete(last.number);
+		for (const { cell, number } of [last, ...last.opened]) {
+			secret[cell].clear();
+			for (const i of units[unitsOf[cell][2]]) secret[i].delete(number);
+		}
 	}
 	if (match.boards > boards) {
 		secret = match.cells.map(() => new Set());
@@ -719,8 +831,8 @@ function act(action) {
 
 // ---------- Your moves ----------
 
-/** When you last picked a box: that tap must not become half of a double tap */
-let sentAt = -Infinity;
+/** The last two cells you selected. Phones also report a double tap for two neighbouring cells. */
+let taps = [];
 const isTried = (i, number) => Boolean(match.wrong[i] & (1 << number));
 /** The numbers already in the box of a cell, which the pad dims */
 function usedNear(i) {
@@ -729,10 +841,16 @@ function usedNear(i) {
 }
 function choose(i) {
 	if (match.sending && isMine()) {
-		sentAt = performance.now();
+		taps = [];
 		if (!match.cells[i]) act({ type: 'send', box: Engine.shape(rules.size).unitsOf[i][2] - rules.size * 2 });
 		return;
 	}
+	if (declaring) {
+		taps = [];
+		if (!match.cells[i]) act({ type: 'declare', cell: i });
+		return;
+	}
+	taps = [taps.at(-1), i];
 	if (selected !== i) draft = null;
 	selected = i;
 	if (match.cells[i]) shown = match.cells[i];
@@ -762,21 +880,30 @@ function blocker() {
 	if (match.players[you].out) return 'You are out';
 	if (match.sending && isMine()) return `Tap a box for ${nextName()}`;
 	if (selected !== null && match.cells[selected]) return 'This cell is full';
+	if (declaring) return 'Pick the second cell first';
 	if (draft instanceof Set) {
 		if (!isMine()) return 'Wait for your Turn to write these';
-		if (match.entered) return 'Marks need a Turn of their own';
+		if (match.entered || match.declared !== null) return 'Marks need a Turn of their own';
 		if (!Engine.mayMark(match)) return 'No Turn for marks left on this board';
 		return '';
 	}
 	if (draft === null) return selected === null ? 'Pick a cell' : guessing ? (rules.marks === 'secret' ? 'Guess mode: marks are free' : 'Guess mode: pick your marks') : 'Pick a number';
 	if (!isMine()) return `${draft} is ready, wait for your Turn`;
-	if (!Engine.mayPlayIn(match, selected)) return rules.where === 'sent' ? 'Play in the bright box' : 'Play in a bright cell';
+	if (!Engine.mayPlayIn(match, selected)) return match.second ? 'Play in the marked cell' : 'That cell is for your second number';
 	return '';
 }
 function enter() {
 	if (blocker()) return;
 	if (draft instanceof Set) act({ type: 'marks', cell: selected, numbers: [...draft] });
 	else act({ type: 'number', cell: selected, number: draft });
+}
+/** First the cell of the second number, then the first number. A second press cancels. */
+function togglePower() {
+	if (!isMine() || !Engine.mayDeclare(match)) return;
+	if (match.declared !== null) return act({ type: 'declare', cell: null });
+	declaring = !declaring;
+	draft = null;
+	render();
 }
 function toggleGuess() {
 	guessing = !guessing;
@@ -788,12 +915,15 @@ function toggleGuess() {
 
 function statusText() {
 	const player = match.players[match.turn];
-	if (match.winners) return 'The Match is over.';
+	const opened = last?.opened?.length ? `${match.players[last.player].name === 'You' ? 'You' : match.players[last.player].name} opened ${last.opened.length} more. ` : '';
+	if (match.winners) return rules.count === 1 ? 'Finished.' : 'The Match is over.';
+	if (declaring) return 'Extra Move: tap the cell for your second number.';
 	if (match.players[you].out) return `You are out. ${player.name} plays.`;
-	if (!isMine()) return `${player.name} is thinking…`;
-	if (match.sending) return `Correct. Now tap the box where ${nextName()} has to play.`;
-	if (match.entered) return `Correct. Go on${rules.numbers === 3 ? ` (${3 - match.entered} left)` : ''}, or end your Turn.`;
-	return match.area ? 'Your Turn. Play in one of the bright cells.' : 'Your Turn.';
+	if (!isMine()) return `${note || opened}${player.name} is thinking…`;
+	if (match.second) return `${opened}Correct. Now the marked cell.`;
+	if (match.declared !== null) return 'Now play your first number.';
+	if (match.entered) return `${opened}Go on${rules.numbers === 3 ? ` (${3 - match.entered} left)` : ''}, or end your Turn.`;
+	return opened + (rules.count === 1 ? '' : 'Your Turn.');
 }
 function nextName() {
 	let i = match.turn;
@@ -805,7 +935,8 @@ function cellHtml(i) {
 	const { size } = rules;
 	const [w, h] = Engine.BOX[size];
 	const number = match.cells[i];
-	const isLast = last && last.cell === i && !last.newBoard;
+	const step = last && !last.newBoard ? (last.cell === i && last.type !== 'declare' ? 0 : 1 + (last.opened ?? []).findIndex((o) => o.cell === i)) : -1;
+	const isLast = step > 0 || (step === 0 && last.cell === i && last.type !== 'declare');
 	const isOops = isLast && last.type === 'number' && !last.correct;
 	const { unitsOf } = Engine.shape(size);
 	const isSelected = selected === i;
@@ -818,12 +949,13 @@ function cellHtml(i) {
 	if (match.area && !match.area.includes(i) && !match.sending && !match.winners) c.push('closed');
 	if (selected !== null && unitsOf[i][2] === unitsOf[selected][2]) c.push('near');
 	if (number && number === shown) c.push('same');
+	if (match.declared === i && !number) c.push('second');
 	if (isSelected && !match.sending) c.push('picked');
 	else if (isLast) c.push('last');
 	let inner = '';
-	let style = match.by[i] === null ? (isLast ? `color:${colour(last.player)}` : '') : `color:${colour(match.by[i])}`;
-	if (number) inner = `<span class="${isLast ? 'new' : ''}">${number}</span>`;
-	else if (isSelected && typeof draft === 'number') { inner = draft; c.push('draft'); style = ''; }
+	let style = match.declared === i && !number ? `color:${colour(match.turn)}` : match.by[i] === null ? (isLast ? `color:${colour(last.player)}` : '') : `color:${colour(match.by[i])}`;
+	if (number) inner = isLast ? `<span class="new" style="animation-delay:${step * 130}ms">${number}</span>` : `<span>${number}</span>`;
+	else if (isSelected && typeof draft === 'number') { inner = draft; c.push('draft'); if (match.declared !== i) style = ''; }
 	else if (isOops) { inner = `<span class="oops">${last.number}</span>`; }
 	else {
 		const own = isSelected && draft instanceof Set ? draft : null;
@@ -851,10 +983,7 @@ function build() {
 	$('board').style.gridTemplateColumns = `repeat(${size},minmax(0,1fr))`;
 	$('board').innerHTML = match.cells.map((_, i) => `<button role="gridcell" tabindex="-1" id="cell-${i}" data-i="${i}"></button>`).join('');
 	const letters = { 5: 'Q', 6: 'W', 7: 'E', 8: 'R', 9: 'T' };
-	$('pad').innerHTML = Array.from({ length: size }, (_, k) => `<button data-n="${k + 1}">${k + 1}<small>${letters[k + 1] ?? '&nbsp;'}</small></button>`).join('') + '<button data-n="0" aria-label="Erase">⌫<small>D</small></button><button id="guess" aria-label="Guess mode" title="Guess mode">﹖<small>C</small></button><button id="enter"></button>';
-	// Erase and guess mode share the last row with Enter, whatever the Size
-	const rest = 5 - ((size + 2) % 5);
-	$('enter').style.gridColumn = `span ${rest < 3 ? 5 : rest}`;
+	$('pad').innerHTML = Array.from({ length: size }, (_, k) => `<button data-n="${k + 1}">${k + 1}<small>${letters[k + 1] ?? '&nbsp;'}</small></button>`).join('') + '<button data-n="0" aria-label="Erase">⌫<small>D</small></button>';
 	$('left').innerHTML = Array.from({ length: size }, (_, k) => `<div><b>${k + 1}</b><small></small></div>`).join('');
 }
 
@@ -862,7 +991,7 @@ function render() {
 	const { size, kind } = rules;
 	build();
 	const board = $('board');
-	set(board, 'class', `${match.sending && isMine() ? 'sending' : ''} ${guessing ? 'guessing' : ''}`);
+	set(board, 'class', `${match.sending && isMine() ? 'sending' : ''} ${guessing ? 'guessing' : ''} ${declaring ? 'declaring' : ''}`);
 	for (const [i, element] of [...board.children].entries()) {
 		const { inner, style, name, label, isSelected } = cellHtml(i);
 		set(element, 'html', String(inner));
@@ -874,14 +1003,16 @@ function render() {
 	set(board, 'aria-activedescendant', selected === null ? '' : 'cell-' + selected);
 
 	$('players').style.gridTemplateColumns = `repeat(${rules.count > 4 ? rules.count / 2 : rules.count},minmax(0,1fr))`;
-	$('players').innerHTML = match.players.map((p, i) => `<li class="${!match.winners && match.turn === i ? 'now' : ''} ${p.out ? 'out' : ''}" style="color:${colour(i)}"><b>${p.name}</b><span class="value">${kind === 'survival' ? (p.out ? 'out' : '♥'.repeat(p.lives)) : p.score}</span> <small>${skills[i] ?? ''}</small></li>`).join('');
+	$('players').innerHTML = match.players.map((p, i) => `<li class="${!match.winners && match.turn === i ? 'now' : ''} ${p.out ? 'out' : ''}" style="color:${colour(i)}"><b>${p.name}</b><span class="value">${kind === 'survival' ? `${p.out ? 'out' : `<span style="color:var(--red)">${'♥'.repeat(p.lives)}</span>`} ` : ''}<b style="display:inline">${p.score}</b></span> <small>${skills[i] ?? ''}</small>${last && last.player === i && last.earned ? `<i class="${last.earned < 0 ? 'minus' : ''}">${last.earned < 0 ? '−' : '+'}${Math.abs(last.earned)}</i>` : ''}</li>`).join('');
 	$('status').textContent = statusText() + (rules.full === 'board' && kind === 'survival' && match.boards > 1 ? ` Board ${match.boards}.` : '');
 	$('clock').hidden = !rules.seconds;
 
 	const used = selected === null ? new Set() : usedNear(selected);
 	for (const key of $('pad').querySelectorAll('[data-n]')) {
 		const n = +key.dataset.n;
-		const isTaken = n > 0 && (used.has(n) || (selected !== null && !match.cells[selected] && isTried(selected, n)));
+		// The second number of an Extra Move can only go in its own cell
+		const isElsewhere = isMine() && match.second && !guessing && selected !== match.declared;
+		const isTaken = isElsewhere || n > 0 && (used.has(n) || (selected !== null && !match.cells[selected] && isTried(selected, n)));
 		key.disabled = isTaken;
 		set(key, 'class', `${isTaken ? 'dim' : ''} ${n && n === shown ? 'shown' : ''}`);
 	}
@@ -892,13 +1023,19 @@ function render() {
 	}
 	set($('guess'), 'aria-pressed', String(guessing));
 	const why = blocker();
-	const points = typeof draft === 'number' && kind === 'score' ? Engine.worth(match, selected) : 0;
+	const points = typeof draft === 'number' ? Engine.worth(match, selected) : 0;
 	$('enter').disabled = Boolean(why);
 	set($('enter'), 'text', why || (draft instanceof Set ? 'Write these marks, uses your Turn' : `Enter ${draft}${points > 1 ? ` for ${points} points` : ''}`));
+	const { charge } = match.players[you];
+	const power = $('power');
+	power.hidden = !applies('power') || !rules.power;
+	power.disabled = !isMine() || !Engine.mayDeclare(match);
+	set(power, 'aria-pressed', String(declaring || (isMine() && match.declared !== null)));
+	set(power.lastChild, 'text', declaring || (isMine() && match.declared !== null && !match.second) ? 'cancel' : charge >= rules.power ? 'ready' : `${charge} of ${rules.power}`);
 	$('stop').hidden = !(match.entered && isMine() && !match.sending && !match.winners);
 	$('skip').hidden = !match.players[you].out || Boolean(match.winners);
 
-	$('log').innerHTML = match.log.slice(-30).reverse().map((e) => `<li>${who(e.player)} ${e.type === 'marks' ? `wrote Pencil Marks in ${placeOf(e.cell)}` : e.type === 'time' ? 'ran out of time' : e.type === 'stop' ? 'ended the Turn' : e.type === 'send' ? 'picked the next box' : `entered ${e.number} in ${placeOf(e.cell)}: ${e.correct ? 'correct' : 'a Mistake'}${kind === 'score' && e.earned ? ` (${e.earned > 0 ? '+' : ''}${e.earned})` : ''}${e.newBoard ? '. New board' : ''}`}</li>`).join('');
+	$('log').innerHTML = match.log.filter((e) => e.type !== 'declare' || e.cell !== null).slice(-30).reverse().map((e) => `<li>${who(e.player)} ${e.type === 'marks' ? `wrote Pencil Marks in ${placeOf(e.cell)}` : e.type === 'time' ? 'ran out of time' : e.type === 'stop' ? 'ended the Turn' : e.type === 'send' ? 'picked the next box' : e.type === 'declare' ? `uses an Extra Move, second number in ${placeOf(e.cell)}` : `entered ${e.number} in ${placeOf(e.cell)}: ${e.correct ? 'correct' : 'a Mistake'}${e.opened?.length ? `, opened ${e.opened.length} more` : ''}${e.earned ? ` (${e.earned > 0 ? '+' : ''}${e.earned})` : ''}${e.newBoard ? '. New board' : ''}`}</li>`).join('');
 	renderEnd();
 }
 
@@ -909,8 +1046,9 @@ function renderEnd() {
 	const names = match.winners.map((p) => p.name);
 	const me = match.players[you];
 	const each = match.turns / match.players.length;
-	end.innerHTML = `<strong>${names.length > 1 ? `${names.join(', ')} share the win` : names[0] === 'You' ? 'You win' : `${names[0]} wins`}</strong>
-<p>${match.turns} Turns, ${me.turns} of them yours, with ${me.mistakes} Mistake${me.mistakes === 1 ? '' : 's'}. You played for ${time(mine)} and would have waited ${time(waited)} for the others in real time. With one Turn a day each, this Match takes about ${Math.max(1, Math.round(each))} day${Math.round(each) > 1 ? 's' : ''}.</p>
+	const opened = me.opened ? ` Combos opened ${me.opened} cells for you.` : '';
+	end.innerHTML = `<strong>${rules.count === 1 ? 'Finished' : names.length > 1 ? `${names.join(', ')} share the win` : names[0] === 'You' ? 'You win' : `${names[0]} wins`}</strong>
+<p>${rules.count === 1 ? `You entered ${me.correct + me.mistakes} numbers in ${time(mine)}, with ${me.mistakes} Mistake${me.mistakes === 1 ? '' : 's'}.${opened}` : `${match.turns} Turns, ${me.turns} of them yours, with ${me.mistakes} Mistake${me.mistakes === 1 ? '' : 's'}.${opened} You played for ${time(mine)} and would have waited ${time(waited)} for the others in real time. With one Turn a day each, this Match takes about ${Math.max(1, Math.round(each))} day${Math.round(each) > 1 ? 's' : ''}.`}</p>
 <div class="row"><span>How was it?</span><button data-verdict="fun">Fun</button><button data-verdict="okay">Okay</button><button data-verdict="dull">Dull</button></div>
 <div class="row"><button data-again>Play again</button></div>`;
 	end.hidden = false;
@@ -919,7 +1057,7 @@ function renderEnd() {
 const describe = () => RULES.filter((r) => applies(r[3]) && !['others', 'equal', 'oneBonus', 'confirm'].includes(r[0])).map((r) => (r[0] === 'kind' || r[0] === 'size' ? nameOf(r, rules[r[0]]) : `${r[1].toLowerCase()}: ${nameOf(r, rules[r[0]]).toLowerCase()}`)).join(', ');
 /** Only what differs from the plainest rules */
 const describeShort = () => {
-const PLAIN = { numbers: 1, where: 'any', seconds: 0, givens: 'normal', others: 'mixed', equal: true, oneBonus: true, penalty: 1, marks: 'secret', limit: 'none', confirm: rules.confirm };
+const PLAIN = { numbers: 1, where: 'any', seconds: 0, givens: 'normal', others: 'mixed', combo: true, power: 3, full: 'score', points: 'one', equal: false, oneBonus: true, penalty: 1, marks: 'secret', limit: 'none', confirm: rules.confirm };
 return RULES.filter((r) => applies(r[3]) && PLAIN[r[0]] !== rules[r[0]]).map((r) => (['kind', 'size'].includes(r[0]) ? nameOf(r, rules[r[0]]) : r[0] === 'count' ? `${rules.count} players` : `${r[1].toLowerCase()}: ${nameOf(r, rules[r[0]]).toLowerCase()}`)).join(', ');
 };
 function renderNotes() {
@@ -935,6 +1073,7 @@ function renderRules() {
 }
 function setRules(changes, sceneIndex = null) {
 	rules = { ...(sceneIndex === null ? rules : BASE), ...changes };
+	if (rules.kind === 'survival' && rules.count === 1) rules[changes.kind ? 'count' : 'kind'] = changes.kind ? 2 : 'score';
 	scene = sceneIndex;
 	renderRules();
 	start();
@@ -947,6 +1086,7 @@ document.addEventListener('click', (event) => {
 	if (d.i) choose(+d.i), $('board').focus({ preventScroll: true });
 	else if (d.n) press(+d.n);
 	else if (b.id === 'guess') toggleGuess();
+	else if (b.id === 'power') togglePower();
 	else if (b.id === 'enter') enter();
 	else if (b.id === 'stop') act({ type: 'stop' });
 	else if (b.id === 'skip') { skipping = true; clearTimeout(timer); next(); }
@@ -956,7 +1096,7 @@ document.addEventListener('click', (event) => {
 	else if (d.speed) { speed = +d.speed; renderRules(); }
 	else if (d.verdict) {
 		const me = match.players[you];
-		notes.push(`${d.verdict.toUpperCase()}: ${describe()}. ${match.turns} Turns, my time ${time(mine)}, waiting ${time(waited)}, my Mistakes ${me.mistakes}, ${match.winners.includes(me) ? 'I won' : 'I lost'}.`);
+		notes.push(`${d.verdict.toUpperCase()}: ${describe()}. ${match.turns} Turns, my time ${time(mine)}, waiting ${time(waited)}, my Mistakes ${me.mistakes}, my Score ${me.score}, ${rules.count === 1 ? 'alone' : match.winners.includes(me) ? 'I won' : 'I lost'}.`);
 		renderNotes();
 		b.parentElement.innerHTML = '<span>Added to your Matches.</span>';
 	} else if (b.id === 'forget') { notes = []; renderNotes(); }
@@ -965,7 +1105,7 @@ document.addEventListener('click', (event) => {
 		setTimeout(() => (b.textContent = 'Copy'), 2000);
 	} else if (b.id === 'sim') simulateMany(b);
 });
-$('board').addEventListener('dblclick', () => performance.now() - sentAt > 700 && toggleGuess());
+$('board').addEventListener('dblclick', () => taps.length === 2 && taps[0] === taps[1] && toggleGuess());
 $('notes').addEventListener('input', () => {
 	notes = $('notes').value.split('\n').filter(Boolean);
 	try { localStorage.setItem('match-prototype-notes', JSON.stringify(notes)); } catch {}
@@ -986,6 +1126,7 @@ document.addEventListener('keydown', (event) => {
 	const number = { q: 5, w: 6, e: 7, r: 8, t: 9, d: 0, backspace: 0, delete: 0 }[key] ?? (/^[1-9]$/.test(key) ? +key : null);
 	if (number !== null && number <= size) press(number);
 	else if (key === 'c') toggleGuess();
+	else if (key === 'x') togglePower();
 	else if (key === 'enter' && !event.target.closest('button:not([data-i],[data-n])')) {
 		event.preventDefault();
 		enter();
@@ -1006,7 +1147,7 @@ function simulateMany(button) {
 		while (results.length < 200 && performance.now() < until) {
 			const seats = ['average', ...LEVELS[used.others].slice(0, used.count - 1)].map((skill) => ({ skill, at: Math.random() })).sort((a, b) => a.at - b.at);
 			const r = Engine.simulate(used, seats);
-			results.push({ turns: r.match.turns, seconds: r.seconds, shared: r.winners.length > 1, alive: r.aliveAtFull, first: r.winners.length === 1 && r.winners[0] === 0 });
+			results.push({ turns: r.match.turns, seconds: r.seconds, shared: r.winners.length > 1, out: r.match.players.some((p) => p.out), first: r.winners.length === 1 && r.winners[0] === 0 });
 		}
 		button.textContent = `${results.length} of 200`;
 		if (results.length < 200) return setTimeout(chunk);
@@ -1015,9 +1156,9 @@ function simulateMany(button) {
 		const mean = (get) => results.reduce((sum, r) => sum + get(r), 0) / results.length;
 		const percent = (test) => Math.round(100 * mean((r) => (test(r) ? 1 : 0))) + '%';
 		const turns = mean((r) => r.turns);
-		rows.unshift([text, Math.round(turns), (turns / used.count).toFixed(1), Math.round(mean((r) => r.seconds) / 60) || '<1', Math.round((mean((r) => r.seconds) / turns) * (used.count - 1)) + ' s', used.kind === 'survival' ? percent((r) => !r.alive) : '–', percent((r) => r.shared), percent((r) => r.first)]);
+		rows.unshift([text, Math.round(turns), (turns / used.count).toFixed(1), Math.round(mean((r) => r.seconds) / 60) || '<1', Math.round((mean((r) => r.seconds) / turns) * (used.count - 1)) + ' s', used.kind === 'survival' ? percent((r) => r.out) : '–', percent((r) => r.shared), percent((r) => r.first)]);
 		$('numbers').hidden = false;
-		$('numbers').innerHTML = '<tr>' + ['Rules', 'Turns', 'Turns each, or days at one a day', 'Minutes live', 'Wait between your Turns', 'Decided on the first board', 'Shared win', 'First player wins alone'].map((h) => `<th>${h}</th>`).join('') + '</tr>' + rows.map((r) => `<tr>${r.map((c) => `<td>${String(c).replace('<', '&lt;')}</td>`).join('')}</tr>`).join('');
+		$('numbers').innerHTML = '<tr>' + ['Rules', 'Turns', 'Turns each, or days at one a day', 'Minutes live', 'Wait between your Turns', 'Somebody out', 'Shared win', 'First player wins alone'].map((h) => `<th>${h}</th>`).join('') + '</tr>' + rows.map((r) => `<tr>${r.map((c) => `<td>${String(c).replace('<', '&lt;')}</td>`).join('')}</tr>`).join('');
 	})();
 }
 
