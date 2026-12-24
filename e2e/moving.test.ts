@@ -68,6 +68,13 @@ async function gamesWon(page: Page) {
 	return Number(total);
 }
 
+/** Players who arrive for the first time read what changed before they see the menu. */
+async function readNews(page: Page) {
+	const news = page.getByRole('dialog', { name: "What's new" });
+	await news.getByRole('button', { name: 'Got it' }).click();
+	await expect(news).toBeHidden();
+}
+
 const arrived = (page: Page) => page.getByText('Your games from the old address are here.');
 
 test('a player of the old address arrives at the new one with everything', async ({
@@ -92,6 +99,7 @@ test('a player of the old address arrives at the new one with everything', async
 
 	await page.goto(OLD);
 	await expect(page).toHaveURL(`${NEW}/`);
+	await readNews(page);
 	await expect(arrived(page)).toBeVisible();
 	await expect(page.locator('html')).toHaveClass(/dark/);
 	expect(await gamesWon(page)).toBe(1);
@@ -110,6 +118,7 @@ test('opening the old address again only adds what is new', async ({ context, pa
 	for (const times of ['once', 'twice']) {
 		await page.goto(OLD);
 		await expect(page).toHaveURL(`${NEW}/`);
+		if (times === 'once') await readNews(page);
 		expect(await gamesWon(page), times).toBe(1);
 	}
 
@@ -149,6 +158,7 @@ test('a game that is open at the new address keeps what arrives', async ({ conte
 	await expect(other).toHaveURL(`${NEW}/`);
 	await other.close();
 
+	await readNews(page);
 	await finishTutorialBoard(page);
 	await page.reload();
 	expect(await gamesWon(page)).toBe(2);
@@ -193,6 +203,7 @@ test('a game from a very old version arrives', async ({ page }) => {
 	];
 	const mistakes = { current: 1, total: 1 };
 	await page.goto(linkWith({ size: 2, sudoku: cells, remainingNumbers, mistakes }));
+	await readNews(page);
 	await expect(page.getByText('2×2 puzzle')).toContainText('Mistakes: 1');
 	await page.getByRole('button', { name: 'Continue' }).click();
 	await page.locator('[data-cell][data-empty]').click();
@@ -228,9 +239,11 @@ test('an installed game shows how to move', async ({ context, page }) => {
 	await page.goto(OLD);
 	await expect(movedWindow(page)).toBeVisible();
 
-	const opened = page.waitForEvent('popup');
+	const opening = page.waitForEvent('popup');
 	await movedWindow(page).getByRole('link', { name: 'Open sudokusu.app' }).click();
-	expect(await gamesWon(await opened)).toBe(1);
+	const newGame = await opening;
+	await readNews(newGame);
+	expect(await gamesWon(newGame)).toBe(1);
 
 	await movedWindow(page).getByRole('button', { name: 'Not now' }).click();
 	await expect(movedWindow(page)).toBeHidden();
@@ -258,6 +271,7 @@ test('an installed game on an iPhone moves with copy and paste', async ({ contex
 
 	await newGame.bringToFront();
 	await paste.click();
+	await readNews(newGame);
 	await expect(arrived(newGame)).toBeVisible();
 	expect(await gamesWon(newGame)).toBe(1);
 	await expect(paste).toBeHidden();

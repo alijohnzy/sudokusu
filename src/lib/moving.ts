@@ -14,6 +14,7 @@ import {
 	type Statistics,
 	type TimeCount
 } from './components/game/ts/types.ts';
+import { markNewsUnread } from './news.ts';
 import { BOX, type Size } from './rules/board.ts';
 
 // The game moved from sudokusu.vercel.app to sudokusu.app. A browser keeps the data of each address
@@ -153,6 +154,8 @@ async function addToSaved(data: MovedData): Promise<void> {
 		if (!before) {
 			if (data.theme && !localStorage.getItem('theme')) localStorage.setItem('theme', data.theme);
 			if (data.knowsTutorial) localStorage.setItem('tutorial-completed', 'true');
+			// Whoever only played at the old address looked like someone new here
+			if (!time?.totalTime) markNewsUnread();
 		}
 		return {
 			statistics: addStatistics(statistics, data.statistics, before?.statistics),
