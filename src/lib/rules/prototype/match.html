@@ -10,39 +10,49 @@
 :root{color-scheme:light dark;
 --bg:light-dark(#fff,#111827);--ink:light-dark(#111827,#f3f4f6);--soft:light-dark(#4b5563,#9ca3af);
 --line:light-dark(#d1d5db,#4b5563);--thick:light-dark(#111827,#854d0e);--cell:light-dark(#fff,#1f2937);
---given:light-dark(#e5e7eb,#374151);--panel:light-dark(#f3f4f6,#1f2937);--same:light-dark(#fef9c3,#713f12);
+--given:light-dark(#e5e7eb,#374151);--panel:light-dark(#f3f4f6,#1f2937);--same:light-dark(#fef9c3,#713f12);--near:light-dark(#edf5ff,#223150);--neargiven:light-dark(#d9e2ee,#3a4a68);--guess:light-dark(#16a34a,#4ade80);--guessbg:light-dark(#bbf7d0,#14532d);
 --blue:light-dark(#2563eb,#60a5fa);--onblue:light-dark(#fff,#0b1220);--red:light-dark(#dc2626,#f87171);--green:light-dark(#15803d,#4ade80);
 --p0:light-dark(#1d4ed8,#93c5fd);--p1:light-dark(#c2410c,#fdba74);--p2:light-dark(#7e22ce,#d8b4fe);--p3:light-dark(#0f766e,#5eead4);
 --p4:light-dark(#be185d,#f9a8d4);--p5:light-dark(#854d0e,#fde047);--p6:light-dark(#15803d,#86efac);--p7:light-dark(#475569,#cbd5e1)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 ui-sans-serif,system-ui,sans-serif;overflow-x:clip}
-.page{max-width:1080px;margin:auto;padding:20px 16px 48px}
-h1{font-size:32px;line-height:1.1;margin:0 0 6px}h2{font-size:18px;margin:0 0 10px}p{margin:0;max-width:70ch}
+.page{max-width:1080px;margin:auto;padding:10px 16px 48px}
+h1{font-size:20px;line-height:1.2;margin:0}h2{font-size:18px;margin:0 0 10px}p{margin:0;max-width:70ch}
 button{font:inherit;color:inherit;background:var(--cell);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:6px 12px;cursor:pointer;touch-action:manipulation}
 button:disabled{opacity:.35;cursor:not-allowed}button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:var(--onblue);font-weight:600}
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
-.scroll{overflow-x:auto;display:flex;gap:8px;padding:4px 2px;margin:14px 0 6px}.scroll button{flex:none}
-#watch{color:var(--soft);min-height:3em;margin-bottom:14px}
+.scroll{overflow-x:auto;display:flex;gap:8px;padding:4px 2px;margin:4px 0 8px}.scroll button{flex:none}
+#watch{font-size:17px;margin-bottom:8px}
 .cols{display:grid;gap:28px;grid-template-columns:minmax(0,1fr)}
-@media(min-width:900px){#scenes{flex-wrap:wrap}.cols{grid-template-columns:minmax(0,500px) minmax(0,1fr);gap:44px}}
+@media(min-width:900px){h1{font-size:32px;margin:12px 0 6px}#scenes{margin-bottom:18px}#scenes{flex-wrap:wrap}.cols{grid-template-columns:minmax(0,500px) minmax(0,1fr);gap:44px}}
 #play{width:100%;max-width:500px;margin-inline:auto}
-#players{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:6px;list-style:none;margin:0 0 10px;padding:0}
-#players li{border:2px solid transparent;background:var(--panel);border-radius:8px;padding:5px 8px;line-height:1.25}
+#players{display:grid;gap:5px;list-style:none;margin:0 0 6px;padding:0}
+#players li{border:2px solid transparent;background:var(--panel);border-radius:8px;padding:3px 7px;line-height:1.25}
 #players li.now{border-color:currentColor}#players li.out{opacity:.45;text-decoration:line-through}
-#players b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#players small{color:var(--soft);font-size:13px}
-#players .value{color:var(--ink);font-variant-numeric:tabular-nums}
-#status{font-weight:600;min-height:1.5em}#clock{height:6px;border-radius:3px;background:var(--panel);margin:6px 0 10px;overflow:hidden}#clock i{display:block;height:100%;background:var(--blue);width:0}
-#board{display:grid;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+#players b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}#players small{color:var(--soft);font-size:13px}
+#players .value{color:var(--ink);font-variant-numeric:tabular-nums;font-size:15px}
+@media(max-width:480px){#players small{display:none}}
+#left{display:flex;justify-content:center;gap:clamp(8px,3.4vw,18px);margin:4px 0 6px;text-align:center;line-height:1.1;font-variant-numeric:tabular-nums}
+#left b{display:block;font-size:17px;padding:0 3px;border-radius:3px}#left small{font-size:13px;color:var(--soft)}#left .shown b{background:light-dark(#fde047,#854d0e)}#left .done,#left .done small{color:var(--guess)}
+#status{font-weight:600;min-height:1.5em}#clock{height:6px;border-radius:3px;background:var(--panel);margin:2px 0 4px;overflow:hidden}#clock i{display:block;height:100%;background:var(--blue);width:0}
+#board{display:grid;border:1px solid var(--line);border-radius:6px;overflow:hidden}#board.guessing{border-color:var(--guess)}
+#board *{pointer-events:none}#board button{pointer-events:auto!important}#pad *{pointer-events:none}#pad button{pointer-events:auto}
 #board button{all:unset;box-sizing:border-box;position:relative;aspect-ratio:1;display:grid;place-items:center;font-weight:700;font-size:clamp(17px,4.6vw,24px);background:var(--cell);border:1px solid var(--line);cursor:pointer;touch-action:manipulation}
-#board .given{background:var(--given)}#board .right{border-right:3px solid var(--thick)}#board .bottom{border-bottom:3px solid var(--thick)}
-#board .closed{filter:opacity(.38)}#board .same{background:var(--same)}#board .last{box-shadow:inset 0 0 0 3px currentColor}
-#board .picked{box-shadow:inset 0 0 0 3px var(--blue)}#board .draft{color:var(--soft);font-style:italic}#board .oops{color:var(--red)}
+#board .given{background:var(--given)}#board .near{background:var(--near)}#board .near.given{background:var(--neargiven)}#board .right{border-right:3px solid var(--thick)}#board .bottom{border-bottom:3px solid var(--thick)}
+#board .closed{filter:opacity(.38)}#board .same,#board .same.given{background:var(--same)}#board .last{box-shadow:inset 0 0 0 3px currentColor}
+#board .picked{box-shadow:inset 0 0 0 3px var(--blue)}#board.guessing .picked{box-shadow:inset 0 0 0 3px var(--guess)}#board .draft{color:var(--soft);font-style:italic}#board .oops{color:var(--red)}
 #board.sending button:not(.full){background:var(--same)}
 #board .marks{position:absolute;inset:2px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);place-items:center;font-size:clamp(9px,2.2vw,12px);line-height:1;font-weight:600}
 #board .marks s{color:var(--red);opacity:.75}
-#pad{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:12px}#pad button{font-size:20px;font-weight:700;min-height:52px;padding:4px}#pad button.word{font-size:15px;font-weight:600}
-#acts{display:flex;gap:8px;margin-top:8px}#acts button{flex:1;font-weight:600}#acts .main:not(:disabled){background:var(--blue);border-color:var(--blue);color:var(--onblue)}
+#pad{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin-top:10px}
+#pad button{font-size:20px;font-weight:700;min-height:46px;padding:2px;line-height:1.1}#pad button small{display:none;font-size:13px;font-weight:400;opacity:.55}
+@media(hover:hover){#pad button{min-height:56px}#pad button small{display:block}}
+#pad .dim{opacity:.25}#pad .shown{background:var(--same)}
+#pad #guess[aria-pressed=true]{background:var(--guessbg);border-color:var(--guess);color:var(--guess)}
+#pad #enter{grid-column:span 4;font-size:17px}#pad #enter:not(:disabled){background:var(--blue);border-color:var(--blue);color:var(--onblue)}#pad #enter:disabled{opacity:1;color:var(--soft);font-weight:500;background:var(--panel)}
+#pad[data-size="4"]{grid-template-columns:repeat(5,minmax(0,1fr))}
+#acts{display:flex;gap:8px;margin-top:8px}#acts button{flex:1;font-weight:600}#acts button[hidden]{display:none}
 #end{background:var(--panel);border-radius:10px;padding:14px;margin-top:14px;display:grid;gap:10px}#end[hidden]{display:none}#end strong{font-size:20px}
 .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 #log{margin:14px 0 0;padding:0;list-style:none;font-size:14px;color:var(--soft);max-height:172px;overflow:auto}#log b{font-weight:600}
@@ -53,6 +63,8 @@ aside{display:grid;gap:30px;align-content:start}
 .wide{overflow-x:auto;margin-top:12px}table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
 th,td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:bottom}th:first-child,td:first-child{text-align:left;min-width:170px}
 textarea{width:100%;min-height:90px;font:14px/1.45 ui-monospace,monospace;background:var(--cell);color:inherit;border:1px solid var(--line);border-radius:6px;padding:8px}
+#pad #guess{font-size:26px}
+@media(max-width:600px){.page{padding-top:4px}h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#scenes{margin:0 0 4px}#status{line-height:1.3;min-height:1.3em}#left{margin:0 0 3px}#pad{margin-top:8px;gap:6px}#pad button{min-height:44px}}
 @media(prefers-reduced-motion:no-preference){#board .new{animation:land .24s cubic-bezier(.2,.8,.2,1)}#board .oops{animation:shake .32s}}
 @keyframes land{from{opacity:0;transform:scale(.55)}}@keyframes shake{25%{transform:translateX(-14%)}60%{transform:translateX(10%)}}
 </style>
@@ -60,21 +72,21 @@ textarea{width:100%;min-height:90px;font:14px/1.45 ui-monospace,monospace;backgr
 <body>
 <div class="page">
 <h1>Is a Match fun?</h1>
-<p>A rough prototype. You play against computer players on one board. Pick a set of rules, or change any single rule. Every change starts a new Match.</p>
 <nav class="scroll" id="scenes" aria-label="Sets of rules"></nav>
-<p id="watch"></p>
 <div class="cols">
 <section id="play" aria-label="Match">
 <ol id="players"></ol>
 <div id="status" role="status"></div>
 <div id="clock"><i></i></div>
+<div id="left" aria-label="Numbers still to place"></div>
 <div id="board" role="grid" aria-label="Board" tabindex="0"></div>
 <div id="pad"></div>
-<div id="acts"></div>
+<div id="acts"><button id="stop" hidden>End my Turn</button><button id="skip" hidden>Skip to the end</button></div>
 <div id="end" hidden></div>
 <ol id="log" aria-label="What happened"></ol>
 </section>
 <aside>
+<section><p id="watch"></p><p class="hint">You play against computer players on one board. Pick a set of rules above, or change any single rule below. Every change starts a new Match.</p></section>
 <section><h2>Rules</h2><div id="rules"></div></section>
 <section><h2>Let the computer play</h2>
 <p>An average computer player takes your place. Each press adds a row, so you can compare rules.</p>
@@ -591,15 +603,16 @@ const Engine = (() => {
 const $ = (id) => document.getElementById(id);
 const NAMES = ['You', 'Mila', 'Noah', 'Zoe', 'Ivan', 'Lena', 'Omar', 'Kai'];
 const LEVELS = { mixed: ['average', 'strong', 'average', 'beginner', 'average', 'strong', 'beginner'], strong: Array(7).fill('strong'), beginner: Array(7).fill('beginner') };
-const BASE = { kind: 'score', size: 9, count: 4, others: 'mixed', numbers: 1, where: 'any', marks: 'open', limit: 'three', seconds: 0, lives: 2, full: 'board', points: 'lines', oneBonus: true, penalty: 1, givens: 'normal', equal: true };
+const BASE = { kind: 'score', size: 9, count: 4, others: 'mixed', numbers: 1, where: 'any', marks: 'secret', limit: 'one', seconds: 0, lives: 2, full: 'board', points: 'lines', confirm: true, oneBonus: true, penalty: 1, givens: 'normal', equal: true };
 const SCENES = [
-	['Survival as planned', { kind: 'survival', lives: 3, limit: 'none', full: 'lives' }, 'The plan so far: 3 Lives, one number a Turn, play anywhere. Watch whether anyone gets into danger. In the simulation, nobody was out by the time the board was full in 9 of 10 Matches.'],
-	['Survival, picked box', { kind: 'survival', count: 3, where: 'sent', seconds: 30, limit: 'one' }, 'New idea: after your number, you pick the box in which the next player has to play. Send them somewhere hard. Is choosing the box fun, or one step too many?'],
+	['Survival as planned', { kind: 'survival', lives: 3, full: 'lives' }, 'The plan so far: 3 Lives, one number a Turn, play anywhere. Watch whether anyone gets into danger. In the simulation, nobody was out by the time the board was full in 9 of 10 Matches.'],
+	['Survival, picked box', { kind: 'survival', count: 3, where: 'sent', seconds: 30 }, 'New idea: after your number, you pick the box in which the next player has to play. Send them somewhere hard. Is choosing the box fun, or one step too many?'],
 	['Score, 1 point each', { size: 6, points: 'one', equal: false }, 'The simplest Score. Watch who wins when nobody makes a Mistake: on 25 empty cells with 4 players, whoever starts gets one Turn more.'],
 	['Score with lines', { size: 6 }, 'Finishing a row, column or box earns 3 extra. Watch for the moment when you hold back a number, because it would set up the next player.'],
 	['Score, picked box', { count: 2, where: 'sent' }, 'Both ideas together, against one player. Do not send them to a box with one empty cell.'],
 	['3 numbers a Turn', { numbers: 3, count: 3 }, 'For Matches over several days: up to 3 numbers a Turn, so a 9×9 needs about 18 Turns instead of 50. Does a longer Turn feel better?'],
-	['Until a Mistake', { size: 6, count: 2, numbers: 'any' }, 'Your Turn goes on until you make a Mistake or stop. In the simulation, one player fills about 85% of the board while the others watch.']
+	['Until a Mistake', { size: 6, count: 2, numbers: 'any' }, 'Your Turn goes on until you make a Mistake or stop. In the simulation, one player fills about 85% of the board while the others watch.'],
+	['Open Pencil Marks', { kind: 'survival', count: 3, where: 'sent', marks: 'open' }, 'Everyone sees all Pencil Marks, in the colour of the writer. Writing them in one cell takes your Turn, once per board. Is that a useful way out when you are stuck, or would you miss your own free marks?']
 ];
 const RULES = [
 	['kind', 'Kind of Match', [['survival', 'Survival'], ['score', 'Score Match']]],
@@ -616,12 +629,13 @@ const RULES = [
 	['penalty', 'A Mistake costs', [[0, 'Only the Turn'], [1, '1 point'], [2, '2 points']], 'score'],
 	['equal', 'Equal Turns for everyone', [[true, 'Yes'], [false, 'No']], 'score'],
 	['marks', 'Pencil Marks', [['open', 'Open'], ['secret', 'Secret']]],
+	['confirm', 'Entering a number', [[true, 'Press Enter to confirm'], [false, 'At once, as today']]],
 	['limit', 'Turns with Open Pencil Marks', [['none', 'No limit'], ['three', '3 per board'], ['one', '1 per board']], 'open'],
 	['givens', 'Givens', [['normal', 'As today'], ['few', 'As few as possible']]]
 ];
 const SPEEDS = [[1, 'Real time'], [4, '4× faster'], [40, 'At once']];
 
-let rules, scene = 0, match, you, skills, selected, draft, pencil, secret, last, speed = 4, timer, tick, deadline, startedAt, mine, waited, run = 0, skipping;
+let rules, scene = 0, match, you, skills, selected, draft, guessing = false, shown = null, secret, last, speed = 4, timer, tick, deadline, startedAt, mine, waited, run = 0, skipping;
 let notes = [];
 try { notes = JSON.parse(localStorage.getItem('match-prototype-notes')) ?? []; } catch {}
 
@@ -642,8 +656,8 @@ function start() {
 	skills = [...others.slice(0, you), null, ...others.slice(you)];
 	const names = NAMES.slice(1, rules.count);
 	match = Engine.newMatch(rules, [...names.slice(0, you), 'You', ...names.slice(you)]);
-	selected = draft = last = null;
-	pencil = skipping = false;
+	selected = draft = last = shown = null;
+	skipping = false;
 	secret = match.cells.map(() => new Set());
 	mine = waited = 0;
 	next();
@@ -651,7 +665,8 @@ function start() {
 
 /** Lets the next player move, or hands over to you. */
 function next() {
-	draft = null;
+	// What you prepared while the others played stays, unless somebody filled the cell
+	if (selected !== null && (match.cells[selected] || (typeof draft === 'number' && isTried(selected, draft)))) draft = null;
 	clearInterval(tick);
 	$('clock').firstChild.style.width = 0;
 	if (match.winners) return render();
@@ -673,7 +688,7 @@ function next() {
 	const { action, seconds } = Engine.think(match, { skill: skills[match.turn] });
 	waited += match.players[you].out ? 0 : seconds;
 	const go = () => id === run && act(action);
-	timer = setTimeout(go, skipping ? 0 : Math.max(speed > 9 ? 250 : 700, (seconds * 1000) / speed));
+	timer = setTimeout(go, skipping ? 0 : Math.max(speed > 99 ? 0 : speed > 9 ? 250 : 700, (seconds * 1000) / speed));
 }
 
 function act(action) {
@@ -682,10 +697,16 @@ function act(action) {
 	const turns = match.turns;
 	if (wasMine && startedAt) mine += (performance.now() - startedAt) / 1000;
 	last = Engine.play(match, action);
-	if (wasMine) pencil = false;
+	if (wasMine) draft = null;
+	if (last.correct && !last.newBoard) {
+		// As in the normal game: a correct number leaves your marks in that box
+		const { units, unitsOf } = Engine.shape(rules.size);
+		secret[last.cell].clear();
+		for (const i of units[unitsOf[last.cell][2]]) secret[i].delete(last.number);
+	}
 	if (match.boards > boards) {
 		secret = match.cells.map(() => new Set());
-		selected = null;
+		selected = draft = null;
 	}
 	// A Turn with several numbers keeps its clock
 	if (wasMine && match.turns === turns && !match.sending) {
@@ -698,35 +719,67 @@ function act(action) {
 
 // ---------- Your moves ----------
 
+/** When you last picked a box: that tap must not become half of a double tap */
+let sentAt = -Infinity;
+const isTried = (i, number) => Boolean(match.wrong[i] & (1 << number));
+/** The numbers already in the box of a cell, which the pad dims */
+function usedNear(i) {
+	const { units, unitsOf } = Engine.shape(rules.size);
+	return new Set(units[unitsOf[i][2]].map((j) => match.cells[j]).filter(Boolean));
+}
 function choose(i) {
 	if (match.sending && isMine()) {
+		sentAt = performance.now();
 		if (!match.cells[i]) act({ type: 'send', box: Engine.shape(rules.size).unitsOf[i][2] - rules.size * 2 });
 		return;
 	}
+	if (selected !== i) draft = null;
 	selected = i;
-	draft = null;
+	if (match.cells[i]) shown = match.cells[i];
 	render();
 }
-const mayWrite = () => rules.marks === 'secret' || (isMine() && Engine.mayMark(match));
+/** You can always select, write your own marks and prepare a number. Only entering waits for your Turn. */
 function press(number) {
-	if (selected === null || match.cells[selected]) return;
-	if (pencil && rules.marks === 'secret') {
-		secret[selected].has(number) ? secret[selected].delete(number) : secret[selected].add(number);
-	} else if (!isMine() || match.sending || !Engine.mayPlayIn(match, selected) && !pencil) return;
-	else if (pencil) {
+	if (match.winners || selected === null || match.cells[selected]) return;
+	shown = number || null;
+	if (guessing && rules.marks === 'secret') {
+		if (!number) secret[selected].clear();
+		else if (!secret[selected].delete(number)) secret[selected].add(number);
+	} else if (guessing) {
 		draft = draft instanceof Set ? draft : new Set(Object.keys(match.marks[selected]).map(Number));
-		draft.has(number) ? draft.delete(number) : draft.add(number);
-	} else if (!(match.wrong[selected] & (1 << number))) draft = draft === number ? null : number;
+		if (!number) draft.clear();
+		else if (!draft.delete(number)) draft.add(number);
+	} else if (!number || draft === number) draft = null;
+	else if (!isTried(selected, number)) {
+		draft = number;
+		if (!rules.confirm && !blocker()) return enter();
+	}
 	render();
 }
-function confirm() {
-	if (!isMine() || draft === null) return;
+/** Why the prepared move cannot be made now, or nothing */
+function blocker() {
+	if (match.winners) return 'The Match is over';
+	if (match.players[you].out) return 'You are out';
+	if (match.sending && isMine()) return `Tap a box for ${nextName()}`;
+	if (selected !== null && match.cells[selected]) return 'This cell is full';
+	if (draft instanceof Set) {
+		if (!isMine()) return 'Wait for your Turn to write these';
+		if (match.entered) return 'Marks need a Turn of their own';
+		if (!Engine.mayMark(match)) return 'No Turn for marks left on this board';
+		return '';
+	}
+	if (draft === null) return selected === null ? 'Pick a cell' : guessing ? (rules.marks === 'secret' ? 'Guess mode: marks are free' : 'Guess mode: pick your marks') : 'Pick a number';
+	if (!isMine()) return `${draft} is ready, wait for your Turn`;
+	if (!Engine.mayPlayIn(match, selected)) return rules.where === 'sent' ? 'Play in the bright box' : 'Play in a bright cell';
+	return '';
+}
+function enter() {
+	if (blocker()) return;
 	if (draft instanceof Set) act({ type: 'marks', cell: selected, numbers: [...draft] });
 	else act({ type: 'number', cell: selected, number: draft });
 }
-function togglePencil() {
-	if (!mayWrite()) return;
-	pencil = !pencil;
+function toggleGuess() {
+	guessing = !guessing;
 	draft = null;
 	render();
 }
@@ -754,7 +807,7 @@ function cellHtml(i) {
 	const number = match.cells[i];
 	const isLast = last && last.cell === i && !last.newBoard;
 	const isOops = isLast && last.type === 'number' && !last.correct;
-	const shown = selected === null ? 0 : match.cells[selected];
+	const { unitsOf } = Engine.shape(size);
 	const isSelected = selected === i;
 	const c = [];
 	if ((i + 1) % size && (i + 1) % size % w === 0) c.push('right');
@@ -763,6 +816,7 @@ function cellHtml(i) {
 	if (match.givens[i]) c.push('given');
 	if (number) c.push('full');
 	if (match.area && !match.area.includes(i) && !match.sending && !match.winners) c.push('closed');
+	if (selected !== null && unitsOf[i][2] === unitsOf[selected][2]) c.push('near');
 	if (number && number === shown) c.push('same');
 	if (isSelected && !match.sending) c.push('picked');
 	else if (isLast) c.push('last');
@@ -775,32 +829,74 @@ function cellHtml(i) {
 		const own = isSelected && draft instanceof Set ? draft : null;
 		for (let n = 1; n <= size; n++) {
 			const writer = rules.marks === 'secret' ? (secret[i].has(n) ? you : null) : own ? (own.has(n) ? (match.marks[i][n] ?? you) : null) : (match.marks[i][n] ?? null);
-			inner += match.wrong[i] & (1 << n) ? `<s>${n}</s>` : `<span${writer === null ? '' : ` style="color:${colour(writer)}"`}>${writer === null ? '' : n}</span>`;
+			inner += match.wrong[i] & (1 << n) ? `<s>${n}</s>` : `<span${writer === null ? '' : ` style="color:${rules.marks === 'secret' ? 'var(--guess)' : colour(writer)}"`}>${writer === null ? '' : n}</span>`;
 		}
 		inner = `<span class="marks">${inner}</span>`;
 	}
-	return `<button role="gridcell" tabindex="-1" id="cell-${i}" data-i="${i}" class="${c.join(' ')}" style="${style}" aria-label="${placeOf(i)}${number ? ': ' + number : ''}" aria-selected="${isSelected}">${inner}</button>`;
+	return { inner, style, name: c.join(' '), label: `${placeOf(i)}${number ? ': ' + number : ''}`, isSelected };
+}
+
+/** Changes only what is different, so that a tap is never lost while the others move. */
+function set(element, key, value) {
+	if (element['_' + key] === value) return;
+	element['_' + key] = value;
+	if (key === 'html') element.innerHTML = value;
+	else if (key === 'text') element.textContent = value;
+	else element.setAttribute(key, value);
+}
+/** Makes the cells and the keys once per Size. */
+function build() {
+	const { size } = rules;
+	if ($('board').children.length === size * size) return;
+	$('board').style.gridTemplateColumns = `repeat(${size},minmax(0,1fr))`;
+	$('board').innerHTML = match.cells.map((_, i) => `<button role="gridcell" tabindex="-1" id="cell-${i}" data-i="${i}"></button>`).join('');
+	const letters = { 5: 'Q', 6: 'W', 7: 'E', 8: 'R', 9: 'T' };
+	$('pad').innerHTML = Array.from({ length: size }, (_, k) => `<button data-n="${k + 1}">${k + 1}<small>${letters[k + 1] ?? '&nbsp;'}</small></button>`).join('') + '<button data-n="0" aria-label="Erase">⌫<small>D</small></button><button id="guess" aria-label="Guess mode" title="Guess mode">﹖<small>C</small></button><button id="enter"></button>';
+	// Erase and guess mode share the last row with Enter, whatever the Size
+	const rest = 5 - ((size + 2) % 5);
+	$('enter').style.gridColumn = `span ${rest < 3 ? 5 : rest}`;
+	$('left').innerHTML = Array.from({ length: size }, (_, k) => `<div><b>${k + 1}</b><small></small></div>`).join('');
 }
 
 function render() {
 	const { size, kind } = rules;
+	build();
 	const board = $('board');
-	board.style.gridTemplateColumns = `repeat(${size},minmax(0,1fr))`;
-	board.className = match.sending && isMine() ? 'sending' : '';
-	board.innerHTML = match.cells.map((_, i) => cellHtml(i)).join('');
-	selected === null ? board.removeAttribute('aria-activedescendant') : board.setAttribute('aria-activedescendant', 'cell-' + selected);
+	set(board, 'class', `${match.sending && isMine() ? 'sending' : ''} ${guessing ? 'guessing' : ''}`);
+	for (const [i, element] of [...board.children].entries()) {
+		const { inner, style, name, label, isSelected } = cellHtml(i);
+		set(element, 'html', String(inner));
+		set(element, 'style', style);
+		set(element, 'class', name);
+		set(element, 'aria-label', label);
+		set(element, 'aria-selected', String(isSelected));
+	}
+	set(board, 'aria-activedescendant', selected === null ? '' : 'cell-' + selected);
 
+	$('players').style.gridTemplateColumns = `repeat(${rules.count > 4 ? rules.count / 2 : rules.count},minmax(0,1fr))`;
 	$('players').innerHTML = match.players.map((p, i) => `<li class="${!match.winners && match.turn === i ? 'now' : ''} ${p.out ? 'out' : ''}" style="color:${colour(i)}"><b>${p.name}</b><span class="value">${kind === 'survival' ? (p.out ? 'out' : '♥'.repeat(p.lives)) : p.score}</span> <small>${skills[i] ?? ''}</small></li>`).join('');
 	$('status').textContent = statusText() + (rules.full === 'board' && kind === 'survival' && match.boards > 1 ? ` Board ${match.boards}.` : '');
 	$('clock').hidden = !rules.seconds;
 
-	const canType = selected !== null && !match.cells[selected] && (pencil ? mayWrite() : isMine() && !match.sending && Engine.mayPlayIn(match, selected));
-	$('pad').innerHTML = Array.from({ length: size }, (_, k) => `<button data-n="${k + 1}" ${canType ? '' : 'disabled'}>${k + 1}</button>`).join('') + `<button class="word" data-pencil aria-pressed="${pencil}" ${mayWrite() ? '' : 'disabled'}>Pencil</button>`;
-
-	const isSet = draft instanceof Set;
+	const used = selected === null ? new Set() : usedNear(selected);
+	for (const key of $('pad').querySelectorAll('[data-n]')) {
+		const n = +key.dataset.n;
+		const isTaken = n > 0 && (used.has(n) || (selected !== null && !match.cells[selected] && isTried(selected, n)));
+		key.disabled = isTaken;
+		set(key, 'class', `${isTaken ? 'dim' : ''} ${n && n === shown ? 'shown' : ''}`);
+	}
+	for (const [k, item] of [...$('left').children].entries()) {
+		const left = size - match.cells.filter((n) => n === k + 1).length;
+		set(item.lastChild, 'text', String(left));
+		set(item, 'class', `${left ? '' : 'done'} ${shown === k + 1 ? 'shown' : ''}`);
+	}
+	set($('guess'), 'aria-pressed', String(guessing));
+	const why = blocker();
 	const points = typeof draft === 'number' && kind === 'score' ? Engine.worth(match, selected) : 0;
-	const label = isSet ? 'Write these marks as your Turn' : typeof draft === 'number' ? `Enter ${draft}${points > 1 ? ` for ${points} points` : ''}` : pencil && rules.marks === 'open' ? 'Pick your Pencil Marks' : 'Enter';
-	$('acts').innerHTML = match.winners ? '' : match.players[you].out ? '<button class="main" data-skip>Skip to the end</button>' : `<button class="main" data-enter ${draft === null ? 'disabled' : ''}>${label}</button>` + (match.entered && isMine() && !match.sending ? '<button data-stop>End my Turn</button>' : '');
+	$('enter').disabled = Boolean(why);
+	set($('enter'), 'text', why || (draft instanceof Set ? 'Write these marks, uses your Turn' : `Enter ${draft}${points > 1 ? ` for ${points} points` : ''}`));
+	$('stop').hidden = !(match.entered && isMine() && !match.sending && !match.winners);
+	$('skip').hidden = !match.players[you].out || Boolean(match.winners);
 
 	$('log').innerHTML = match.log.slice(-30).reverse().map((e) => `<li>${who(e.player)} ${e.type === 'marks' ? `wrote Pencil Marks in ${placeOf(e.cell)}` : e.type === 'time' ? 'ran out of time' : e.type === 'stop' ? 'ended the Turn' : e.type === 'send' ? 'picked the next box' : `entered ${e.number} in ${placeOf(e.cell)}: ${e.correct ? 'correct' : 'a Mistake'}${kind === 'score' && e.earned ? ` (${e.earned > 0 ? '+' : ''}${e.earned})` : ''}${e.newBoard ? '. New board' : ''}`}</li>`).join('');
 	renderEnd();
@@ -820,10 +916,12 @@ function renderEnd() {
 	end.hidden = false;
 }
 
-const describe = () => RULES.filter((r) => applies(r[3]) && !['others', 'equal', 'oneBonus'].includes(r[0])).map((r) => (r[0] === 'kind' || r[0] === 'size' ? nameOf(r, rules[r[0]]) : `${r[1].toLowerCase()}: ${nameOf(r, rules[r[0]]).toLowerCase()}`)).join(', ');
+const describe = () => RULES.filter((r) => applies(r[3]) && !['others', 'equal', 'oneBonus', 'confirm'].includes(r[0])).map((r) => (r[0] === 'kind' || r[0] === 'size' ? nameOf(r, rules[r[0]]) : `${r[1].toLowerCase()}: ${nameOf(r, rules[r[0]]).toLowerCase()}`)).join(', ');
 /** Only what differs from the plainest rules */
-const PLAIN = { numbers: 1, where: 'any', seconds: 0, givens: 'normal', others: 'mixed', equal: true, oneBonus: true, penalty: 1, marks: 'open', limit: 'three' };
-const describeShort = () => RULES.filter((r) => applies(r[3]) && PLAIN[r[0]] !== rules[r[0]]).map((r) => (['kind', 'size'].includes(r[0]) ? nameOf(r, rules[r[0]]) : r[0] === 'count' ? `${rules.count} players` : `${r[1].toLowerCase()}: ${nameOf(r, rules[r[0]]).toLowerCase()}`)).join(', ');
+const describeShort = () => {
+const PLAIN = { numbers: 1, where: 'any', seconds: 0, givens: 'normal', others: 'mixed', equal: true, oneBonus: true, penalty: 1, marks: 'secret', limit: 'none', confirm: rules.confirm };
+return RULES.filter((r) => applies(r[3]) && PLAIN[r[0]] !== rules[r[0]]).map((r) => (['kind', 'size'].includes(r[0]) ? nameOf(r, rules[r[0]]) : r[0] === 'count' ? `${rules.count} players` : `${r[1].toLowerCase()}: ${nameOf(r, rules[r[0]]).toLowerCase()}`)).join(', ');
+};
 function renderNotes() {
 	$('none').hidden = notes.length > 0;
 	$('kept').hidden = !notes.length;
@@ -848,10 +946,10 @@ document.addEventListener('click', (event) => {
 	const d = b.dataset;
 	if (d.i) choose(+d.i), $('board').focus({ preventScroll: true });
 	else if (d.n) press(+d.n);
-	else if ('pencil' in d) togglePencil();
-	else if ('enter' in d) confirm();
-	else if ('stop' in d) act({ type: 'stop' });
-	else if ('skip' in d) { skipping = true; clearTimeout(timer); next(); }
+	else if (b.id === 'guess') toggleGuess();
+	else if (b.id === 'enter') enter();
+	else if (b.id === 'stop') act({ type: 'stop' });
+	else if (b.id === 'skip') { skipping = true; clearTimeout(timer); next(); }
 	else if ('again' in d) start();
 	else if (d.scene) setRules(SCENES[d.scene][1], +d.scene);
 	else if (d.rule) setRules({ [d.rule]: RULES.find((r) => r[0] === d.rule)[2][d.k][0] });
@@ -867,6 +965,7 @@ document.addEventListener('click', (event) => {
 		setTimeout(() => (b.textContent = 'Copy'), 2000);
 	} else if (b.id === 'sim') simulateMany(b);
 });
+$('board').addEventListener('dblclick', () => performance.now() - sentAt > 700 && toggleGuess());
 $('notes').addEventListener('input', () => {
 	notes = $('notes').value.split('\n').filter(Boolean);
 	try { localStorage.setItem('match-prototype-notes', JSON.stringify(notes)); } catch {}
@@ -878,12 +977,19 @@ document.addEventListener('keydown', (event) => {
 	if (step && document.activeElement === $('board')) {
 		event.preventDefault();
 		const to = (selected ?? 0) + step;
-		if (match.sending || to < 0 || to >= size * size) return;
+		if ((match.sending && isMine()) || to < 0 || to >= size * size) return;
 		if (Math.abs(step) === 1 && Math.floor(to / size) !== Math.floor((selected ?? 0) / size)) return;
 		choose(to);
-	} else if (+event.key >= 1 && +event.key <= size) press(+event.key);
-	else if (event.key === 'Enter' && document.activeElement === $('board')) confirm();
-	else if (event.key === 'c' || event.key === 'p') togglePencil();
+		return;
+	}
+	const key = event.key.toLowerCase();
+	const number = { q: 5, w: 6, e: 7, r: 8, t: 9, d: 0, backspace: 0, delete: 0 }[key] ?? (/^[1-9]$/.test(key) ? +key : null);
+	if (number !== null && number <= size) press(number);
+	else if (key === 'c') toggleGuess();
+	else if (key === 'enter' && !event.target.closest('button:not([data-i],[data-n])')) {
+		event.preventDefault();
+		enter();
+	}
 });
 
 // ---------- Many simulated Matches ----------
