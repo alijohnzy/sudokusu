@@ -1,7 +1,11 @@
 import { findSolution, SIZES, type Cells, type Size } from './board.ts';
 
-/** The address of a Level. The whole board is in it, so the same board is always the same Level. */
-export type LevelPath = `/classic/${string}/${string}`;
+/**
+ * The address of a Level. A shared Level has its whole board in there, so the same board is always the
+ * same Level. For Daily Levels see daily.ts.
+ */
+export type LevelPath = ClassicPath | `/daily/${string}/${string}`;
+type ClassicPath = `/classic/${string}/${string}`;
 
 export interface Level {
 	path: LevelPath;
@@ -67,7 +71,7 @@ export function readLevel(sizeText: string, board: string): Level | 'broken' | '
 	return { path: levelPath(size, givens), size, givens, solution };
 }
 
-/** The Level at this address, or null when there is none */
+/** The shared Level at this address, or null when there is none */
 export function levelAt(path: string): Level | null {
 	const [, mode, size = '', board = ''] = path.split('/');
 	const level = mode === 'classic' && readLevel(size, board);

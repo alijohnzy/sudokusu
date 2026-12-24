@@ -23,7 +23,8 @@ const places = new TableAggregate<{
 }>(components.aggregate, {
 	name: 'leaderboards',
 	namespace: ({ level }) => level,
-	sortKey: ({ ranking }) => ranking
+	sortKey: ({ ranking }) => ranking,
+	sumValue: ({ time }) => time
 });
 
 const vRow = v.object({
@@ -83,6 +84,38 @@ export const list = query({
 		};
 	}
 });
+
+/** How everyone did on a Level. Counts the same players as its Leaderboard. */
+export async function summarize(ctx: QueryCtx, level: string) {
+	const [stars] = ranking({ time: 0, mistakes: 0 });
+	const [players, perfect, time, fastest] = await Promise.all([
+		places.count(ctx, { namespace: level }),
+		places.count(ctx, {
+			namespace: level,
+			bounds: {
+				lower: { key: [stars], inclusive: true },
+				upper: { key: [stars + 1], inclusive: false }
+			}
+		}),
+		places.sum(ctx, { namespace: level }),
+		ctx.db
+			.query('results')
+			.withIndex('by_level_isPublic_time', (q) => q.eq('level', level).eq('isPublic', true))
+			.first()
+	]);
+	return {
+		players,
+		perfect,
+		fastest: fastest?.time ?? null,
+		average: players ? time / players : null
+	};
+}
+
+/** Null for a hidden player, and without a Result */
+export async function findMyPlace(ctx: QueryCtx, level: string): Promise<number | null> {
+	const own = await findMine(ctx, level);
+	return own?.isPublic ? findPlace(ctx, level, own.ranking) : null;
+}
 
 async function findMine(ctx: QueryCtx, level: string): Promise<Doc<'results'> | null> {
 	const player = await getAuthUserId<'players'>(ctx);

@@ -1,0 +1,135 @@
+// The four Levels of every day.
+import { v } from 'convex/values';
+import { makeBoard, type Cells, type Size } from '../lib/rules/board.ts';
+import { addDays, dailyPath, dayOf, keptSince, readDaily } from '../lib/rules/daily.ts';
+import { levelAt, LEVEL_SIZES } from '../lib/rules/level.ts';
+import { internal } from './_generated/api';
+import { internalMutation, query, type MutationCtx, type QueryCtx } from './_generated/server';
+import { findMyPlace, summarize } from './leaderboards';
+
+/** For how many days the boards are ready before they are needed */
+const AHEAD = 7;
+const BATCH = 100;
+
+const vPlace = v.union(v.number(), v.null());
+
+/** What the start page shows. Null until there are boards. */
+export const today = query({
+	args: {},
+	returns: v.union(
+		v.object({
+			day: v.string(),
+			levels: v.array(
+				v.object({
+					level: v.string(),
+					givens: v.array(v.number()),
+					/** How many finished it, and how many of them without a Mistake */
+					players: v.number(),
+					perfect: v.number(),
+					fastest: v.union(v.number(), v.null()),
+					average: v.union(v.number(), v.null()),
+					/** Of the player who asks. Null for hidden players, and without a Result. */
+					place: vPlace
+				})
+			),
+			yesterday: v.array(v.object({ level: v.string(), place: vPlace }))
+		}),
+		v.null()
+	),
+	handler: async (ctx) => {
+		const open = await ctx.db
+			.query('dailyLevels')
+			.withIndex('by_isOpen_day_size', (q) => q.eq('isOpen', true))
+			.order('desc')
+			.take(2 * LEVEL_SIZES.length);
+		if (!open.length) return null;
+
+		const { day } = open[0];
+		const on = (wanted: string) =>
+			open
+				.filter(({ day }) => day === wanted)
+				.map(({ size, givens }) => ({ level: dailyPath(wanted, size as Size), givens }))
+				.reverse();
+		return {
+			day,
+			levels: await Promise.all(
+				on(day).map(async ({ level, givens }) => ({
+					level,
+					givens,
+					...(await summarize(ctx, level)),
+					place: await findMyPlace(ctx, level)
+				}))
+			),
+			yesterday: await Promise.all(
+				on(addDays(day, -1)).map(async ({ level }) => ({
+					level,
+					place: await findMyPlace(ctx, level)
+				}))
+			)
+		};
+	}
+});
+
+/** The Givens of a Daily Level, or null when there is none or its day has not started */
+export const board = query({
+	args: { level: v.string() },
+	returns: v.union(v.array(v.number()), v.null()),
+	handler: async (ctx, { level }) =>
+		(readDaily(level) && (await findLevel(ctx, level))?.givens) ?? null
+});
+
+interface Level {
+	size: Size;
+	givens: Cells;
+	/** Only for a Daily Level */
+	day?: string;
+}
+
+/** Any Level that can be played now, or null */
+export async function findLevel(ctx: QueryCtx, path: string): Promise<Level | null> {
+	const daily = readDaily(path);
+	if (!daily) return levelAt(path);
+	const level = await findBoard(ctx, daily.day, daily.size);
+	return level?.isOpen ? { ...daily, givens: level.givens } : null;
+}
+
+const findBoard = (ctx: QueryCtx, day: string, size: Size) =>
+	ctx.db
+		.query('dailyLevels')
+		.withIndex('by_day_size', (q) => q.eq('day', day).eq('size', size))
+		.unique();
+
+/** Opens the boards of today, and makes the ones of the next days. Doing it twice changes nothing. */
+export const keepUp = internalMutation({
+	args: {},
+	returns: v.null(),
+	handler: async (ctx) => {
+		const today = dayOf(Date.now());
+		for (let i = 0; i <= AHEAD; i++) {
+			const day = addDays(today, i);
+			const isOpen = i === 0;
+			for (const size of LEVEL_SIZES) {
+				const known = await findBoard(ctx, day, size);
+				if (!known) {
+					const { givens } = makeBoard(size);
+					await ctx.db.insert('dailyLevels', { day, size, givens, isOpen });
+				} else if (isOpen && !known.isOpen) {
+					await ctx.db.patch('dailyLevels', known._id, { isOpen });
+				}
+			}
+		}
+		await forgetStartedLevels(ctx, today);
+		return null;
+	}
+});
+
+async function forgetStartedLevels(ctx: MutationCtx, today: string): Promise<void> {
+	const old = await ctx.db
+		.query('startedLevels')
+		.withIndex('by_level', (q) =>
+			q.gte('level', '/daily/').lt('level', `/daily/${keptSince(today)}`)
+		)
+		.take(BATCH);
+	for (const { _id } of old) await ctx.db.delete('startedLevels', _id);
+	if (old.length === BATCH) await ctx.scheduler.runAfter(0, internal.daily.keepUp, {});
+}
