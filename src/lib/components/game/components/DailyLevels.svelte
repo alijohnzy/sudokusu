@@ -3,14 +3,14 @@
 The four Levels of today and how everyone did, with the way to the Leaderboards of yesterday.
 -->
 <script lang="ts">
-	import { untrack } from 'svelte';
 	import type { Account } from '#lib/account.svelte.ts';
 	import { currentDays } from '#lib/rules/daily.ts';
 	import { LEVEL_SIZES, type LevelPath } from '#lib/rules/level.ts';
 	import { starsFor } from '#lib/rules/stars.ts';
 	import { getPlayer } from '../ts';
-	import { timeLeft, watchTime } from '../utils/day.svelte.ts';
+	import { timeLeft } from '../utils/day.svelte.ts';
 	import { formatTime } from '../utils/formatTime';
+	import { keepAsking } from '../utils/keepAsking.svelte.ts';
 	import { ordinal } from '../utils/ordinal';
 	import Stars from './Stars.svelte';
 
@@ -29,18 +29,11 @@ The four Levels of today and how everyone did, with the way to the Leaderboards 
 	const { daily } = player;
 	const today = $derived(daily.today);
 	const left = $derived(today && timeLeft(today.day));
-	const isWaiting = $derived(daily.isOver || !daily.isReachable);
-
-	// Again when the place of the player can be another one, and until there is an answer
-	$effect(() => {
-		void [account.connection, account.nickname, account.isReachable, player.sync.waitingGames];
-		if (isWaiting) watchTime();
-		untrack(update);
-	});
-
-	function update() {
-		if (!document.hidden) daily.update(account);
-	}
+	keepAsking(
+		() => account,
+		() => daily.isOver || !daily.isReachable,
+		() => daily.update(account)
+	);
 
 	const streak = $derived.by(() => {
 		const { streak } = account;
@@ -56,8 +49,6 @@ The four Levels of today and how everyone did, with the way to the Leaderboards 
 		'rounded-xl border border-gray-300 bg-white enabled:hover:border-blue-400 dark:border-gray-700 dark:bg-gray-800';
 	const quiet = 'text-gray-600 dark:text-gray-400';
 </script>
-
-<svelte:document onvisibilitychange={update} />
 
 <section class="mt-8" aria-labelledby="todays-levels">
 	<div class="flex items-baseline justify-between">

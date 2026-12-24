@@ -79,6 +79,21 @@ export default defineSchema({
 		.index('by_player_isPublic', ['player', 'isPublic'])
 		.index('by_level_isPublic_ranking', ['level', 'isPublic', 'ranking'])
 		.index('by_level_isPublic_time', ['level', 'isPublic', 'time']),
+	/** What the Daily Levels of a month add up to. Changes together with the Results. */
+	monthlyPoints: defineTable({
+		player: v.id('players'),
+		/** Such as 2026-12 */
+		month: v.string(),
+		points: v.number(),
+		/** In seconds */
+		time: v.number(),
+		games: v.number(),
+		wins: v.number(),
+		ranking: v.array(v.number()),
+		isPublic: v.boolean()
+	})
+		.index('by_player_month', ['player', 'month'])
+		.index('by_month_isPublic_ranking', ['month', 'isPublic', 'ranking']),
 	/** Always empty in the live game, see testPlayers.ts */
 	testPlayers: defineTable({ name: v.string(), player: v.id('players') }).index('by_name', ['name'])
 });

@@ -71,7 +71,7 @@ test('visitors see who is best before the board, and new Results arrive by thems
 	await expect(start(page)).toBeVisible();
 
 	const slow = await friend(browser, level, { mistakes: 1 });
-	await expect(rows(page)).toHaveText([/^1 Ada .* 0:\d\d\.\d$/]);
+	await expect(rows(page)).toHaveText([/^1 Ada .* 0:\d\d\.\d\s*$/]);
 	await expect(leaderboard(page)).toContainText('1 player finished this Level.');
 	await expect(slow.page.getByText('You are 1st of 1 player.')).toBeVisible();
 

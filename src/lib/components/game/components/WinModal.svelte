@@ -1,9 +1,12 @@
 <script lang="ts">
 	import { account } from '#lib/account.svelte.ts';
+	import { pointsFor } from '#lib/rules/points.ts';
 	import { starsFor } from '#lib/rules/stars.ts';
 	import { getPlayer, getSudokusuContent } from '../ts';
 	import type { Size } from '#lib/rules/board.ts';
 	import { readDaily } from '#lib/rules/daily.ts';
+	import { isRefused } from '../ts/types';
+	import { timeLeft } from '../utils/day.svelte.ts';
 	import { formatTime } from '../utils/formatTime';
 	import { travel } from '../utils/travel';
 	import Dialog from './Dialog.svelte';
@@ -37,6 +40,11 @@
 	const result = isReplay && player.results.get(game.path!);
 	const daily = game.path && readDaily(game.path);
 	const next = daily && player.nextDaily;
+	const points = $derived.by(() => {
+		const saved = player.results.get(game.path!);
+		if (!daily || isReplay || !saved || !account?.isSignedIn || isRefused(saved.note)) return 0;
+		return saved.isSent || timeLeft(daily.day) ? pointsFor(daily.size, saved.mistakes) : 0;
+	});
 	const modeStats = player.totals.modes[game.size as Size];
 	const isNewRecord = !isReplay && modeStats.fastestWin === game.timeElapsed;
 
@@ -59,6 +67,11 @@
 		<p class="text-lg">
 			{#if isReplay}{result ? 'Replay, just' : 'Just'} for fun{:else}{size}×{size}
 				{game.path ? (daily ? 'Daily Level' : 'Level') : 'puzzle'} completed!{/if}
+			{#if points}
+				<span class="block text-sm">
+					{points === 1 ? '1 Point' : `${points} Points`} for the Monthly Ranking
+				</span>
+			{/if}
 		</p>
 
 		<!-- Time Stats -->

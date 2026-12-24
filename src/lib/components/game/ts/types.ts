@@ -63,6 +63,10 @@ export interface Result {
 	note?: 'KNOWN' | 'SAVED_PLACE' | 'TOO_FAST' | 'TOO_LATE' | 'BROKEN';
 }
 
+/** True when the account did not take the Result at all */
+export const isRefused = (note: Result['note']) =>
+	!!note && note !== 'KNOWN' && note !== 'SAVED_PLACE';
+
 /** Where a player stopped in a started Level, for their other devices */
 export interface Place {
 	level: string;

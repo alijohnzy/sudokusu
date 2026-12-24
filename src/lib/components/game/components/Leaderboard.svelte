@@ -4,8 +4,6 @@ The Leaderboard of a Level, live for as long as it is on the screen. Somebody wh
 sees their own row anyway, marked as only theirs.
 -->
 <script lang="ts">
-	import { flip } from 'svelte/animate';
-	import { cubicOut } from 'svelte/easing';
 	import type { ConnectionState } from 'convex/browser';
 	import type { FunctionReturnType } from 'convex/server';
 	import { isUp, type Account, type Connection } from '#lib/account.svelte.ts';
@@ -13,11 +11,13 @@ sees their own row anyway, marked as only theirs.
 	import type { LevelPath } from '#lib/rules/level.ts';
 	import { starsFor } from '#lib/rules/stars.ts';
 	import { getPlayer } from '../ts';
+	import { isRefused } from '../ts/types';
 	import { formatTime } from '../utils/formatTime';
 	import { timeLeft } from '../utils/day.svelte.ts';
-	import { moveTime, rise } from '../utils/motion';
+	import { moveTime } from '../utils/motion';
 	import { ordinal } from '../utils/ordinal';
-	import AccountWindow from './AccountWindow.svelte';
+	import JoinList from './JoinList.svelte';
+	import RankedList from './RankedList.svelte';
 	import Stars from './Stars.svelte';
 
 	let {
@@ -40,7 +40,6 @@ sees their own row anyway, marked as only theirs.
 	let list: List | undefined = $state.raw();
 	let isReachable = $state(true);
 	let hasArrived = $derived(!arrives);
-	let showAccount = $state(false);
 
 	/** How long a Result still counts. Always, except on a Daily Level. */
 	const left = $derived.by(() => {
@@ -52,7 +51,7 @@ sees their own row anyway, marked as only theirs.
 	const onDevice = $derived.by(() => {
 		const { time, mistakes, note } = player.results.get(path) ?? {};
 		if (time === undefined || mistakes === undefined || left === null) return undefined;
-		return note && note !== 'KNOWN' && note !== 'SAVED_PLACE' ? undefined : { time, mistakes };
+		return isRefused(note) ? undefined : { time, mistakes };
 	});
 
 	$effect(() => {
@@ -84,18 +83,7 @@ sees their own row anyway, marked as only theirs.
 	});
 
 	const mine = $derived(list?.mine);
-	const rows = $derived.by(() => {
-		const others = (list?.rows ?? [])
-			.filter(({ nickname }) => nickname !== mine?.nickname)
-			.map((row) => ({ ...row, key: row.nickname, isMine: false }));
-		if (!mine || !hasArrived) return others.slice(0, top);
-		const above = others.filter(({ place }) => place < mine.place);
-		return [
-			...above.slice(0, top),
-			{ ...mine, key: '', isMine: true },
-			...others.slice(above.length, Math.max(above.length, top - 1))
-		];
-	});
+	type Row = List['rows'][number] | NonNullable<List['mine']>;
 
 	const summary = $derived.by(() => {
 		if (!list) return isReachable ? 'Loading…' : '';
@@ -107,8 +95,6 @@ sees their own row anyway, marked as only theirs.
 		const place = ordinal(mine.place);
 		return mine.nickname ? `You are ${place} of ${all}.` : `You would be ${place}.`;
 	});
-
-	const button = 'mt-2 rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700';
 </script>
 
 <section
@@ -128,60 +114,18 @@ sees their own row anyway, marked as only theirs.
 		</p>
 	{/if}
 
-	{#if rows.length}
-		<ol
-			class="mt-2 grid grid-cols-[auto_minmax(0,1fr)_auto_auto] gap-x-2 text-sm tabular-nums sm:gap-x-3"
-		>
-			{#each rows as { key, isMine, place, nickname, time, mistakes }, i (key)}
-				{@const isHidden = nickname === null}
-				<li
-					animate:flip={{ duration: moveTime(420), easing: cubicOut }}
-					in:rise
-					aria-current={isMine || undefined}
-					class={[
-						'col-span-full grid grid-cols-subgrid items-center rounded-md px-2 py-1.5',
-						isMine && 'relative z-10 font-bold',
-						isMine && !isHidden && 'bg-blue-100 dark:bg-blue-900',
-						isHidden && 'bg-white outline-1 outline-blue-400 outline-dashed dark:bg-gray-800',
-						// Somebody is missing between this row and the one above
-						isMine &&
-							place > i + 1 &&
-							"mt-5 before:absolute before:-top-5 before:left-3 before:content-['⋯']"
-					]}
-				>
-					<span class="text-right">{isHidden ? `(${place})` : place}</span>
-					<span class={{ truncate: !isHidden }}>
-						{nickname ?? 'You'}
-						{#if isHidden}
-							<span class="block text-xs font-normal">Only visible to you</span>
-						{/if}
-					</span>
-					<span class="text-xs"><Stars stars={starsFor(mistakes)} tight /></span>
-					<span class="text-right">{formatTime(time, { tenths: true })}</span>
-				</li>
-			{/each}
-		</ol>
-	{/if}
+	<RankedList rows={list?.rows ?? []} {mine} {top} isComplete={hasArrived} columns={2}>
+		{#snippet numbers({ time, mistakes }: Row)}
+			<span class="text-xs"><Stars stars={starsFor(mistakes)} tight /></span>
+			<span class="text-right">{formatTime(time, { tenths: true })}</span>
+		{/snippet}
+	</RankedList>
 
-	{#if mine?.nickname === null && account.isSignedOut}
-		<p class="mt-3 px-2 text-center text-sm">
-			Sign in {left ? `within ${left} ` : ''}to take your place.
-			<button class="block w-full {button}" onclick={() => (showAccount = true)}>Sign in</button>
-		</p>
-	{:else if mine?.nickname === null && account.nickname === null}
-		<p class="mt-3 px-2 text-center text-sm">
-			You are hidden, so nobody else sees your Result.
-			<button class="block w-full {button}" onclick={() => (showAccount = true)}>
-				Pick a Nickname
-			</button>
-		</p>
-	{/if}
-</section>
-
-{#if showAccount || account.isNew || account.problem}
-	<AccountWindow
+	<JoinList
 		{account}
-		onlyNickname={account.nickname === null}
-		onClose={() => (showAccount = false)}
+		isHidden={mine?.nickname === null}
+		invitation={mine?.nickname === null
+			? `Sign in ${left ? `within ${left} ` : ''}to take your place.`
+			: null}
 	/>
-{/if}
+</section>

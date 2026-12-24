@@ -14,6 +14,8 @@ type Unsent = NonNullable<ReturnType<Sync['getUnsent']>>;
 
 /** How many Results and started Levels are sent at once */
 const BATCH = 20;
+/** In seconds */
+const MOST_PATIENCE = 300;
 
 /** Always the same fields in the same order, so that two can be compared */
 const clean = (statistics?: Statistics) => statistics && addStatistics(undefined, statistics);
@@ -48,6 +50,8 @@ export class Sync {
 	/** Asks the account for everything new, from now on */
 	private listen = () => {};
 	private busyWith: Connection | null = null;
+	/** How often in a row sending did not work */
+	private failures = 0;
 
 	constructor(private player: Player) {}
 
@@ -110,12 +114,23 @@ export class Sync {
 				if (!unsent) break;
 				// Without a connection this waits until there is one
 				hasRoom = await this.send(connection, unsent);
+				this.failures = 0;
 			}
 		} catch (error) {
 			console.error('Error syncing:', error);
+			this.tryAgainLater();
 		} finally {
 			if (this.busyWith === connection) this.busyWith = null;
 		}
+	}
+
+	/**
+	 * The backend can be too busy when very many players finish a Level at once. Not everyone waits
+	 * equally long, or they would all be back at the same time.
+	 */
+	private tryAgainLater(): void {
+		const seconds = Math.min(2 ** ++this.failures, MOST_PATIENCE);
+		setTimeout(() => this.update(), 1000 * seconds * (0.5 + Math.random()));
 	}
 
 	private async take(changes: Changes): Promise<void> {

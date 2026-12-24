@@ -14,6 +14,7 @@ import {
 import { hasBlockedWord } from './blockedWords';
 import { followNickname, removeResult } from './leaderboards';
 import { limits } from './limits';
+import { removeAllPoints } from './monthlyRanking';
 import { vStreak } from './schema';
 
 const vNickname = v.union(v.string(), v.null());
@@ -133,6 +134,7 @@ export async function deletePlayer(ctx: MutationCtx, player: Id<'players'>): Pro
 	await ctx.runMutation(components.auth.public.revokeSessions, {
 		sessionIds: sessions.map(({ sessionId }) => sessionId)
 	});
+	await removeAllPoints(ctx, player);
 	await deleteGames(ctx, player);
 }
 

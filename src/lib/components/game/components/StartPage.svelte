@@ -1,6 +1,7 @@
 <!--
 @component
-Where the game opens: the Levels of today, unfinished games, and a new one for every Size.
+Where the game opens: the Levels of today, unfinished games, a new one for every Size, and the first three
+of the Monthly Ranking.
 -->
 <script lang="ts">
 	import { resolve } from '$app/paths';
@@ -17,11 +18,12 @@ Where the game opens: the Levels of today, unfinished games, and a new one for e
 	import type { SudokuGame } from '../ts/sudoku.svelte';
 	import { dayName } from '../utils/day.svelte.ts';
 	import { formatTime } from '../utils/formatTime';
-	import { travel, type GamePath } from '../utils/travel';
+	import { travel, type GamePath, type PagePath } from '../utils/travel';
 	import AccountWindow from './AccountWindow.svelte';
 	import DailyLevels from './DailyLevels.svelte';
 	import Dialog from './Dialog.svelte';
 	import Logo from './Logo.svelte';
+	import MonthlyRanking from './MonthlyRanking.svelte';
 	import MovedWindow from './MovedWindow.svelte';
 	import Stars from './Stars.svelte';
 	import StatisticView from './StatisticView.svelte';
@@ -56,6 +58,8 @@ Where the game opens: the Levels of today, unfinished games, and a new one for e
 		return path ? `${size}×${size} Level` : `Your ${size}×${size} game`;
 	}
 
+	const ranking = $derived(player.daily.today?.ranking);
+
 	/** While a game opens, this page keeps still */
 	let frozen = $state.raw<typeof now>();
 	const shown = $derived(frozen ?? now);
@@ -81,7 +85,7 @@ Where the game opens: the Levels of today, unfinished games, and a new one for e
 		return isSynced ? 'Synced' : 'Not synced';
 	});
 
-	async function open(button: Size | GamePath, address: GamePath, prepare?: () => void) {
+	async function open(button: Size | PagePath, address: PagePath, prepare?: () => void) {
 		if (frozen) return;
 		frozen = now;
 		shared = button;
@@ -167,6 +171,24 @@ Where the game opens: the Levels of today, unfinished games, and a new one for e
 			{/each}
 		</div>
 	</section>
+
+	{#if account && (ranking || player.daily.isReachable)}
+		<section class="mt-8" aria-labelledby="ranking">
+			<div class="flex items-baseline justify-between">
+				<h2 id="ranking" class="text-lg font-bold">Monthly Ranking</h2>
+				<button class="-my-2 p-2 text-sm underline" onclick={() => open('/ranking', '/ranking')}>
+					See all
+				</button>
+			</div>
+			<!-- As high as three players, so that nothing moves down when they arrive -->
+			<div
+				class="{card} mt-2 min-h-36 p-2"
+				style:view-transition-name={shared === '/ranking' ? 'game' : null}
+			>
+				{#if ranking}<MonthlyRanking {ranking} short />{/if}
+			</div>
+		</section>
+	{/if}
 
 	<button class="{card} mt-8 w-full p-3" onclick={() => (showStatistics = true)}>
 		Statistics

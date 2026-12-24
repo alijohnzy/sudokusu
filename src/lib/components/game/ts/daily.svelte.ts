@@ -8,6 +8,8 @@ import { loadBoard, saveBoards } from './indexedDB';
 
 type Answer = NonNullable<FunctionReturnType<Connection['api']['daily']['today']>>;
 
+export type Month = Answer['ranking'];
+
 const levelsOf = (day: string) => LEVEL_SIZES.map((size) => ({ level: dailyPath(day, size) }));
 
 interface Day {
@@ -15,6 +17,8 @@ interface Day {
 	/** The numbers are missing until the backend has answered */
 	levels: { level: LevelPath; numbers?: Omit<Answer['levels'][number], 'level' | 'givens'> }[];
 	yesterday: { level: LevelPath; place?: number | null }[];
+	/** The first three of this month. Missing until the backend has answered. */
+	ranking?: Month;
 }
 
 /** The Levels of today. Their boards stay on the device, so that they open without a connection. */
@@ -58,7 +62,8 @@ export class Daily {
 				level: level as LevelPath,
 				numbers: { players, perfect, fastest, average, place }
 			})),
-			yesterday: answer.yesterday as Day['yesterday']
+			yesterday: answer.yesterday as Day['yesterday'],
+			ranking: answer.ranking
 		};
 	}
 }

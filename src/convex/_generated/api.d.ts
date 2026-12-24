@@ -14,6 +14,7 @@ import type * as crons from "../crons.js";
 import type * as daily from "../daily.js";
 import type * as leaderboards from "../leaderboards.js";
 import type * as limits from "../limits.js";
+import type * as monthlyRanking from "../monthlyRanking.js";
 import type * as owner from "../owner.js";
 import type * as players from "../players.js";
 import type * as sync from "../sync.js";
@@ -32,6 +33,7 @@ declare const fullApi: ApiFromModules<{
   daily: typeof daily;
   leaderboards: typeof leaderboards;
   limits: typeof limits;
+  monthlyRanking: typeof monthlyRanking;
   owner: typeof owner;
   players: typeof players;
   sync: typeof sync;

@@ -5,12 +5,13 @@ import { resolve } from '$app/paths';
 import type { LevelPath } from '#lib/rules/level.ts';
 
 export type GamePath = '/play' | LevelPath;
+export type PagePath = '/' | '/ranking' | GamePath;
 
 /**
- * Opens another page of the game. The element with the name "game" on one page grows or shrinks into
+ * Opens another page. The element with the name "game" on one page grows or shrinks into
  * the one on the other. `prepare` runs when the old page can no longer be seen changing.
  */
-export async function travel(to: '/' | GamePath, prepare?: () => void): Promise<void> {
+export async function travel(to: PagePath, prepare?: () => void): Promise<void> {
 	// Loaded first, because the old page stands still while the new one opens
 	await preloadData(address(to));
 	await change(async () => {
@@ -19,12 +20,12 @@ export async function travel(to: '/' | GamePath, prepare?: () => void): Promise<
 	});
 }
 
-export const open = (path: '/' | GamePath, options?: { replaceState: boolean }): Promise<void> =>
+export const open = (path: PagePath, options?: { replaceState: boolean }): Promise<void> =>
 	// eslint-disable-next-line svelte/no-navigation-without-resolve -- address() does that
 	goto(address(path), options);
 
-function address(path: '/' | GamePath) {
-	if (path === '/' || path === '/play') return resolve(path);
+function address(path: PagePath) {
+	if (path === '/' || path === '/play' || path === '/ranking') return resolve(path);
 	const [, mode, first, second] = path.split('/');
 	return mode === 'daily'
 		? resolve('/daily/[day]/[size]', { day: first, size: second })

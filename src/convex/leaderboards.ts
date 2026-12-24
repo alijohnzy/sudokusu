@@ -3,10 +3,11 @@
 import { TableAggregate } from '@convex-dev/aggregate';
 import { getAuthUserId } from '@convex-dev/auth/server';
 import { v, type Infer } from 'convex/values';
-import { ranking } from '../lib/rules/result.ts';
+import { placesOf, ranking } from '../lib/rules/result.ts';
 import { components, internal } from './_generated/api';
 import type { DataModel, Doc, Id } from './_generated/dataModel';
 import { internalMutation, query, type MutationCtx, type QueryCtx } from './_generated/server';
+import { changePoints, showPoints } from './monthlyRanking';
 import { vResult } from './schema';
 
 /** How many players a list shows */
@@ -62,12 +63,11 @@ export const list = query({
 		const nicknames = await Promise.all(best.map(({ player }) => findNickname(ctx, player)));
 
 		const rows: Infer<typeof vRow>[] = [];
-		let place = 1;
-		for (const [i, { ranking, time, mistakes }] of best.entries()) {
-			if (`${ranking}` !== `${best[i - 1]?.ranking}`) place = i + 1;
+		const order = placesOf(best);
+		for (const [i, { time, mistakes }] of best.entries()) {
 			// Somebody who has just hidden is still here for a moment
 			const nickname = nicknames[i];
-			if (nickname) rows.push({ place, nickname, time, mistakes });
+			if (nickname) rows.push({ place: order[i], nickname, time, mistakes });
 		}
 		const counts = own ?? mine;
 		return {
@@ -145,19 +145,23 @@ export async function addResult(
 	const row = { ...result, ranking: ranking(result), isPublic };
 	const id = await ctx.db.insert('results', row);
 	if (isPublic) await places.insert(ctx, (await ctx.db.get('results', id))!);
+	await changePoints(ctx, result, 'add', isPublic);
 }
 
 export async function removeResult(ctx: MutationCtx, result: Doc<'results'>): Promise<void> {
 	await ctx.db.delete('results', result._id);
 	if (result.isPublic) await places.delete(ctx, result);
+	await changePoints(ctx, result, 'remove', result.isPublic);
 }
 
 /**
- * Puts the Results of a player on the Leaderboards, or takes them off, depending on their Nickname.
+ * Puts a player on the Leaderboards and the Monthly Ranking, or takes them off, depending on their
+ * Nickname.
  * When there are very many, the rest follows within moments.
  */
 export async function followNickname(ctx: MutationCtx, player: Id<'players'>): Promise<void> {
 	const isPublic = (await findNickname(ctx, player)) !== null;
+	await showPoints(ctx, player, isPublic);
 	const results = await ctx.db
 		.query('results')
 		.withIndex('by_player_isPublic', (q) => q.eq('player', player).eq('isPublic', !isPublic))
