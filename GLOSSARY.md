@@ -28,6 +28,30 @@ _Avoid_: Size, Level, Match, Symbols, difficulty
 A game in which 2 to 8 players take turns on one shared board.
 _Avoid_: Multiplayer game, room, lobby, party
 
+**Survival**:
+The kind of Match that the last player with Lives left wins.
+_Avoid_: Elimination, battle royale
+
+**Score Match**:
+The kind of Match that the player with the highest Score wins. Nobody runs out of Lives in it.
+_Avoid_: Points match, race
+
+**Turn**:
+One player's move in a Match: entering one number, or writing Open Pencil Marks in one cell.
+_Avoid_: Round, go
+
+**Lives**:
+How many more Mistakes a player can make in Survival before they are out.
+_Avoid_: Health, hearts, Stars
+
+**Score**:
+What a player collects in a Score Match. It ends with the Match and is never added to Points.
+_Avoid_: Points, Stars
+
+**Recap**:
+The playback of what happened in a Match since the player last looked.
+_Avoid_: Replay, history
+
 **Symbols**:
 What a board shows in place of the numbers, such as letters, colours, shapes or holiday pictures. They never change the rules.
 _Avoid_: Theme, skin, design, Game Mode
@@ -47,6 +71,14 @@ _Avoid_: Score
 **Pencil Mark**:
 A number a player notes in a cell as one it might be. It is never a Mistake.
 _Avoid_: Guess, note, candidate
+
+**Open Pencil Marks**:
+The setting of a Match in which everyone sees all Pencil Marks, in the colour of the player who wrote them. Writing them takes a Turn.
+_Avoid_: Shared guesses, public notes
+
+**Secret Pencil Marks**:
+The setting of a Match in which players see only their own Pencil Marks. Writing them is free at any time.
+_Avoid_: Sneaky mode, hidden guesses
 
 **Mistake**:
 A wrong number entered in a cell. Entering the number already showing there again is not another Mistake.
