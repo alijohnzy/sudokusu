@@ -13,6 +13,20 @@ import {
 } from './types';
 import { storeInIndexedDB, fetchFromIndexedDB, saveTime, loadTime, GAME_STORE } from './indexedDB';
 
+/** How often the clock is updated, in milliseconds */
+const TICK = 100;
+/** Without an update for this long, the device was asleep */
+const ASLEEP = 10_000;
+
+/**
+ * Real time in whole milliseconds, which ignores changes to the device's date.
+ * Rounding here, and not each time that passed, keeps errors from adding up.
+ */
+const now = () => Math.round(performance.now());
+
+/** Adds whole milliseconds to seconds, without the tiny errors that decimals pick up. */
+const addMs = (seconds: number, ms: number) => Math.round(seconds * 1000 + ms) / 1000;
+
 export class SudokuGame {
 	sudoku: SvelteMap<number, SudokuCell> = new SvelteMap();
 	mistakes: MistakeCount = $state({ current: 0, total: 0 });
@@ -20,10 +34,15 @@ export class SudokuGame {
 	autoPause: number = $state(60);
 	size: Size | 0 = $state(0);
 	init = $state(true);
+	/** In seconds */
 	time: TimeCount = $state({ timeElapsed: 0, totalTime: 0 });
-	lastInteractionTime = $state(Date.now());
+	/** The clock runs only while the game is not paused */
+	isPaused = $state(true);
 	remainingNumbers = new SvelteMap<number, number>();
 	boxSize = $derived(this.getBoxSize());
+	private countedUntil = 0;
+	private lastInput = 0;
+	private timer?: ReturnType<typeof setInterval>;
 
 	constructor() {
 		if (browser) {
@@ -60,20 +79,53 @@ export class SudokuGame {
 		this.saveStatistics();
 	}
 
-	// Add method to update time
-	updateTime() {
-		this.time.timeElapsed++;
-		this.time.totalTime++;
-
-		const mode = this.size as Size;
-		this.statistics.modes[mode].totalPlayTime++;
-
-		this.saveTime().catch(console.error);
+	resume() {
+		if (!this.isPaused) return;
+		this.isPaused = false;
+		this.countedUntil = this.lastInput = now();
+		this.timer = setInterval(() => this.countTime(), TICK);
 	}
 
-	// Update interaction time
+	pause() {
+		if (this.isPaused) return;
+		this.countTime();
+		this.stopClock();
+	}
+
+	togglePause() {
+		if (this.isPaused) this.resume();
+		else this.pause();
+	}
+
+	/** Saves at once, because the app may be closed next. */
+	private stopClock() {
+		this.isPaused = true;
+		clearInterval(this.timer);
+		Promise.all([this.saveTime(), this.saveGame(), this.saveStatistics()]).catch(console.error);
+	}
+
+	/** Adds the real time since the last call, and pauses the game when nobody is playing. */
+	private countTime() {
+		const time = now();
+		const autoPauseAt = this.autoPause ? this.lastInput + this.autoPause * 1000 : Infinity;
+		const wasAsleep = time - this.countedUntil > ASLEEP;
+		const passed = wasAsleep ? 0 : Math.min(time, autoPauseAt) - this.countedUntil;
+		this.countedUntil = time;
+
+		const secondBefore = Math.floor(this.time.timeElapsed);
+		const modeStats = this.statistics.modes[this.size as Size];
+		this.time.timeElapsed = addMs(this.time.timeElapsed, passed);
+		this.time.totalTime = addMs(this.time.totalTime, passed);
+		modeStats.totalPlayTime = addMs(modeStats.totalPlayTime, passed);
+
+		if (Math.floor(this.time.timeElapsed) !== secondBefore) {
+			this.saveTime().catch(console.error);
+		}
+		if (wasAsleep || time >= autoPauseAt) this.stopClock();
+	}
+
 	updateInteraction() {
-		this.lastInteractionTime = Date.now();
+		this.lastInput = now();
 	}
 
 	async loadTime(): Promise<void> {
@@ -122,6 +174,10 @@ export class SudokuGame {
 	}
 
 	async handleGameWon() {
+		this.pause();
+		// A finished time counts in tenths of a second
+		this.time.timeElapsed = Math.floor(this.time.timeElapsed * 10) / 10;
+
 		const mode = this.size as Size;
 		const modeStats = this.statistics.modes[mode];
 
@@ -254,11 +310,9 @@ export class SudokuGame {
 		};
 	}
 
-	async checkAndHandleCompletion(): Promise<boolean> {
+	checkAndHandleCompletion(): boolean {
 		const complete = this.isPuzzleComplete();
-		if (complete) {
-			await this.handleGameWon();
-		}
+		if (complete) this.handleGameWon().catch(console.error);
 		return complete;
 	}
 

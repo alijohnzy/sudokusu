@@ -69,14 +69,14 @@
 					<div>
 						<p class="text-sm text-gray-600 dark:text-gray-400">Your Time</p>
 						<p class="text-lg font-bold {isNewRecord ? 'text-green-500 dark:text-green-400' : ''}">
-							{formatTime(game.time.timeElapsed)}
+							{formatTime(game.time.timeElapsed, { tenths: true })}
 							{#if isNewRecord}
 								<span class="ml-1 text-xs">New Record!</span>
 							{/if}
 						</p>
 						{#if timeImprovement && timeImprovement > 0}
 							<p class="text-xs text-green-500 dark:text-green-400">
-								{formatTime(timeImprovement)} faster than your average!
+								{formatTime(timeImprovement, { tenths: true })} faster than your average!
 							</p>
 						{/if}
 					</div>

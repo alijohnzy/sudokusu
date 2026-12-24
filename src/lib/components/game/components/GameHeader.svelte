@@ -3,12 +3,6 @@
 	import { getSudokusuContent } from '../ts';
 	import { formatTime } from '../utils/formatTime';
 
-	let {
-		isPaused = $bindable(false)
-	}: {
-		isPaused: boolean;
-	} = $props();
-
 	const game = getSudokusuContent();
 	const stars = $derived(starsFor(game.mistakes.current));
 </script>
@@ -27,8 +21,8 @@
 	</div>
 	<div>Time: {formatTime(game.time.timeElapsed)}</div>
 	<div class="flex gap-2">
-		<button class="rounded bg-sky-800 px-4 py-2 text-white" onclick={() => (isPaused = !isPaused)}>
-			{isPaused ? 'Resume' : 'Pause'}
+		<button class="rounded bg-sky-800 px-4 py-2 text-white" onclick={() => game.togglePause()}>
+			{game.isPaused ? 'Resume' : 'Pause'}
 		</button>
 	</div>
 </div>
