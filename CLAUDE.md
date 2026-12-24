@@ -68,7 +68,13 @@ There is one route, `src/routes/+page.svelte`, with `ssr = false`. It renders `S
 - IndexedDB `sudokusuDB` (`ts/indexedDB.ts`): the game is stored under key `gameState` and the statistics under key `statistics`, both in the `gameState` store. Time is in `timeState`. The `statsState` store is unused. One connection stays open, and every save commits at once: a save made while the page closes is lost if it has to open the database first. Values go through `JSON.stringify`, so the `guess` sets are converted to arrays on save and rebuilt as `SvelteSet` in `loadGame`. New object stores need a `DB_VERSION` bump.
 - `localStorage`: `gamemode-size`, `tutorial-completed`, and `theme` only when the player picked other colours than the device. `sudoku-dark-mode` from older versions means nothing, because the button never worked then.
 
-**Service worker** (`src/service-worker/index.ts`) precaches the build output and everything in `static/`, and uses network-first for other GET requests. Its cache name includes the app version, which `vite.config.ts` derives from the Vercel commit SHA, then the local git hash, then the `package.json` version. It has its own `tsconfig.json` because it needs worker types. It is only bundled by `bun run build`, so test changes with `bun run preview`.
+**Service worker** (`src/service-worker/index.ts`) makes the game open without a connection after one visit.
+
+- At install it saves the start page and the files the game needs, about 0.2 MB. It saves nothing later, so the saved page always fits its files and answers about players never end up on the device. A new file in `static/` that the game needs offline must be added to `FILES`.
+- Pages come from the server first. The saved start page opens instead when the server is out of reach, answers with an error of its own (500 and up), or stays silent for 4 seconds. It opens at any address, which is why `paths.relative` is `false` in `vite.config.ts`.
+- A new version waits until every tab with the old one is closed. Do not add `skipWaiting`: it would delete files that an open page may still ask for.
+- The cache name includes the app version, which `vite.config.ts` derives from the Vercel commit SHA, then the local git hash, then the `package.json` version.
+- It has its own `tsconfig.json` because it needs worker types. It is only bundled by `bun run build`, so test changes with `bun run preview`; `e2e/offline.test.ts` covers it.
 
 **Tutorial highlights** find their target through `data-*` attributes (`data-cell`, `data-numpad`, `data-tutorial`, `data-area`) in `TutorialHighlight.svelte`, driven by the steps in `ts/tutorial.ts`. The browser tests use them too. Check them when changing the markup of the grid or number pad.
 

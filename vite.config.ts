@@ -25,10 +25,9 @@ export default defineConfig({
 		sveltekit({
 			preprocess: vitePreprocess(),
 			adapter: adapter({ runtime: 'bun1.4.x' }),
-			version: {
-				name: getVersion(),
-				pollInterval: 30000
-			}
+			// The service worker opens the saved start page at any address, so its files need full paths
+			paths: { relative: false },
+			version: { name: getVersion() }
 		}),
 		devtoolsJson()
 	],

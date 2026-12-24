@@ -1,0 +1,89 @@
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { expect, test as base, type Page } from '@playwright/test';
+
+/** Passes everything on to the real server, until a test makes it fail. */
+class Connection {
+	state: 'works' | 'gone' | 'server error' | 'no answer' = 'works';
+	url = '';
+}
+
+const test = base.extend<{ connection: Connection }>({
+	connection: async ({ baseURL }, use) => {
+		const connection = new Connection();
+		const server = createServer(async (request, response) => {
+			if (connection.state === 'gone') return request.socket.destroy();
+			if (connection.state === 'no answer') return;
+			if (connection.state === 'server error') return response.writeHead(503).end('Server error');
+
+			const answer = await fetch(new URL(request.url!, baseURL));
+			const headers: Record<string, string> = {};
+			for (const name of ['content-type', 'cache-control']) {
+				const value = answer.headers.get(name);
+				if (value) headers[name] = value;
+			}
+			response.writeHead(answer.status, headers).end(Buffer.from(await answer.arrayBuffer()));
+		});
+		await new Promise<void>((resolve) => server.listen(0, resolve));
+		connection.url = `http://localhost:${(server.address() as AddressInfo).port}`;
+
+		await use(connection);
+
+		server.closeAllConnections();
+		server.close();
+	}
+});
+
+/** Opens the game for the first time, starts a board, and waits until everything is saved. */
+async function visitOnce(page: Page, connection: Connection) {
+	await page.addInitScript(() => localStorage.setItem('tutorial-completed', 'true'));
+	await page.goto(connection.url);
+	await page.getByRole('button', { name: '4×4 - Easy' }).click();
+	await expect(page.getByText('Time: 0:01')).toBeVisible();
+	await page.evaluate(() => navigator.serviceWorker.ready.then(() => {}));
+}
+
+for (const state of ['gone', 'server error', 'no answer'] as const) {
+	test(`after one visit the game opens with the connection: ${state}`, async ({
+		page,
+		connection
+	}) => {
+		await visitOnce(page, connection);
+
+		connection.state = state;
+		await page.reload();
+		await page.getByRole('button', { name: 'Continue' }).click();
+		await expect(page.locator('[data-cell]').filter({ hasText: /[1-4]/ })).not.toHaveCount(0);
+	});
+}
+
+test('a link that was never opened before starts the game offline', async ({
+	page,
+	connection
+}) => {
+	await visitOnce(page, connection);
+
+	connection.state = 'gone';
+	await page.goto(`${connection.url}/a/link/from/a/friend`);
+	// There are no such links yet, so the game itself says that it does not know this one
+	await expect(page.getByRole('heading', { name: '404' })).toBeVisible();
+});
+
+test('only the game itself is saved', async ({ page, connection }) => {
+	await visitOnce(page, connection);
+	await page.reload();
+	const saved = await page.evaluate(async () => {
+		await fetch('/_app/version.json');
+		const caches = await Promise.all(
+			(await window.caches.keys()).map(async (name) => (await window.caches.open(name)).keys())
+		);
+		return caches.flat().map((request) => new URL(request.url).pathname);
+	});
+
+	expect(saved).toContain('/');
+	expect(saved.filter((path) => !path.startsWith('/_app/immutable/')).sort()).toEqual([
+		'/',
+		'/ios/64.png',
+		'/manifest.json'
+	]);
+});
