@@ -57,22 +57,20 @@
 					? 'text-green-600 dark:text-green-400'
 					: 'dark:text-white';
 
-		const bgClasses = [
-			cell.isFixed && !isHidden ? 'bg-gray-200 dark:bg-gray-700' : 'bg-white dark:bg-gray-800',
-			highlightedNumber === cell.val && cell.val !== 0 && !isHidden
-				? 'bg-yellow-100 dark:bg-yellow-900'
-				: '',
-			selectedCell &&
-			Math.floor((cell.x - 1) / game.boxSize.width) ===
-				Math.floor((selectedCell.x - 1) / game.boxSize.width) &&
-			Math.floor((cell.y - 1) / game.boxSize.height) ===
-				Math.floor((selectedCell.y - 1) / game.boxSize.height)
-				? 'bg-blue-50/50 dark:bg-blue-900/50'
-				: '',
-			game.isPuzzleComplete() ? 'bg-green-100 dark:bg-green-900' : ''
-		];
+		return [...baseClasses, ...borderClasses, textColor, getBackground(cell)]
+			.filter(Boolean)
+			.join(' ');
+	}
 
-		return [...baseClasses, ...borderClasses, textColor, ...bgClasses].filter(Boolean).join(' ');
+	/** Only one background per cell: with two, the order of the style sheet picks the winner. */
+	function getBackground(cell: SudokuCell): string {
+		if (isHidden) return 'bg-white dark:bg-gray-800';
+		if (game.isPuzzleComplete()) return 'bg-green-100 dark:bg-green-900';
+		if (cell.val && cell.val === highlightedNumber) return 'bg-yellow-100 dark:bg-yellow-900';
+		if (selectedCell && game.isSameBox(cell, selectedCell)) {
+			return cell.isFixed ? 'bg-[#d9e2ee] dark:bg-[#3a4a68]' : 'bg-[#edf5ff] dark:bg-[#223150]';
+		}
+		return cell.isFixed ? 'bg-gray-200 dark:bg-gray-700' : 'bg-white dark:bg-gray-800';
 	}
 </script>
 

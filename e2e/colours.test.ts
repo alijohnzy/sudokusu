@@ -53,3 +53,38 @@ test('without a choice the game follows the device', async ({ page }) => {
 	await page.emulateMedia({ colorScheme: 'light' });
 	await expectColours(page, 'light');
 });
+
+for (const colorScheme of ['light', 'dark'] as const) {
+	test(`selecting a cell tints its box in ${colorScheme} mode`, async ({ page }) => {
+		await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+		await page.goto('/');
+		await page.getByRole('button', { name: '4×4 - Easy' }).click();
+		await expect(page.locator('h1')).toBeHidden();
+		const colours = async () => {
+			const cells = await page.locator('[data-cell]').all();
+			return Promise.all(
+				cells.map(async (cell) => ({
+					cell: (await cell.getAttribute('data-cell'))!,
+					colour: (await background(cell)).join()
+				}))
+			);
+		};
+
+		const before = await colours();
+		const selected = page.locator('[data-cell][data-empty]').last();
+		const [x, y] = (await selected.getAttribute('data-cell'))!.split('-').map(Number);
+		await selected.click();
+		const box = before
+			.map(({ cell }) => cell)
+			.filter((cell) => {
+				const [cellX, cellY] = cell.split('-').map(Number);
+				return cellX > 2 === x > 2 && cellY > 2 === y > 2;
+			});
+		await expect
+			.poll(async () => {
+				const after = await colours();
+				return after.filter(({ colour }, i) => colour !== before[i].colour).map(({ cell }) => cell);
+			})
+			.toEqual(box);
+	});
+}

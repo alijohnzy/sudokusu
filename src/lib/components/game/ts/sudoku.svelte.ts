@@ -5,6 +5,7 @@ import { starsFor } from '#lib/rules/stars.ts';
 import {
 	type BoxSize,
 	type MistakeCount,
+	type Position,
 	type SudokuCell,
 	type TimeCount,
 	type Statistics,
@@ -298,6 +299,14 @@ export class SudokuGame {
 				}
 			}
 		}
+	}
+
+	isSameBox(a: Position, b: Position): boolean {
+		const { width, height } = this.boxSize;
+		return (
+			Math.ceil(a.x / width) === Math.ceil(b.x / width) &&
+			Math.ceil(a.y / height) === Math.ceil(b.y / height)
+		);
 	}
 
 	getBoxBorders(x: number, y: number) {
