@@ -66,7 +66,7 @@ There is one route, `src/routes/+page.svelte`, with `ssr = false`. It renders `S
 **Persistence** is in the browser only:
 
 - IndexedDB `sudokusuDB` (`ts/indexedDB.ts`): the game is stored under key `gameState` and the statistics under key `statistics`, both in the `gameState` store. Time is in `timeState`. `changeSaved` changes all of them in one step. The `statsState` store is unused. One connection stays open, and every save commits at once: a save made while the page closes is lost if it has to open the database first. Values go through `JSON.stringify`, so the `guess` sets are converted to arrays on save and rebuilt as `SvelteSet` in `loadGame`. New object stores need a `DB_VERSION` bump.
-- `localStorage`: `gamemode-size`, `tutorial-completed`, and `theme` only when the player picked other colours than the device. `sudoku-dark-mode` from older versions means nothing, because the button never worked then.
+- `localStorage`: `gamemode-size`, `tutorial-completed`, `whats-new`, and `theme` only when the player picked other colours than the device. `sudoku-dark-mode` from older versions means nothing, because the button never worked then.
 
 **Service worker** (`src/service-worker/index.ts`) makes the game open without a connection after one visit.
 
@@ -84,6 +84,8 @@ There is one route, `src/routes/+page.svelte`, with `ssr = false`. It renders `S
 - Links come from anywhere, so `unpack` must refuse what the game cannot open.
 - Keep `static/reachable.svg`: the old address loads it to see whether the new one works. Its name must not be one that older versions had, because their service worker answers those from its own cache.
 - `gamemode-size` has to move together with the game, or the page replaces the board with a new one.
+
+**What's new** (`WhatsNew.svelte`) opens once per release, before the menu, for players who were here before. Someone new never sees it. For the next release, replace the text and raise `RELEASE` in `src/lib/news.ts`.
 
 **Tutorial highlights** find their target through `data-*` attributes (`data-cell`, `data-numpad`, `data-tutorial`, `data-area`) in `TutorialHighlight.svelte`, driven by the steps in `ts/tutorial.ts`. The browser tests use them too. Check them when changing the markup of the grid or number pad.
 
