@@ -1,12 +1,19 @@
 import { expect, it } from 'vitest';
 import { nicknameKey, nicknameProblem, suggestNickname, tidyNickname } from './nickname.ts';
 
-it.each(['Ada', 'Lemon Otter 42', 'x_X-9', 'Şule', 'Дарья', '小明明', 'हिन्दी', 'สมชาย', 'a'.repeat(20)])(
-	'takes %s',
-	(nickname) => {
-		expect(nicknameProblem(nickname)).toBeNull();
-	}
-);
+it.each([
+	'Ada',
+	'Lemon Otter 42',
+	'x_X-9',
+	'Şule',
+	'Дарья',
+	'小明明',
+	'हिन्दी',
+	'สมชาย',
+	'a'.repeat(20)
+])('takes %s', (nickname) => {
+	expect(nicknameProblem(nickname)).toBeNull();
+});
 
 it.each([
 	['', 'LENGTH'],

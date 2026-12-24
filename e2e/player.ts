@@ -64,3 +64,27 @@ const setVisibility = (page: Page, state: DocumentVisibilityState) =>
 		Object.defineProperty(document, 'visibilityState', { value: state, configurable });
 		document.dispatchEvent(new Event('visibilitychange'));
 	}, state);
+
+export const signInButton = (page: Page) =>
+	page.getByRole('button', { name: 'Sign in', exact: true });
+/** Shows the Nickname of the player who is signed in */
+export const accountButton = (page: Page) => page.getByRole('button', { name: /^Account/ });
+export const press = (page: Page, name: string) => page.getByRole('button', { name }).click();
+
+export const newName = () => `Ada ${crypto.randomUUID()}`;
+
+/** Test players sign in without Google. The same name is the same player. */
+export async function signIn(page: Page, name = newName()) {
+	await page.goto('/');
+	await signInButton(page).click();
+	await page.getByLabel('Test player').fill(name);
+	await press(page, 'Test player');
+	await expect(accountButton(page)).toBeVisible();
+}
+
+/** Signs in for the first time, and stays hidden */
+export async function signUp(page: Page, name?: string) {
+	await signIn(page, name);
+	await press(page, 'Stay hidden');
+	await expect(accountButton(page)).toHaveText('Hidden');
+}

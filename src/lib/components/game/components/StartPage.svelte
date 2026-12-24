@@ -50,6 +50,7 @@ Where the game opens: the unfinished game, and a new one for every Size.
 	let showAccount = $state(false);
 	let statisticsOf = $state<Size | null>(null);
 	let isNothingToPaste = $state(false);
+	const nickname = $derived(account?.nickname === null ? 'Hidden' : account?.nickname);
 
 	async function open(button: Size | GamePath, address: GamePath, prepare?: () => void) {
 		if (isLeaving) return;
@@ -62,15 +63,20 @@ Where the game opens: the unfinished game, and a new one for every Size.
 </script>
 
 <main class="mx-auto max-w-xl dark:text-white" class:first={isFirstPage}>
-	<header class="flex items-center justify-between">
-		<h1><Logo /></h1>
+	<header class="flex items-center justify-between gap-4">
+		<h1 class="shrink-0"><Logo /></h1>
 		{#if account}
 			<button
-				class="{card} px-4 py-2"
+				class="{card} truncate px-4 py-2"
+				aria-label={account.isSignedIn && nickname ? `Account: ${nickname}` : null}
 				disabled={account.isBusy}
 				onclick={() => (showAccount = true)}
 			>
-				{account.isBusy ? 'Signing in…' : account.isSignedIn ? 'Account' : 'Sign in'}
+				{#if account.isSignedIn}
+					{nickname ?? 'Account'}
+				{:else}
+					{account.isBusy ? 'Signing in…' : 'Sign in'}
+				{/if}
 			</button>
 		{/if}
 	</header>
@@ -158,7 +164,7 @@ Where the game opens: the unfinished game, and a new one for every Size.
 	<MovedWindow onLater={() => (showMoved = false)} />
 {:else if news.length}
 	<WhatsNew {news} onClose={() => (news = [])} />
-{:else if account && (showAccount || account.problem)}
+{:else if account && (showAccount || account.isNew || account.problem)}
 	<AccountWindow {account} onClose={() => (showAccount = false)} />
 {:else if showStatistics}
 	<Dialog label="Statistics">

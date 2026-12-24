@@ -9,12 +9,12 @@ export default defineConfig({
 	projects: [
 		{
 			name: 'alone',
-			testIgnore: 'sign-in.test.ts',
+			testIgnore: 'online/**',
 			use: { baseURL: `http://localhost:${ALONE}` }
 		},
 		{
 			name: 'online',
-			testMatch: 'sign-in.test.ts',
+			testMatch: 'online/**',
 			use: { baseURL: `http://localhost:${ONLINE}` }
 		}
 	],

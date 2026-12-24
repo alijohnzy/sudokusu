@@ -2,17 +2,33 @@ import { AuthClient, type AuthState } from '@convex-dev/auth/browser';
 import type { ConvexClient } from 'convex/browser';
 import { browser } from '$app/env';
 import { PUBLIC_CONVEX_URL } from '$app/env/public';
+import type { NicknameProblem } from '../convex/players.ts';
 import { isOldAddress } from './moving.ts';
+import { tidyNickname } from './rules/nickname.ts';
 
 /** What the browser remembers while the player is at Google */
 const AT_GOOGLE = 'at-google';
+/** The Nickname, for when there is no connection */
+const NICKNAME = 'nickname';
+
+const NICKNAME_PROBLEMS: Record<NicknameProblem, string> = {
+	LENGTH: 'Use 3 to 20 characters.',
+	CHARACTERS: 'Only letters, numbers, spaces, - and _ are possible.',
+	BLOCKED: 'This Nickname is not allowed. Please pick another one.',
+	TAKEN: 'Someone already has this Nickname.',
+	TOO_MANY: 'You can change your Nickname 5 times a day. Please try again tomorrow.'
+};
 
 /** Who is signed in on this device. Playing never waits for any of this. */
 export class Account {
-	/** Why signing in or deleting did not work, for the player to read */
+	/** Why the last thing did not work, for the player to read */
 	problem: string | null = $state(null);
 	/** True while the answer of the backend is on its way */
 	isBusy = $state(false);
+	/** Null while the player is hidden, and undefined until they have chosen */
+	nickname = $state(savedNickname());
+	/** True when the backend has just said that this player never chose a Nickname or to stay hidden */
+	isNew = $state(false);
 
 	#session: AuthState = $state.raw({ isLoading: true, isAuthenticated: false, token: null });
 	/** Stays true without a connection, for as long as the sign-in lasts */
@@ -37,6 +53,7 @@ export class Account {
 		});
 		this.#auth.subscribe(() => {
 			this.#session = this.#auth.getSnapshot();
+			if (!this.#session.isLoading && !this.isSignedIn) this.#update(undefined, false);
 			this.#connect();
 		});
 	}
@@ -74,15 +91,18 @@ export class Account {
 	/** Also works without a connection. The backend then forgets the sign-in after 90 days. */
 	signOut = () => this.#auth.signOut();
 
+	/** Null hides the player. The backend checks the Nickname, because it knows what others are called. */
+	setNickname = (nickname: string | null) =>
+		this.#tryAsPlayer(async (http, api) => {
+			const problem = await http.mutation(api.players.setNickname, { nickname });
+			if (problem) this.problem = NICKNAME_PROBLEMS[problem];
+			else this.#update(nickname && tidyNickname(nickname), false);
+		});
+
 	/** Deletes everything of this player from the backend, and signs out all their devices. */
 	deleteAccount = () =>
-		this.#try(async () => {
-			const token = await this.#auth.fetchAccessToken({ forceRefreshToken: true });
-			if (!token) return;
-			await this.#call((http, api) => {
-				http.setAuth(token);
-				return http.mutation(api.players.deleteAccount, {});
-			});
+		this.#tryAsPlayer(async (http, api) => {
+			await http.mutation(api.players.deleteAccount, {});
 			await this.#auth.signOut();
 		});
 
@@ -114,21 +134,41 @@ export class Account {
 		}
 	}
 
+	/** Does nothing when the sign-in has ended on another device. This device then signs out as well. */
+	#tryAsPlayer(action: (http: Http, api: Backend['api']) => Promise<void>): Promise<void> {
+		return this.#try(async () => {
+			const token = await this.#auth.fetchAccessToken({ forceRefreshToken: true });
+			if (!token) return;
+			await this.#call((http, api) => {
+				http.setAuth(token);
+				return action(http, api);
+			});
+		});
+	}
+
+	#update(nickname: string | null | undefined, isNew: boolean): void {
+		this.nickname = nickname;
+		this.isNew = isNew;
+		if (nickname === undefined) localStorage.removeItem(NICKNAME);
+		else localStorage.setItem(NICKNAME, JSON.stringify(nickname));
+	}
+
 	/** One question to the backend, without staying connected */
 	async #call<Answer>(ask: (http: Http, api: Backend['api']) => Promise<Answer>): Promise<Answer> {
 		const { ConvexHttpClient, api } = await import('./backend.ts');
 		return ask(new ConvexHttpClient(this.url), api);
 	}
 
-	/** Stays connected while signed in, to notice when the sign-in ends on another device. */
+	/** Stays connected while signed in, to notice what the player does on another device. */
 	async #connect(): Promise<void> {
 		if (this.isSignedIn === !!this.#connection) return;
 		const { ConvexClient, api } = await import('./backend.ts');
 		if (this.isSignedIn && !this.#connection) {
 			this.#connection = new ConvexClient(this.url, { initialAuthTokenReuse: true });
 			this.#connection.setAuth(this.#fetchToken);
-			this.#connection.onUpdate(api.auth.isAuthenticated, {}, (isSignedIn) => {
-				if (!isSignedIn) this.#auth.signOut();
+			this.#connection.onUpdate(api.players.me, {}, (me) => {
+				if (me) this.#update(me.nickname, me.nickname === undefined);
+				else this.#auth.signOut();
 			});
 		} else if (!this.isSignedIn && this.#connection) {
 			this.#connection.close();
@@ -146,6 +186,11 @@ export class Account {
 			}
 		}
 	};
+}
+
+function savedNickname(): string | null | undefined {
+	const saved = localStorage.getItem(NICKNAME);
+	return saved ? JSON.parse(saved) : undefined;
 }
 
 type Backend = typeof import('./backend.ts');
