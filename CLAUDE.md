@@ -81,6 +81,7 @@ There are three routes for the game, all with `ssr = false`. Everything they sho
 - `game.sudoku` is a `SvelteMap` keyed by cell id, `size * (y - 1) + x`, with **1-based** `x` and `y`. The map only notices cells that come and go, so each cell is `$state` itself: add cells with `addCell`. `selectedCell` in `Sudoku.svelte` is one of these cells or null.
 - `cell.isFixed` is true for the given numbers and also for correct entries by the player, so solved cells cannot be edited. `cell.isGiven` is true only for the Givens, and missing in games saved before December 2026.
 - Every new board has exactly one solution, so an entry is simply compared with the stored `cell.solution`. Entering the number already showing is not another Mistake.
+- The number pad blocks what `getUsedNumbers` finds in the row, column and box. A Mistake in another cell blocks nothing, because its number may belong here. A physical keyboard is never blocked.
 - The puzzle is won when every count in `remainingNumbers` is 0.
 - Sizes are 2, 4, 6, 8 and 9. Adding a size means updating `Size`, `SIZES`, `BOX` and `GIVENS` in `src/lib/rules/board.ts` and `DEFAULT_STATISTICS` in `ts/types.ts`, and a picture in `static/preview/`.
 

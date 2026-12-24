@@ -52,9 +52,7 @@ The board of the game that the page chose, with everything around it. `level` is
 
 	let highlightedNumber: number | null = $state(null);
 	let selectedCell = $state.raw<SudokuCell | null>(null);
-	let usedNumbersInBox = $derived(
-		selectedCell ? game.getUsedNumbersInBox(selectedCell.x, selectedCell.y) : new Set<number>()
-	);
+	let usedNumbers = $derived(selectedCell ? game.getUsedNumbers(selectedCell) : new Set<number>());
 
 	function startOver(setUp: () => void) {
 		setUp();
@@ -151,7 +149,9 @@ The board of the game that the page chose, with everything around it. `level` is
 	}
 
 	function isNumberDisabled(num: number): boolean {
-		return !game.isPaused && usedNumbersInBox.has(num);
+		// A Pencil Mark from before the number was used can still be removed
+		if (isGuess && selectedCell?.guess.has(num)) return false;
+		return !game.isPaused && usedNumbers.has(num);
 	}
 </script>
 

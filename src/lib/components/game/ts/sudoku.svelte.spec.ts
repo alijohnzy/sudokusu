@@ -107,6 +107,37 @@ describe('a correct number', () => {
 	});
 });
 
+describe('the numbers used around a cell', () => {
+	it('are the correct ones in its row, column and box', async () => {
+		const { game } = await openGame();
+		game.newGame(9);
+
+		for (const cell of game.sudoku.values()) {
+			const used = game.getUsedNumbers(cell);
+			for (const other of game.sudoku.values()) {
+				const isNear = other.x === cell.x || other.y === cell.y || game.isSameBox(other, cell);
+				if (other.isGiven && isNear) expect(used).toContain(other.val);
+			}
+			if (!cell.isGiven) expect(used).not.toContain(cell.solution);
+		}
+	});
+
+	it('do not include a Mistake in another cell', async () => {
+		const { game } = await openGame();
+		game.newGame(9);
+		const empty = [...game.sudoku.values()].filter((cell) => !cell.isFixed);
+		const [cell, wrong] = empty
+			.flatMap((cell) => empty.map((other) => [cell, other]))
+			.find(([a, b]) => a.y === b.y && a.solution !== b.solution)!;
+
+		game.enterNumber(game.cellID(wrong.x, wrong.y), cell.solution);
+
+		expect(wrong.isValid).toBe(false);
+		expect(game.getUsedNumbers(cell)).not.toContain(cell.solution);
+		expect(game.getUsedNumbers(wrong)).toContain(cell.solution);
+	});
+});
+
 describe('a new board', () => {
 	const givens = (game: SudokuGame) =>
 		[...game.sudoku.values()].map((cell) => (cell.isGiven ? cell.val : 0));

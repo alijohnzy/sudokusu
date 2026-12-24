@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { emptyCells, knowsTutorial, startGame } from './player';
+import { emptyCells, knowsTutorial, LINK, startGame, startLevel } from './player';
 
 async function expectHighlighted(page: Page, target: Locator) {
 	const highlight = page.locator('[data-highlight]');
@@ -43,4 +43,42 @@ test('clicking a cell focuses the grid and keeps keyboard input working', async 
 
 	await page.keyboard.press('1');
 	await expect(cell).toHaveText('1');
+});
+
+test('the number pad offers only what fits in the row, column and box', async ({ page }) => {
+	await knowsTutorial(page);
+	await page.goto(LINK);
+	await startLevel(page);
+	const key = (number: number) => page.locator(`[data-numpad="${number}"]`);
+	const guessMode = page.locator('[data-tutorial="guess-mode"]');
+	const offered = () =>
+		page
+			.locator('[data-numpad]:enabled')
+			.evaluateAll((keys) => keys.map((key) => Number((key as HTMLElement).dataset.numpad)));
+	const select = (position: string) => page.locator(`[data-cell="${position}"]`).click();
+
+	// Its row has a 3, its column a 1 and a 3, and its box a 1
+	await select('1-1');
+	await expect.poll(offered).toEqual([2, 4]);
+
+	// A Mistake in the same row takes nothing away
+	await select('2-1');
+	await expect.poll(offered).toEqual([2]);
+	await page.keyboard.press('4');
+	await select('1-1');
+	await expect.poll(offered).toEqual([2, 4]);
+
+	// A Pencil Mark can still be removed after its number was used in the row
+	await select('4-1');
+	await guessMode.click();
+	await key(2).click();
+	await guessMode.click();
+	await select('2-1');
+	await key(2).click();
+	await select('4-1');
+	await expect.poll(offered).toEqual([1, 4]);
+	await guessMode.click();
+	await expect.poll(offered).toEqual([1, 2, 4]);
+	await key(2).click();
+	await expect.poll(offered).toEqual([1, 4]);
 });
