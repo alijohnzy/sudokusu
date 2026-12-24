@@ -1,0 +1,9 @@
+# PROTOTYPE, never merge: is a Match fun, and how long does it take?
+
+For [this ticket](https://github.com/alijohnzy/sudokusu/issues/43).
+
+- `match.html`: open it in a browser. You play a Match against computer players, change any rule, and can let the computer play 200 Matches with the rules you picked. The first script holds the rules without any page code; the second one only shows them.
+- `bun simulate.ts`: the same rules, played thousands of times. Takes about a minute; `bun simulate.ts stalling` runs one part.
+- `results.txt`: what it printed.
+
+The simulated players are a model, not real people. They notice certain numbers after a random time, slip in 1, 3 or 8% of their entries (strong, average, beginner), and guess or write Pencil Marks when they find nothing. Alone on a 9×9 that gives about 0.6, 1.8 and 4.1 Mistakes in 5, 7 and 11 minutes. Trust the differences between rules more than the exact minutes.

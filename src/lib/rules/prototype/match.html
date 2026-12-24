@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sudoku Match prototype</title>
+<meta name="claude:search" content="A playable prototype of a turn-based sudoku Match for 2 to 8 players against simulated opponents. You take Turns on one shared board, in Survival with Lives or in a Score Match, change the rules at any time, and let the computer play hundreds of Matches to measure length and fairness. A board with a number pad, player list and rule switches.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- PROTOTYPE, never merge. The first script holds the rules, the second one only shows them. -->
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#111827);--ink:light-dark(#111827,#f3f4f6);--soft:light-dark(#4b5563,#9ca3af);
+--line:light-dark(#d1d5db,#4b5563);--thick:light-dark(#111827,#854d0e);--cell:light-dark(#fff,#1f2937);
+--given:light-dark(#e5e7eb,#374151);--panel:light-dark(#f3f4f6,#1f2937);--same:light-dark(#fef9c3,#713f12);
+--blue:light-dark(#2563eb,#60a5fa);--onblue:light-dark(#fff,#0b1220);--red:light-dark(#dc2626,#f87171);--green:light-dark(#15803d,#4ade80);
+--p0:light-dark(#1d4ed8,#93c5fd);--p1:light-dark(#c2410c,#fdba74);--p2:light-dark(#7e22ce,#d8b4fe);--p3:light-dark(#0f766e,#5eead4);
+--p4:light-dark(#be185d,#f9a8d4);--p5:light-dark(#854d0e,#fde047);--p6:light-dark(#15803d,#86efac);--p7:light-dark(#475569,#cbd5e1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 ui-sans-serif,system-ui,sans-serif;overflow-x:clip}
+.page{max-width:1080px;margin:auto;padding:20px 16px 48px}
+h1{font-size:32px;line-height:1.1;margin:0 0 6px}h2{font-size:18px;margin:0 0 10px}p{margin:0;max-width:70ch}
+button{font:inherit;color:inherit;background:var(--cell);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:6px 12px;cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.35;cursor:not-allowed}button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:var(--onblue);font-weight:600}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.scroll{overflow-x:auto;display:flex;gap:8px;padding:4px 2px;margin:14px 0 6px}.scroll button{flex:none}
+#watch{color:var(--soft);min-height:3em;margin-bottom:14px}
+.cols{display:grid;gap:28px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){#scenes{flex-wrap:wrap}.cols{grid-template-columns:minmax(0,500px) minmax(0,1fr);gap:44px}}
+#play{width:100%;max-width:500px;margin-inline:auto}
+#players{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:6px;list-style:none;margin:0 0 10px;padding:0}
+#players li{border:2px solid transparent;background:var(--panel);border-radius:8px;padding:5px 8px;line-height:1.25}
+#players li.now{border-color:currentColor}#players li.out{opacity:.45;text-decoration:line-through}
+#players b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#players small{color:var(--soft);font-size:13px}
+#players .value{color:var(--ink);font-variant-numeric:tabular-nums}
+#status{font-weight:600;min-height:1.5em}#clock{height:6px;border-radius:3px;background:var(--panel);margin:6px 0 10px;overflow:hidden}#clock i{display:block;height:100%;background:var(--blue);width:0}
+#board{display:grid;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+#board button{all:unset;box-sizing:border-box;position:relative;aspect-ratio:1;display:grid;place-items:center;font-weight:700;font-size:clamp(17px,4.6vw,24px);background:var(--cell);border:1px solid var(--line);cursor:pointer;touch-action:manipulation}
+#board .given{background:var(--given)}#board .right{border-right:3px solid var(--thick)}#board .bottom{border-bottom:3px solid var(--thick)}
+#board .closed{filter:opacity(.38)}#board .same{background:var(--same)}#board .last{box-shadow:inset 0 0 0 3px currentColor}
+#board .picked{box-shadow:inset 0 0 0 3px var(--blue)}#board .draft{color:var(--soft);font-style:italic}#board .oops{color:var(--red)}
+#board.sending button:not(.full){background:var(--same)}
+#board .marks{position:absolute;inset:2px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);place-items:center;font-size:clamp(9px,2.2vw,12px);line-height:1;font-weight:600}
+#board .marks s{color:var(--red);opacity:.75}
+#pad{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:12px}#pad button{font-size:20px;font-weight:700;min-height:52px;padding:4px}#pad button.word{font-size:15px;font-weight:600}
+#acts{display:flex;gap:8px;margin-top:8px}#acts button{flex:1;font-weight:600}#acts .main:not(:disabled){background:var(--blue);border-color:var(--blue);color:var(--onblue)}
+#end{background:var(--panel);border-radius:10px;padding:14px;margin-top:14px;display:grid;gap:10px}#end[hidden]{display:none}#end strong{font-size:20px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#log{margin:14px 0 0;padding:0;list-style:none;font-size:14px;color:var(--soft);max-height:172px;overflow:auto}#log b{font-weight:600}
+aside{display:grid;gap:30px;align-content:start}
+.rule{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;margin-bottom:12px}.rule>span{font-weight:600;font-size:15px}
+.rule .row button{min-height:40px;padding:4px 11px;font-size:15px}
+.hint{font-size:14px;color:var(--soft);margin-top:8px}
+.wide{overflow-x:auto;margin-top:12px}table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:bottom}th:first-child,td:first-child{text-align:left;min-width:170px}
+textarea{width:100%;min-height:90px;font:14px/1.45 ui-monospace,monospace;background:var(--cell);color:inherit;border:1px solid var(--line);border-radius:6px;padding:8px}
+@media(prefers-reduced-motion:no-preference){#board .new{animation:land .24s cubic-bezier(.2,.8,.2,1)}#board .oops{animation:shake .32s}}
+@keyframes land{from{opacity:0;transform:scale(.55)}}@keyframes shake{25%{transform:translateX(-14%)}60%{transform:translateX(10%)}}
+</style>
+</head>
+<body>
+<div class="page">
+<h1>Is a Match fun?</h1>
+<p>A rough prototype. You play against computer players on one board. Pick a set of rules, or change any single rule. Every change starts a new Match.</p>
+<nav class="scroll" id="scenes" aria-label="Sets of rules"></nav>
+<p id="watch"></p>
+<div class="cols">
+<section id="play" aria-label="Match">
+<ol id="players"></ol>
+<div id="status" role="status"></div>
+<div id="clock"><i></i></div>
+<div id="board" role="grid" aria-label="Board" tabindex="0"></div>
+<div id="pad"></div>
+<div id="acts"></div>
+<div id="end" hidden></div>
+<ol id="log" aria-label="What happened"></ol>
+</section>
+<aside>
+<section><h2>Rules</h2><div id="rules"></div></section>
+<section><h2>Let the computer play</h2>
+<p>An average computer player takes your place. Each press adds a row, so you can compare rules.</p>
+<div class="row" style="margin-top:10px"><button id="sim">Play 200 Matches with these rules</button></div>
+<div class="wide"><table id="numbers" hidden></table></div>
+<p class="hint">The computer players are a model: a strong one makes under 1 Mistake alone on a 9×9, an average one about 2, a beginner about 4. Trust the differences between rules more than the exact minutes.</p></section>
+<section><h2>Your Matches</h2>
+<p id="none">After each Match you can say how it was. The list appears here, ready to copy into our chat.</p>
+<div id="kept" hidden><textarea id="notes" aria-label="Your notes"></textarea><div class="row"><button id="copy">Copy</button><button id="forget">Clear</button></div></div></section>
+</aside>
+</div>
+</div>
+<script id="engine">
+// PROTOTYPE, never merge. The rules of a Match, and simulated players. No page, no storage.
+const Engine = (() => {
+	const BOX = { 4: [2, 2], 6: [3, 2], 8: [4, 2], 9: [3, 3] };
+	const GIVENS = { 4: 5, 6: 11, 8: 26, 9: 32 };
+	const LINE_BONUS = 3;
+	const MARKS_PER_BOARD = 3;
+	const MAX_TURNS = 3000;
+	/** 'faster': seconds per Turn on the first board, the second, and so on */
+	const FASTER = [30, 20, 14, 10, 7, 5];
+
+	const pick = (items) => items[Math.floor(Math.random() * items.length)];
+	function shuffle(items) {
+		for (let i = items.length - 1; i > 0; i--) {
+			const j = Math.floor(Math.random() * (i + 1));
+			[items[i], items[j]] = [items[j], items[i]];
+		}
+		return items;
+	}
+	const bits = (mask) => {
+		let count = 0;
+		for (; mask; mask &= mask - 1) count++;
+		return count;
+	};
+	const numbersIn = (mask) => {
+		const numbers = [];
+		for (let n = 1; mask >> n; n++) if (mask & (1 << n)) numbers.push(n);
+		return numbers;
+	};
+
+	// ---------- Boards (same rules as src/lib/rules/board.ts) ----------
+
+	const shapes = {};
+	/** The rows, columns and boxes of a Size, and the three that each cell is in. */
+	function shape(size) {
+		if (shapes[size]) return shapes[size];
+		const [width, height] = BOX[size];
+		const units = Array.from({ length: size * 3 }, () => []);
+		const unitsOf = [];
+		for (let i = 0; i < size * size; i++) {
+			const row = Math.floor(i / size);
+			const column = i % size;
+			const box = Math.floor(row / height) * (size / width) + Math.floor(column / width);
+			unitsOf.push([row, size + column, size * 2 + box]);
+			for (const u of unitsOf[i]) units[u].push(i);
+		}
+		return (shapes[size] = { units, unitsOf, all: (1 << (size + 1)) - 2 });
+	}
+
+	/** Which numbers each empty cell could still be, as one bit per number. */
+	function optionsOf(size, cells, wrong) {
+		const { units, unitsOf, all } = shape(size);
+		const used = units.map((unit) => unit.reduce((mask, i) => mask | (1 << cells[i]), 0));
+		return cells.map((number, i) =>
+			number
+				? 0
+				: all & ~(used[unitsOf[i][0]] | used[unitsOf[i][1]] | used[unitsOf[i][2]]) & ~(wrong?.[i] ?? 0)
+		);
+	}
+
+	function solve(size, board, limit, random) {
+		const { unitsOf, units, all } = shape(size);
+		const cells = [...board];
+		const used = units.map((unit) => unit.reduce((mask, i) => mask | (1 << cells[i]), 0));
+		const solutions = [];
+		let steps = 0;
+		(function search() {
+			if (++steps > 100000) return true;
+			let best = -1;
+			let fewest = 99;
+			let options = 0;
+			for (let i = 0; i < cells.length && fewest > 1; i++) {
+				if (cells[i]) continue;
+				const [a, b, c] = unitsOf[i];
+				const mask = all & ~(used[a] | used[b] | used[c]);
+				const count = bits(mask) + (random ? Math.random() / 2 : 0);
+				if (count < fewest) [best, fewest, options] = [i, count, mask];
+			}
+			if (best < 0) return solutions.push([...cells]) === limit;
+			const numbers = numbersIn(options);
+			if (random) shuffle(numbers);
+			for (const number of numbers) {
+				cells[best] = number;
+				for (const u of unitsOf[best]) used[u] ^= 1 << number;
+				const stop = search();
+				for (const u of unitsOf[best]) used[u] ^= 1 << number;
+				if (stop) return true;
+			}
+			cells[best] = 0;
+			return false;
+		})();
+		return steps > 100000 ? [] : solutions;
+	}
+
+	/** `few` takes away every number that one solution can do without. */
+	function makeBoard(size, givensRule = 'normal') {
+		const [solution] = solve(size, new Array(size * size).fill(0), 1, true);
+		const givens = [...solution];
+		let left = givens.length;
+		for (const i of shuffle([...givens.keys()])) {
+			if (givensRule === 'normal' && left === GIVENS[size]) break;
+			givens[i] = 0;
+			if (solve(size, givens, 2).length === 1) left--;
+			else givens[i] = solution[i];
+		}
+		return { givens, solution };
+	}
+
+	/** Gives back a few numbers, so that everyone gets equally many Turns if nobody makes a Mistake. */
+	function forEqualTurns({ givens, solution }, players) {
+		givens = [...givens];
+		const empty = shuffle([...givens.keys()].filter((i) => !givens[i]));
+		for (let k = empty.length % players; k > 0; k--) {
+			const i = empty.pop();
+			givens[i] = solution[i];
+		}
+		return { givens, solution };
+	}
+
+	// ---------- The Match ----------
+
+	/**
+	 * rules: kind 'survival' | 'score', size, givens 'normal' | 'few', lives, numbers 1 | 3 | 'any',
+	 * marks 'open' | 'secret', limit 'none' | 'three' | 'one' | 'relay', seconds 0 | 30 | 15 | 'faster',
+	 * full 'lives' | 'board', points 'one' | 'lines' | 'box', penalty, equal, oneBonus (at most one per number),
+	 * where 'any' | 'near' (in line with the last number) | 'sent' (in the box the last player picked)
+	 */
+	function newMatch(rules, names, board = makeBoard(rules.size, rules.givens)) {
+		const match = {
+			rules,
+			players: names.map((name) => ({
+				name,
+				lives: rules.lives,
+				score: 0,
+				out: false,
+				outAt: null,
+				correct: 0,
+				mistakes: 0,
+				markTurns: 0,
+				turns: 0,
+				marksLeft: MARKS_PER_BOARD
+			})),
+			boards: 0,
+			turns: 0,
+			turn: 0,
+			entered: 0,
+			lastWasMarks: false,
+			sending: false,
+			log: [],
+			winners: null
+		};
+		open(match, board);
+		return match;
+	}
+
+	function open(match, { givens, solution }) {
+		if (match.rules.equal) ({ givens, solution } = forEqualTurns({ givens, solution }, alive(match).length));
+		match.boards++;
+		/** The cells the next number has to go in, or null for the whole board */
+		match.area = null;
+		match.givens = givens;
+		match.solution = solution;
+		match.cells = [...givens];
+		match.by = givens.map(() => null);
+		/** Numbers that everybody saw going wrong in a cell, one bit per number */
+		match.wrong = givens.map(() => 0);
+		/** Open Pencil Marks: number -> player */
+		match.marks = givens.map(() => ({}));
+		for (const player of match.players) player.marksLeft = match.rules.limit === 'one' ? 1 : MARKS_PER_BOARD;
+	}
+
+	const alive = (match) => match.players.filter((player) => !player.out);
+	const isFull = (match) => match.cells.every(Boolean);
+	const mayPlayIn = (match, cell) => !match.cells[cell] && (!match.area || match.area.includes(cell));
+	const secondsFor = (match) =>
+		match.rules.seconds === 'faster'
+			? FASTER[Math.min(match.boards, FASTER.length) - 1]
+			: match.rules.seconds;
+
+	/** Limits the next number to these cells, or to nothing when they are all full. */
+	function limitTo(match, cells) {
+		const empty = cells.filter((i) => !match.cells[i]);
+		match.area = empty.length ? empty : null;
+	}
+
+	/** Whether the player whose Turn it is may write Open Pencil Marks now. */
+	function mayMark(match) {
+		const { marks, limit } = match.rules;
+		if (marks !== 'open' || match.entered) return false;
+		if (limit === 'three' || limit === 'one') return match.players[match.turn].marksLeft > 0;
+		if (limit === 'relay') return !match.lastWasMarks;
+		return true;
+	}
+
+	/** What a correct number in this cell earns now. */
+	function worth(match, cell) {
+		const { points, size } = match.rules;
+		const { units, unitsOf } = shape(size);
+		const empty = (u) => units[u].reduce((count, i) => count + (match.cells[i] ? 0 : 1), 0);
+		if (points === 'box') return empty(unitsOf[cell][2]);
+		if (points === 'lines') {
+			const finished = unitsOf[cell].filter((u) => empty(u) === 1).length;
+			return 1 + LINE_BONUS * (match.rules.oneBonus ? Math.min(1, finished) : finished);
+		}
+		return 1;
+	}
+
+	function endTurn(match, isMarks = false) {
+		match.lastWasMarks = isMarks;
+		match.entered = 0;
+		match.turns++;
+		match.players[match.turn].turns++;
+		do match.turn = (match.turn + 1) % match.players.length;
+		while (match.players[match.turn].out);
+	}
+
+	function loseLife(match, player) {
+		player.lives--;
+		if (player.lives > 0) return;
+		player.out = true;
+		player.outAt = match.turns;
+		const left = alive(match);
+		if (left.length === 1) match.winners = left;
+	}
+
+	/** action: { type: 'number', cell, number } | { type: 'marks', cell, numbers } | { type: 'stop' | 'time' } | { type: 'send', box } */
+	function play(match, action, nextBoard) {
+		const { rules } = match;
+		const player = match.players[match.turn];
+		const event = { ...action, player: match.turn, turn: match.turns };
+		match.log.push(event);
+
+		if (action.type === 'marks') {
+			player.markTurns++;
+			player.marksLeft--;
+			for (const number of Object.keys(match.marks[action.cell]))
+				if (!action.numbers.includes(+number)) delete match.marks[action.cell][number];
+			for (const number of action.numbers) match.marks[action.cell][number] ??= match.turn;
+			endTurn(match, true);
+		} else if (action.type === 'stop') {
+			endTurn(match);
+		} else if (action.type === 'send') {
+			limitTo(match, shape(rules.size).units[rules.size * 2 + action.box]);
+			match.sending = false;
+			endTurn(match);
+		} else if (action.type === 'time') {
+			if (rules.kind === 'survival') loseLife(match, player);
+			match.sending = false;
+			endTurn(match);
+		} else if (action.number === match.solution[action.cell]) {
+			const { units, unitsOf } = shape(rules.size);
+			event.correct = true;
+			event.earned = worth(match, action.cell);
+			player.score += event.earned;
+			player.correct++;
+			match.cells[action.cell] = action.number;
+			match.by[action.cell] = match.turn;
+			for (const u of unitsOf[action.cell])
+				for (const i of units[u]) delete match.marks[i][action.number];
+			match.marks[action.cell] = {};
+			match.entered++;
+			if (rules.where === 'near')
+				limitTo(match, [...new Set(unitsOf[action.cell].flatMap((u) => units[u]))]);
+			const full = isFull(match);
+			if (full && rules.kind === 'survival' && rules.full === 'board') {
+				event.newBoard = true;
+				open(match, nextBoard ? nextBoard() : makeBoard(rules.size, rules.givens));
+				endTurn(match);
+			} else if (full) {
+				const key = rules.kind === 'survival' ? 'lives' : 'score';
+				const best = Math.max(...alive(match).map((other) => other[key]));
+				match.winners = alive(match).filter((other) => other[key] === best);
+				endTurn(match);
+			} else if (rules.numbers !== 'any' && match.entered >= rules.numbers) {
+				if (rules.where === 'sent') match.sending = true;
+				else endTurn(match);
+			}
+		} else {
+			player.mistakes++;
+			match.wrong[action.cell] |= 1 << action.number;
+			if (rules.kind === 'survival') loseLife(match, player);
+			else player.score -= rules.penalty;
+			event.earned = -rules.penalty;
+			endTurn(match);
+		}
+		return event;
+	}
+
+	// ---------- Simulated players ----------
+
+	/** pace: how long they need to find a number. slip: how often a number they are sure of is wrong. */
+	const SKILLS = {
+		strong: { pace: 0.6, slip: 0.01 },
+		average: { pace: 1, slip: 0.03 },
+		beginner: { pace: 1.8, slip: 0.08 }
+	};
+	/** Seconds an average player needs on a 9×9 to notice one certain number, by how it shows. */
+	const NOTICE = { last: 8, box: 40, only: 110, line: 110, hard: 400 };
+	const SCALE = { 4: 0.18, 6: 0.42, 8: 0.85, 9: 1 };
+
+	/** Every number that is certain now, with how it shows. */
+	function certain(match) {
+		const { size } = match.rules;
+		const { units, unitsOf } = shape(size);
+		const options = optionsOf(size, match.cells, match.wrong);
+		const found = new Map();
+		const add = (cell, number, kind) => {
+			if (!mayPlayIn(match, cell)) return;
+			if (!found.has(cell) || NOTICE[found.get(cell).kind] > NOTICE[kind])
+				found.set(cell, { cell, number, kind });
+		};
+		const scan = (hard) => {
+			for (const [i, mask] of options.entries())
+				if (mask && !(mask & (mask - 1))) add(i, numbersIn(mask)[0], hard ?? 'only');
+			for (const [u, unit] of units.entries()) {
+				const empty = unit.filter((i) => !match.cells[i]);
+				if (empty.length === 1) add(empty[0], match.solution[empty[0]], hard ?? 'last');
+				for (let n = 1; n <= size; n++) {
+					let count = 0;
+					let where = 0;
+					for (const i of empty) if (options[i] & (1 << n)) [count, where] = [count + 1, i];
+					if (count === 1) add(where, n, hard ?? (u >= size * 2 ? 'box' : 'line'));
+				}
+			}
+		};
+		scan();
+		if (found.size) return [...found.values()];
+
+		// Nothing simple left: look for pairs, and numbers locked into one line of a box
+		for (let round = 0; round < 3 && !found.size; round++) {
+			for (const unit of units) {
+				for (const i of unit) {
+					if (bits(options[i]) !== 2) continue;
+					const twins = unit.filter((j) => options[j] === options[i]);
+					if (twins.length !== 2) continue;
+					for (const j of unit) if (!twins.includes(j)) options[j] &= ~options[i];
+				}
+				for (let n = 1; n <= size; n++) {
+					const places = unit.filter((i) => options[i] & (1 << n));
+					if (!places.length || places.length > 4) continue;
+					for (const u of unitsOf[places[0]]) {
+						if (units[u] === unit || !places.every((i) => unitsOf[i].includes(u))) continue;
+						for (const j of units[u]) if (!places.includes(j)) options[j] &= ~(1 << n);
+					}
+				}
+			}
+			scan('hard');
+		}
+		return [...found.values()];
+	}
+
+	/** How much the best cell would be worth to the next player after this move. */
+	function gift(match, cell) {
+		const { units, unitsOf } = shape(match.rules.size);
+		return unitsOf[cell].some((u) => units[u].filter((i) => !match.cells[i]).length === 2)
+			? LINE_BONUS
+			: 0;
+	}
+
+	/** What a simulated player does next, and the seconds it takes. */
+	function think(match, { skill = 'average', stalls = false }) {
+		const { size, kind, points, penalty } = match.rules;
+		const seconds = secondsFor(match);
+		const { pace, slip } = SKILLS[skill];
+		const scale = SCALE[size];
+		const move = 1.5 + 1.5 * scale;
+		const patience = Math.min(80 * scale + 5, seconds ? Math.max(1, seconds - 3) : Infinity);
+
+		if (match.sending) {
+			// Sends the next player where the fewest numbers are certain, if they see it
+			const { units } = shape(size);
+			const boxes = shuffle([...Array(size).keys()]).filter((b) =>
+				units[size * 2 + b].some((i) => !match.cells[i])
+			);
+			const looks = { strong: size, average: 3, beginner: 1 }[skill];
+			const area = match.area;
+			match.area = null;
+			const all = certain(match).map((find) => find.cell);
+			match.area = area;
+			const count = (b) => units[size * 2 + b].filter((i) => all.includes(i)).length;
+			// With bonuses, not giving one away matters more than a hard box
+			const most = (b) =>
+				points === 'one' || kind === 'survival'
+					? 0
+					: Math.max(...units[size * 2 + b].map((i) => (match.cells[i] ? 0 : worth(match, i))));
+			const box = boxes
+				.slice(0, looks)
+				.sort((a, b) => most(a) - most(b) || count(a) - count(b))[0];
+			return { action: { type: 'send', box }, seconds: 1.5 + 2 * scale };
+		}
+
+		const options = optionsOf(size, match.cells, match.wrong);
+
+		/** The empty cell with the fewest options, if possible one without Pencil Marks */
+		const closest = (withoutMarks) => {
+			let cells = [...options.keys()].filter((i) => options[i] && mayPlayIn(match, i));
+			if (withoutMarks) cells = cells.filter((i) => !Object.keys(match.marks[i]).length);
+			const fewest = Math.min(...cells.map((i) => bits(options[i])));
+			return pick(cells.filter((i) => bits(options[i]) === fewest));
+		};
+		const finding = certain(match);
+		const markCell = mayMark(match) ? closest(true) : undefined;
+		const marks = () => ({
+			action: { type: 'marks', cell: markCell, numbers: numbersIn(options[markCell]) },
+			seconds: move + 4 * scale
+		});
+		if (stalls && markCell !== undefined) return marks();
+
+		const finds = finding
+			.map((find) => {
+				const isMarked = Object.keys(match.marks[find.cell]).length > 0;
+				const mean = NOTICE[find.kind] * scale * pace * (isMarked ? 0.4 : 1);
+				return { ...find, after: -Math.log(1 - Math.random()) * mean };
+			})
+			.sort((a, b) => a.after - b.after);
+
+		if (finds.length && finds[0].after <= patience) {
+			let choice = finds[0];
+			if (kind === 'score' && points !== 'one') {
+				// Looks a little longer for a cell that is worth more
+				const value = ({ cell }) =>
+					worth(match, cell) - (points === 'lines' ? gift(match, cell) : 0);
+				for (const find of finds)
+					if (find.after <= Math.min(patience, finds[0].after + 6 * scale) && value(find) > value(choice))
+						choice = find;
+			}
+			const numbers = [];
+			for (let n = 1; n <= size; n++)
+				if (n !== match.solution[choice.cell] && !(match.wrong[choice.cell] & (1 << n))) numbers.push(n);
+			const isSlip = numbers.length > 0 && Math.random() < slip;
+			return {
+				action: {
+					type: 'number',
+					cell: choice.cell,
+					number: isSlip ? pick(numbers) : match.solution[choice.cell]
+				},
+				seconds: move + choice.after,
+				certain: finding.length,
+				kind: choice.kind
+			};
+		}
+
+		// Stuck
+		if (match.entered) return { action: { type: 'stop' }, seconds: patience, kind: 'stuck' };
+		const cell = closest(false);
+		const count = bits(options[cell]);
+		const isGuessGood = kind === 'score' && 1 / count > (1 - 1 / count) * penalty;
+		if (markCell !== undefined && !isGuessGood) {
+			const result = marks();
+			return { ...result, seconds: result.seconds + patience, certain: finding.length, kind: 'stuck' };
+		}
+		return {
+			action: { type: 'number', cell, number: pick(numbersIn(options[cell])) },
+			seconds: patience + move,
+			certain: finding.length,
+			kind: 'guess'
+		};
+	}
+
+	/** Plays a whole Match between simulated players and measures it. */
+	function simulate(rules, seats, nextBoard = () => makeBoard(rules.size, rules.givens)) {
+		const match = newMatch(rules, seats.map((seat) => seat.skill), nextBoard());
+		const spent = seats.map(() => 0);
+		const guesses = seats.map(() => 0);
+		const choices = [];
+		const leaders = [];
+		let firstFull = null;
+		while (!match.winners && match.turns < MAX_TURNS) {
+			const at = match.turn;
+			const { action, seconds, kind, certain: count } = think(match, seats[at]);
+			if (count !== undefined) choices.push(count);
+			if (kind === 'guess') guesses[at]++;
+			spent[at] += seconds;
+			const event = play(match, action, nextBoard);
+			if (event.newBoard) firstFull ??= alive(match).length;
+			const best = Math.max(...match.players.map((p) => p.score));
+			const first = match.players.filter((p) => p.score === best);
+			leaders.push(first.length === 1 ? match.players.indexOf(first[0]) : -1);
+		}
+		const winners = (match.winners ?? []).map((player) => match.players.indexOf(player));
+		// How far into the Match the winner took the lead for good
+		let decided = leaders.length;
+		while (decided > 0 && winners.length === 1 && leaders[decided - 1] === winners[0]) decided--;
+		return {
+			match,
+			winners,
+			spent,
+			guesses,
+			choices,
+			seconds: spent.reduce((a, b) => a + b, 0),
+			decided: leaders.length ? decided / leaders.length : 1,
+			/** Survival: how many were alive when the first board was full, null if it never was */
+			aliveAtFull: firstFull ?? (rules.kind === 'survival' && isFull(match) ? alive(match).length : null)
+		};
+	}
+
+	return { BOX, SKILLS, LINE_BONUS, FASTER, secondsFor, mayPlayIn, MARKS_PER_BOARD, shape, optionsOf, makeBoard, newMatch, play, mayMark, worth, alive, certain, think, simulate, numbersIn };
+})();
+</script>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const NAMES = ['You', 'Mila', 'Noah', 'Zoe', 'Ivan', 'Lena', 'Omar', 'Kai'];
+const LEVELS = { mixed: ['average', 'strong', 'average', 'beginner', 'average', 'strong', 'beginner'], strong: Array(7).fill('strong'), beginner: Array(7).fill('beginner') };
+const BASE = { kind: 'score', size: 9, count: 4, others: 'mixed', numbers: 1, where: 'any', marks: 'open', limit: 'three', seconds: 0, lives: 2, full: 'board', points: 'lines', oneBonus: true, penalty: 1, givens: 'normal', equal: true };
+const SCENES = [
+	['Survival as planned', { kind: 'survival', lives: 3, limit: 'none', full: 'lives' }, 'The plan so far: 3 Lives, one number a Turn, play anywhere. Watch whether anyone gets into danger. In the simulation, nobody was out by the time the board was full in 9 of 10 Matches.'],
+	['Survival, picked box', { kind: 'survival', count: 3, where: 'sent', seconds: 30, limit: 'one' }, 'New idea: after your number, you pick the box in which the next player has to play. Send them somewhere hard. Is choosing the box fun, or one step too many?'],
+	['Score, 1 point each', { size: 6, points: 'one', equal: false }, 'The simplest Score. Watch who wins when nobody makes a Mistake: on 25 empty cells with 4 players, whoever starts gets one Turn more.'],
+	['Score with lines', { size: 6 }, 'Finishing a row, column or box earns 3 extra. Watch for the moment when you hold back a number, because it would set up the next player.'],
+	['Score, picked box', { count: 2, where: 'sent' }, 'Both ideas together, against one player. Do not send them to a box with one empty cell.'],
+	['3 numbers a Turn', { numbers: 3, count: 3 }, 'For Matches over several days: up to 3 numbers a Turn, so a 9×9 needs about 18 Turns instead of 50. Does a longer Turn feel better?'],
+	['Until a Mistake', { size: 6, count: 2, numbers: 'any' }, 'Your Turn goes on until you make a Mistake or stop. In the simulation, one player fills about 85% of the board while the others watch.']
+];
+const RULES = [
+	['kind', 'Kind of Match', [['survival', 'Survival'], ['score', 'Score Match']]],
+	['size', 'Size', [[4, '4×4'], [6, '6×6'], [8, '8×8'], [9, '9×9']]],
+	['count', 'Players', [[2, '2'], [3, '3'], [4, '4'], [6, '6'], [8, '8']]],
+	['others', 'The others are', [['mixed', 'Mixed'], ['strong', 'Strong'], ['beginner', 'Beginners']]],
+	['numbers', 'Numbers in one Turn', [[1, '1'], [3, 'Up to 3'], ['any', 'Until a Mistake']]],
+	['where', 'Where you may play', [['any', 'Anywhere'], ['near', 'In line with the last number'], ['sent', 'In the box the last player picked']]],
+	['seconds', 'Time for a Turn', [[0, 'No limit'], [30, '30 s'], [15, '15 s'], ['faster', 'Less on every board']]],
+	['lives', 'Lives', [[1, '1'], [2, '2'], [3, '3']], 'survival'],
+	['full', 'When the board is full', [['lives', 'Most Lives win'], ['board', 'Go on with a new board']], 'survival'],
+	['points', 'A correct number earns', [['one', '1'], ['lines', '1, and 3 for finishing a line or box'], ['box', 'More in an emptier box']], 'score'],
+	['oneBonus', 'Finishing two at once', [[true, '3 in total'], [false, '3 for each']], 'lines'],
+	['penalty', 'A Mistake costs', [[0, 'Only the Turn'], [1, '1 point'], [2, '2 points']], 'score'],
+	['equal', 'Equal Turns for everyone', [[true, 'Yes'], [false, 'No']], 'score'],
+	['marks', 'Pencil Marks', [['open', 'Open'], ['secret', 'Secret']]],
+	['limit', 'Turns with Open Pencil Marks', [['none', 'No limit'], ['three', '3 per board'], ['one', '1 per board']], 'open'],
+	['givens', 'Givens', [['normal', 'As today'], ['few', 'As few as possible']]]
+];
+const SPEEDS = [[1, 'Real time'], [4, '4× faster'], [40, 'At once']];
+
+let rules, scene = 0, match, you, skills, selected, draft, pencil, secret, last, speed = 4, timer, tick, deadline, startedAt, mine, waited, run = 0, skipping;
+let notes = [];
+try { notes = JSON.parse(localStorage.getItem('match-prototype-notes')) ?? []; } catch {}
+
+const applies = (test) => !test || test === rules.kind || (test === 'lines' && rules.kind === 'score' && rules.points === 'lines') || (test === 'open' && rules.marks === 'open');
+const nameOf = (rule, value) => rule[2].find(([v]) => v === value)?.[1];
+const colour = (player) => `var(--p${player === you ? 0 : player < you ? player + 1 : player})`;
+const isMine = () => !match.winners && match.turn === you;
+const time = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+const who = (i) => `<b style="color:${colour(i)}">${match.players[i].name}</b>`;
+const placeOf = (i) => `row ${Math.floor(i / rules.size) + 1}, column ${(i % rules.size) + 1}`;
+
+function start() {
+	run++;
+	clearTimeout(timer);
+	clearInterval(tick);
+	const others = LEVELS[rules.others].slice(0, rules.count - 1);
+	you = Math.floor(Math.random() * rules.count);
+	skills = [...others.slice(0, you), null, ...others.slice(you)];
+	const names = NAMES.slice(1, rules.count);
+	match = Engine.newMatch(rules, [...names.slice(0, you), 'You', ...names.slice(you)]);
+	selected = draft = last = null;
+	pencil = skipping = false;
+	secret = match.cells.map(() => new Set());
+	mine = waited = 0;
+	next();
+}
+
+/** Lets the next player move, or hands over to you. */
+function next() {
+	draft = null;
+	clearInterval(tick);
+	$('clock').firstChild.style.width = 0;
+	if (match.winners) return render();
+	if (isMine()) {
+		startedAt = performance.now();
+		const seconds = Engine.secondsFor(match);
+		if (seconds && !match.sending) {
+			deadline = startedAt + seconds * 1000;
+			tick = setInterval(() => {
+				const left = deadline - performance.now();
+				$('clock').firstChild.style.width = Math.max(0, left / seconds / 10) + '%';
+				if (left <= 0) act({ type: 'time' });
+			}, 100);
+		}
+		return render();
+	}
+	render();
+	const id = run;
+	const { action, seconds } = Engine.think(match, { skill: skills[match.turn] });
+	waited += match.players[you].out ? 0 : seconds;
+	const go = () => id === run && act(action);
+	timer = setTimeout(go, skipping ? 0 : Math.max(speed > 9 ? 250 : 700, (seconds * 1000) / speed));
+}
+
+function act(action) {
+	const wasMine = isMine();
+	const boards = match.boards;
+	const turns = match.turns;
+	if (wasMine && startedAt) mine += (performance.now() - startedAt) / 1000;
+	last = Engine.play(match, action);
+	if (wasMine) pencil = false;
+	if (match.boards > boards) {
+		secret = match.cells.map(() => new Set());
+		selected = null;
+	}
+	// A Turn with several numbers keeps its clock
+	if (wasMine && match.turns === turns && !match.sending) {
+		draft = null;
+		startedAt = performance.now();
+		return render();
+	}
+	next();
+}
+
+// ---------- Your moves ----------
+
+function choose(i) {
+	if (match.sending && isMine()) {
+		if (!match.cells[i]) act({ type: 'send', box: Engine.shape(rules.size).unitsOf[i][2] - rules.size * 2 });
+		return;
+	}
+	selected = i;
+	draft = null;
+	render();
+}
+const mayWrite = () => rules.marks === 'secret' || (isMine() && Engine.mayMark(match));
+function press(number) {
+	if (selected === null || match.cells[selected]) return;
+	if (pencil && rules.marks === 'secret') {
+		secret[selected].has(number) ? secret[selected].delete(number) : secret[selected].add(number);
+	} else if (!isMine() || match.sending || !Engine.mayPlayIn(match, selected) && !pencil) return;
+	else if (pencil) {
+		draft = draft instanceof Set ? draft : new Set(Object.keys(match.marks[selected]).map(Number));
+		draft.has(number) ? draft.delete(number) : draft.add(number);
+	} else if (!(match.wrong[selected] & (1 << number))) draft = draft === number ? null : number;
+	render();
+}
+function confirm() {
+	if (!isMine() || draft === null) return;
+	if (draft instanceof Set) act({ type: 'marks', cell: selected, numbers: [...draft] });
+	else act({ type: 'number', cell: selected, number: draft });
+}
+function togglePencil() {
+	if (!mayWrite()) return;
+	pencil = !pencil;
+	draft = null;
+	render();
+}
+
+// ---------- The page ----------
+
+function statusText() {
+	const player = match.players[match.turn];
+	if (match.winners) return 'The Match is over.';
+	if (match.players[you].out) return `You are out. ${player.name} plays.`;
+	if (!isMine()) return `${player.name} is thinking…`;
+	if (match.sending) return `Correct. Now tap the box where ${nextName()} has to play.`;
+	if (match.entered) return `Correct. Go on${rules.numbers === 3 ? ` (${3 - match.entered} left)` : ''}, or end your Turn.`;
+	return match.area ? 'Your Turn. Play in one of the bright cells.' : 'Your Turn.';
+}
+function nextName() {
+	let i = match.turn;
+	do i = (i + 1) % match.players.length; while (match.players[i].out);
+	return match.players[i].name;
+}
+
+function cellHtml(i) {
+	const { size } = rules;
+	const [w, h] = Engine.BOX[size];
+	const number = match.cells[i];
+	const isLast = last && last.cell === i && !last.newBoard;
+	const isOops = isLast && last.type === 'number' && !last.correct;
+	const shown = selected === null ? 0 : match.cells[selected];
+	const isSelected = selected === i;
+	const c = [];
+	if ((i + 1) % size && (i + 1) % size % w === 0) c.push('right');
+	const row = Math.floor(i / size) + 1;
+	if (row < size && row % h === 0) c.push('bottom');
+	if (match.givens[i]) c.push('given');
+	if (number) c.push('full');
+	if (match.area && !match.area.includes(i) && !match.sending && !match.winners) c.push('closed');
+	if (number && number === shown) c.push('same');
+	if (isSelected && !match.sending) c.push('picked');
+	else if (isLast) c.push('last');
+	let inner = '';
+	let style = match.by[i] === null ? (isLast ? `color:${colour(last.player)}` : '') : `color:${colour(match.by[i])}`;
+	if (number) inner = `<span class="${isLast ? 'new' : ''}">${number}</span>`;
+	else if (isSelected && typeof draft === 'number') { inner = draft; c.push('draft'); style = ''; }
+	else if (isOops) { inner = `<span class="oops">${last.number}</span>`; }
+	else {
+		const own = isSelected && draft instanceof Set ? draft : null;
+		for (let n = 1; n <= size; n++) {
+			const writer = rules.marks === 'secret' ? (secret[i].has(n) ? you : null) : own ? (own.has(n) ? (match.marks[i][n] ?? you) : null) : (match.marks[i][n] ?? null);
+			inner += match.wrong[i] & (1 << n) ? `<s>${n}</s>` : `<span${writer === null ? '' : ` style="color:${colour(writer)}"`}>${writer === null ? '' : n}</span>`;
+		}
+		inner = `<span class="marks">${inner}</span>`;
+	}
+	return `<button role="gridcell" tabindex="-1" id="cell-${i}" data-i="${i}" class="${c.join(' ')}" style="${style}" aria-label="${placeOf(i)}${number ? ': ' + number : ''}" aria-selected="${isSelected}">${inner}</button>`;
+}
+
+function render() {
+	const { size, kind } = rules;
+	const board = $('board');
+	board.style.gridTemplateColumns = `repeat(${size},minmax(0,1fr))`;
+	board.className = match.sending && isMine() ? 'sending' : '';
+	board.innerHTML = match.cells.map((_, i) => cellHtml(i)).join('');
+	selected === null ? board.removeAttribute('aria-activedescendant') : board.setAttribute('aria-activedescendant', 'cell-' + selected);
+
+	$('players').innerHTML = match.players.map((p, i) => `<li class="${!match.winners && match.turn === i ? 'now' : ''} ${p.out ? 'out' : ''}" style="color:${colour(i)}"><b>${p.name}</b><span class="value">${kind === 'survival' ? (p.out ? 'out' : '♥'.repeat(p.lives)) : p.score}</span> <small>${skills[i] ?? ''}</small></li>`).join('');
+	$('status').textContent = statusText() + (rules.full === 'board' && kind === 'survival' && match.boards > 1 ? ` Board ${match.boards}.` : '');
+	$('clock').hidden = !rules.seconds;
+
+	const canType = selected !== null && !match.cells[selected] && (pencil ? mayWrite() : isMine() && !match.sending && Engine.mayPlayIn(match, selected));
+	$('pad').innerHTML = Array.from({ length: size }, (_, k) => `<button data-n="${k + 1}" ${canType ? '' : 'disabled'}>${k + 1}</button>`).join('') + `<button class="word" data-pencil aria-pressed="${pencil}" ${mayWrite() ? '' : 'disabled'}>Pencil</button>`;
+
+	const isSet = draft instanceof Set;
+	const points = typeof draft === 'number' && kind === 'score' ? Engine.worth(match, selected) : 0;
+	const label = isSet ? 'Write these marks as your Turn' : typeof draft === 'number' ? `Enter ${draft}${points > 1 ? ` for ${points} points` : ''}` : pencil && rules.marks === 'open' ? 'Pick your Pencil Marks' : 'Enter';
+	$('acts').innerHTML = match.winners ? '' : match.players[you].out ? '<button class="main" data-skip>Skip to the end</button>' : `<button class="main" data-enter ${draft === null ? 'disabled' : ''}>${label}</button>` + (match.entered && isMine() && !match.sending ? '<button data-stop>End my Turn</button>' : '');
+
+	$('log').innerHTML = match.log.slice(-30).reverse().map((e) => `<li>${who(e.player)} ${e.type === 'marks' ? `wrote Pencil Marks in ${placeOf(e.cell)}` : e.type === 'time' ? 'ran out of time' : e.type === 'stop' ? 'ended the Turn' : e.type === 'send' ? 'picked the next box' : `entered ${e.number} in ${placeOf(e.cell)}: ${e.correct ? 'correct' : 'a Mistake'}${kind === 'score' && e.earned ? ` (${e.earned > 0 ? '+' : ''}${e.earned})` : ''}${e.newBoard ? '. New board' : ''}`}</li>`).join('');
+	renderEnd();
+}
+
+function renderEnd() {
+	const end = $('end');
+	if (!match.winners) return void (end.hidden = true);
+	if (!end.hidden) return;
+	const names = match.winners.map((p) => p.name);
+	const me = match.players[you];
+	const each = match.turns / match.players.length;
+	end.innerHTML = `<strong>${names.length > 1 ? `${names.join(', ')} share the win` : names[0] === 'You' ? 'You win' : `${names[0]} wins`}</strong>
+<p>${match.turns} Turns, ${me.turns} of them yours, with ${me.mistakes} Mistake${me.mistakes === 1 ? '' : 's'}. You played for ${time(mine)} and would have waited ${time(waited)} for the others in real time. With one Turn a day each, this Match takes about ${Math.max(1, Math.round(each))} day${Math.round(each) > 1 ? 's' : ''}.</p>
+<div class="row"><span>How was it?</span><button data-verdict="fun">Fun</button><button data-verdict="okay">Okay</button><button data-verdict="dull">Dull</button></div>
+<div class="row"><button data-again>Play again</button></div>`;
+	end.hidden = false;
+}
+
+const describe = () => RULES.filter((r) => applies(r[3]) && !['others', 'equal', 'oneBonus'].includes(r[0])).map((r) => (r[0] === 'kind' || r[0] === 'size' ? nameOf(r, rules[r[0]]) : `${r[1].toLowerCase()}: ${nameOf(r, rules[r[0]]).toLowerCase()}`)).join(', ');
+/** Only what differs from the plainest rules */
+const PLAIN = { numbers: 1, where: 'any', seconds: 0, givens: 'normal', others: 'mixed', equal: true, oneBonus: true, penalty: 1, marks: 'open', limit: 'three' };
+const describeShort = () => RULES.filter((r) => applies(r[3]) && PLAIN[r[0]] !== rules[r[0]]).map((r) => (['kind', 'size'].includes(r[0]) ? nameOf(r, rules[r[0]]) : r[0] === 'count' ? `${rules.count} players` : `${r[1].toLowerCase()}: ${nameOf(r, rules[r[0]]).toLowerCase()}`)).join(', ');
+function renderNotes() {
+	$('none').hidden = notes.length > 0;
+	$('kept').hidden = !notes.length;
+	$('notes').value = notes.join('\n');
+	try { localStorage.setItem('match-prototype-notes', JSON.stringify(notes)); } catch {}
+}
+function renderRules() {
+	$('scenes').innerHTML = SCENES.map(([name], i) => `<button data-scene="${i}" aria-pressed="${i === scene}">${name}</button>`).join('');
+	$('watch').textContent = scene === null ? 'Your own rules.' : SCENES[scene][2];
+	$('rules').innerHTML = RULES.filter((r) => applies(r[3])).map((r) => `<div class="rule"><span>${r[1]}</span><div class="row">${r[2].map(([value, name], k) => `<button data-rule="${r[0]}" data-k="${k}" aria-pressed="${rules[r[0]] === value}">${name}</button>`).join('')}</div></div>`).join('') + `<div class="rule"><span>How fast the others move</span><div class="row">${SPEEDS.map(([value, name]) => `<button data-speed="${value}" aria-pressed="${speed === value}">${name}</button>`).join('')}</div></div>`;
+}
+function setRules(changes, sceneIndex = null) {
+	rules = { ...(sceneIndex === null ? rules : BASE), ...changes };
+	scene = sceneIndex;
+	renderRules();
+	start();
+}
+
+document.addEventListener('click', (event) => {
+	const b = event.target.closest('button');
+	if (!b || b.disabled) return;
+	const d = b.dataset;
+	if (d.i) choose(+d.i), $('board').focus({ preventScroll: true });
+	else if (d.n) press(+d.n);
+	else if ('pencil' in d) togglePencil();
+	else if ('enter' in d) confirm();
+	else if ('stop' in d) act({ type: 'stop' });
+	else if ('skip' in d) { skipping = true; clearTimeout(timer); next(); }
+	else if ('again' in d) start();
+	else if (d.scene) setRules(SCENES[d.scene][1], +d.scene);
+	else if (d.rule) setRules({ [d.rule]: RULES.find((r) => r[0] === d.rule)[2][d.k][0] });
+	else if (d.speed) { speed = +d.speed; renderRules(); }
+	else if (d.verdict) {
+		const me = match.players[you];
+		notes.push(`${d.verdict.toUpperCase()}: ${describe()}. ${match.turns} Turns, my time ${time(mine)}, waiting ${time(waited)}, my Mistakes ${me.mistakes}, ${match.winners.includes(me) ? 'I won' : 'I lost'}.`);
+		renderNotes();
+		b.parentElement.innerHTML = '<span>Added to your Matches.</span>';
+	} else if (b.id === 'forget') { notes = []; renderNotes(); }
+	else if (b.id === 'copy') {
+		navigator.clipboard.writeText($('notes').value).then(() => (b.textContent = 'Copied'), () => { $('notes').select(); b.textContent = 'Select and copy the text'; });
+		setTimeout(() => (b.textContent = 'Copy'), 2000);
+	} else if (b.id === 'sim') simulateMany(b);
+});
+$('notes').addEventListener('input', () => {
+	notes = $('notes').value.split('\n').filter(Boolean);
+	try { localStorage.setItem('match-prototype-notes', JSON.stringify(notes)); } catch {}
+});
+document.addEventListener('keydown', (event) => {
+	if (event.target.closest('textarea') || event.ctrlKey || event.metaKey || event.altKey) return;
+	const { size } = rules;
+	const step = { ArrowUp: -size, ArrowDown: size, ArrowLeft: -1, ArrowRight: 1 }[event.key];
+	if (step && document.activeElement === $('board')) {
+		event.preventDefault();
+		const to = (selected ?? 0) + step;
+		if (match.sending || to < 0 || to >= size * size) return;
+		if (Math.abs(step) === 1 && Math.floor(to / size) !== Math.floor((selected ?? 0) / size)) return;
+		choose(to);
+	} else if (+event.key >= 1 && +event.key <= size) press(+event.key);
+	else if (event.key === 'Enter' && document.activeElement === $('board')) confirm();
+	else if (event.key === 'c' || event.key === 'p') togglePencil();
+});
+
+// ---------- Many simulated Matches ----------
+
+const rows = [];
+function simulateMany(button) {
+	const used = { ...rules };
+	const text = describeShort();
+	const results = [];
+	const label = button.textContent;
+	button.disabled = true;
+	(function chunk() {
+		const until = performance.now() + 40;
+		while (results.length < 200 && performance.now() < until) {
+			const seats = ['average', ...LEVELS[used.others].slice(0, used.count - 1)].map((skill) => ({ skill, at: Math.random() })).sort((a, b) => a.at - b.at);
+			const r = Engine.simulate(used, seats);
+			results.push({ turns: r.match.turns, seconds: r.seconds, shared: r.winners.length > 1, alive: r.aliveAtFull, first: r.winners.length === 1 && r.winners[0] === 0 });
+		}
+		button.textContent = `${results.length} of 200`;
+		if (results.length < 200) return setTimeout(chunk);
+		button.textContent = label;
+		button.disabled = false;
+		const mean = (get) => results.reduce((sum, r) => sum + get(r), 0) / results.length;
+		const percent = (test) => Math.round(100 * mean((r) => (test(r) ? 1 : 0))) + '%';
+		const turns = mean((r) => r.turns);
+		rows.unshift([text, Math.round(turns), (turns / used.count).toFixed(1), Math.round(mean((r) => r.seconds) / 60) || '<1', Math.round((mean((r) => r.seconds) / turns) * (used.count - 1)) + ' s', used.kind === 'survival' ? percent((r) => !r.alive) : '–', percent((r) => r.shared), percent((r) => r.first)]);
+		$('numbers').hidden = false;
+		$('numbers').innerHTML = '<tr>' + ['Rules', 'Turns', 'Turns each, or days at one a day', 'Minutes live', 'Wait between your Turns', 'Decided on the first board', 'Shared win', 'First player wins alone'].map((h) => `<th>${h}</th>`).join('') + '</tr>' + rows.map((r) => `<tr>${r.map((c) => `<td>${String(c).replace('<', '&lt;')}</td>`).join('')}</tr>`).join('');
+	})();
+}
+
+renderNotes();
+setRules(SCENES[0][1], 0);
+}
+</script>
+</body>
+</html>
