@@ -3,7 +3,7 @@
 // One section: bun simulate.ts stalling
 const here = import.meta.dir;
 const section = process.argv[2];
-const SECTIONS = ['length4', 'length6', 'length8', 'length9', 'one6', 'one9', 'boards4', 'boards6', 'boards9', 'stalling', 'score6', 'score9', 'seats6', 'seats9', 'flow', 'combo6', 'combo9', 'last6', 'last9', 'stall6', 'stall9'];
+const SECTIONS = ['length4', 'length6', 'length8', 'length9', 'one6', 'one9', 'boards4', 'boards6', 'boards9', 'stalling', 'score6', 'score9', 'seats6', 'seats9', 'flow', 'combo6', 'combo9', 'last6', 'last9', 'stall6', 'stall9', 'pad6', 'pad9'];
 // The second round, after the first test: bun simulate.ts combos
 const SECOND = SECTIONS.slice(SECTIONS.indexOf('combo6'));
 if (!section || section === 'combos') {
@@ -56,6 +56,13 @@ const size = +section.at(-1)!;
 const rows: any[] = [];
 let title = '';
 
+if (section.startsWith('pad')) {
+	title = 'Survival, 4 players, once the pad blocks the numbers of the row, column and box';
+	for (const lives of [1, 2, 3]) for (const [name, pad] of [['nothing blocked', ''], ['blocked, as many slips', 'same'], ['blocked, fewer slips', 'fewer']]) {
+		const runs = run({ kind: 'survival', size, lives, pad, combo: true, power: 3, full: 'score', marks: 'secret', limit: 'none', equal: false }, 4, 1500);
+		rows.push({ size, lives, pad: name, Turns: f(mean(runs.map(turnsOf)), 0), 'live minutes': f(mean(runs.map(minutes))), 'Mistakes in a Match': f(mean(runs.map(mistakes)), 2), 'somebody out': share(runs.map((r) => r.match.players.some((p: any) => p.out))) });
+	}
+}
 if (section.startsWith('length')) {
 	title = 'Length of a Score Match, by numbers per Turn';
 	for (const players of [2, 4, 8]) for (const numbers of [1, 3, 'any']) {

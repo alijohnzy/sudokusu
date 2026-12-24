@@ -6,5 +6,8 @@ For [this ticket](https://github.com/alijohnzy/sudokusu/issues/43).
 - `bun simulate.ts`: the same rules, played thousands of times. Takes about a minute; `bun simulate.ts stalling` runs one part.
 - `results.txt`: what it printed for the first round. The box picked by the last player comes from there. The owner tried it and did not like it, so the page no longer offers it.
 - `results-combos.txt`: the second round, `bun simulate.ts combos`, with combos, the Extra Move and a Score in Survival.
+- `results-pad.txt`: Survival once the number pad blocks the numbers of the row, column and box ([pull request](https://github.com/alijohnzy/sudokusu/pull/61)), `bun simulate.ts pad9`. The other two files are from before that, so they show too many Mistakes.
+
+The answer: yes, it is fun, and it gets built. The ticket has the details.
 
 The simulated players are a model, not real people. They notice certain numbers after a random time, slip in 1, 3 or 8% of their entries (strong, average, beginner), and guess or write Pencil Marks when they find nothing. Alone on a 9×9 that gives about 0.6, 1.8 and 4.1 Mistakes in 5, 7 and 11 minutes. Trust the differences between rules more than the exact minutes.

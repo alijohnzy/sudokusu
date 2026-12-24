@@ -1,0 +1,30 @@
+
+# Survival, 4 players, once the pad blocks the numbers of the row, column and box
+┌───┬──────┬───────┬────────────────────────┬───────┬──────────────┬─────────────────────┬──────────────┐
+│   │ size │ lives │ pad                    │ Turns │ live minutes │ Mistakes in a Match │ somebody out │
+├───┼──────┼───────┼────────────────────────┼───────┼──────────────┼─────────────────────┼──────────────┤
+│ 0 │ 6    │ 1     │ nothing blocked        │ 12    │ 1.5          │ 0.47                │ 38%          │
+│ 1 │ 6    │ 1     │ blocked, as many slips │ 12    │ 1.5          │ 0.36                │ 31%          │
+│ 2 │ 6    │ 1     │ blocked, fewer slips   │ 12    │ 1.5          │ 0.13                │ 12%          │
+│ 3 │ 6    │ 2     │ nothing blocked        │ 13    │ 1.5          │ 0.46                │ 3%           │
+│ 4 │ 6    │ 2     │ blocked, as many slips │ 13    │ 1.5          │ 0.36                │ 1%           │
+│ 5 │ 6    │ 2     │ blocked, fewer slips   │ 12    │ 1.5          │ 0.13                │ 0%           │
+│ 6 │ 6    │ 3     │ nothing blocked        │ 13    │ 1.5          │ 0.52                │ 0%           │
+│ 7 │ 6    │ 3     │ blocked, as many slips │ 13    │ 1.5          │ 0.41                │ 0%           │
+│ 8 │ 6    │ 3     │ blocked, fewer slips   │ 12    │ 1.5          │ 0.12                │ 0%           │
+└───┴──────┴───────┴────────────────────────┴───────┴──────────────┴─────────────────────┴──────────────┘
+
+# Survival, 4 players, once the pad blocks the numbers of the row, column and box
+┌───┬──────┬───────┬────────────────────────┬───────┬──────────────┬─────────────────────┬──────────────┐
+│   │ size │ lives │ pad                    │ Turns │ live minutes │ Mistakes in a Match │ somebody out │
+├───┼──────┼───────┼────────────────────────┼───────┼──────────────┼─────────────────────┼──────────────┤
+│ 0 │ 9    │ 1     │ nothing blocked        │ 25    │ 6.1          │ 1.06                │ 69%          │
+│ 1 │ 9    │ 1     │ blocked, as many slips │ 25    │ 6.2          │ 0.79                │ 57%          │
+│ 2 │ 9    │ 1     │ blocked, fewer slips   │ 25    │ 6.3          │ 0.23                │ 20%          │
+│ 3 │ 9    │ 2     │ nothing blocked        │ 26    │ 6.5          │ 1.14                │ 16%          │
+│ 4 │ 9    │ 2     │ blocked, as many slips │ 26    │ 6.4          │ 0.83                │ 9%           │
+│ 5 │ 9    │ 2     │ blocked, fewer slips   │ 25    │ 6.3          │ 0.21                │ 1%           │
+│ 6 │ 9    │ 3     │ nothing blocked        │ 26    │ 6.5          │ 1.16                │ 3%           │
+│ 7 │ 9    │ 3     │ blocked, as many slips │ 26    │ 6.5          │ 0.91                │ 1%           │
+│ 8 │ 9    │ 3     │ blocked, fewer slips   │ 25    │ 6.3          │ 0.22                │ 0%           │
+└───┴──────┴───────┴────────────────────────┴───────┴──────────────┴─────────────────────┴──────────────┘

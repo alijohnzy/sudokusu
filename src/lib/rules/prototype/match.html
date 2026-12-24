@@ -559,7 +559,13 @@ const Engine = (() => {
 			const numbers = [];
 			for (let n = 1; n <= size; n++)
 				if (n !== match.solution[cell] && !(match.wrong[cell] & (1 << n))) numbers.push(n);
-			return numbers.length && Math.random() < slip ? pick(numbers) : match.solution[cell];
+			// The pad blocks what the row, column and box have. 'fewer': whoever hits a blocked key notices
+			// and enters the right number. 'same': they slip as often, on the keys that are left.
+			const { pad } = match.rules;
+			const offered = optionsOf(size, match.cells, match.wrong)[cell];
+			const left = pad ? numbers.filter((n) => offered & (1 << n)) : numbers;
+			const chance = pad === 'fewer' ? (slip * left.length) / numbers.length : slip;
+			return left.length && Math.random() < chance ? pick(left) : match.solution[cell];
 		};
 		if (match.declared !== null) {
 			const cell = match.second ? match.declared : match.plan;
@@ -712,13 +718,13 @@ const Engine = (() => {
 const $ = (id) => document.getElementById(id);
 const NAMES = ['You', 'Mila', 'Noah', 'Zoe', 'Ivan', 'Lena', 'Omar', 'Kai'];
 const LEVELS = { mixed: ['average', 'strong', 'average', 'beginner', 'average', 'strong', 'beginner'], strong: Array(7).fill('strong'), beginner: Array(7).fill('beginner') };
-const BASE = { kind: 'score', size: 9, count: 3, others: 'mixed', combo: true, power: 3, numbers: 1, where: 'any', marks: 'secret', limit: 'none', seconds: 0, lives: 2, full: 'score', points: 'one', confirm: true, oneBonus: true, penalty: 1, givens: 'normal', equal: false };
+const BASE = { kind: 'score', size: 9, count: 3, others: 'mixed', combo: true, power: 3, numbers: 1, where: 'any', marks: 'secret', limit: 'none', seconds: 0, lives: 2, full: 'score', points: 'one', confirm: true, oneBonus: true, penalty: 1, givens: 'normal', equal: false, pad: 'same' };
 const SCENES = [
 	['Survival with Score', { kind: 'survival' }, 'Two Lives. A correct number earns 1 point, a Mistake costs a Life and 1 point. When the board is full, the survivor with the highest Score wins. Watch for combos: a number that leaves one empty cell in a row, column or box opens that cell for you too.'],
 	['Score Match', {}, 'The same without Lives. After 3 correct numbers you may use your Extra Move: first pick the cell for your second number, then play the first one. If it is correct, you play the second too.'],
 	['Short Match', { size: 6, count: 2 }, 'A 6×6 against one player, about 11 Turns together. In the simulation, combos open half of the board. Is that exciting, or does the game play itself?'],
 	['Open Pencil Marks', { kind: 'survival', marks: 'open' }, 'Play anywhere. Everyone sees all Pencil Marks, in the colour of the writer, and writing them in one cell takes your Turn. Without a limit, because Score now decides: in the simulation, whoever only writes marks almost never wins.'],
-	['One Life', { kind: 'survival', lives: 1, count: 4 }, 'For more danger: the first Mistake puts you out. In the simulation, somebody goes out in 2 of 3 Matches on a 9×9. With two Lives it is about 1 in 6.'],
+	['One Life', { kind: 'survival', lives: 1, count: 4 }, 'For more danger: the first Mistake puts you out. In the simulation, somebody goes out in 20 to 57% of the Matches on a 9×9, now that the keys block the row and column too. With two Lives it is 1 to 9%.'],
 	['Alone, with combos', { count: 1, power: 0, confirm: false }, 'Your normal game with combos, to feel them there. On a 9×9 they open about 2 of every 5 empty cells. Is that still enough to solve?'],
 	['Alone, without', { count: 1, power: 0, confirm: false, combo: false }, 'The normal game as it is today, to compare.']
 ];
