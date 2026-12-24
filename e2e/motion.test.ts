@@ -8,7 +8,8 @@ import {
 	paused,
 	startGame,
 	startPage,
-	unfinishedGame
+	unfinishedGame,
+	watchMovement
 } from './player';
 
 test.beforeEach(async ({ page }) => {
@@ -84,20 +85,7 @@ test('the board celebrates before the finish screen, and a tap skips that', asyn
 for (const reducedMotion of ['reduce', 'no-preference'] as const) {
 	test(`what moves with "${reducedMotion}"`, async ({ page }) => {
 		await page.emulateMedia({ reducedMotion });
-		await page.addInitScript(() => {
-			const moving = new Set<string>();
-			const look = () => {
-				for (const animation of document.getAnimations()) {
-					const frames = (animation.effect as KeyframeEffect).getKeyframes();
-					for (const property of frames.flatMap((frame) => Object.keys(frame))) {
-						if (/transform|scale|height|width|top|left/.test(property)) moving.add(property);
-					}
-				}
-				requestAnimationFrame(look);
-			};
-			look();
-			Object.assign(window, { moving });
-		});
+		const moved = await watchMovement(page);
 		// The setting has to be there before the first window opens
 		await page.reload();
 
@@ -111,10 +99,7 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
 		await finishScreen(page).getByRole('button', { name: 'Home' }).click();
 		await expect(startPage(page)).toBeVisible();
 
-		const moving = await page.evaluate(() => [
-			...(window as unknown as { moving: Set<string> }).moving
-		]);
-		expect(moving.sort()).toEqual(
+		expect(await moved()).toEqual(
 			reducedMotion === 'reduce' ? [] : ['height', 'transform', 'width']
 		);
 	});

@@ -1,18 +1,17 @@
 import { expect, test, type Page } from '@playwright/test';
-import { accountButton, newName, press, signIn, signInButton, signUp } from '../player';
+import {
+	accountButton,
+	newName,
+	newNickname,
+	nicknameField,
+	pick,
+	press,
+	signIn,
+	signInButton,
+	signUp
+} from '../player';
 
 const nicknameWindow = (page: Page) => page.getByRole('dialog', { name: 'Nickname' });
-const nicknameField = (page: Page) => page.getByRole('textbox', { name: 'Nickname' });
-
-/** Only these letters, because others could make a blocked word by chance */
-const newNickname = () =>
-	`Ada ${Array.from({ length: 12 }, () => 'lmrvwxyz'[Math.floor(Math.random() * 8)]).join('')}`;
-
-async function pick(page: Page, nickname: string) {
-	await nicknameField(page).fill(nickname);
-	await press(page, 'Use this name');
-}
-
 test('a new player picks a Nickname, and has it on every device', async ({ page, browser }) => {
 	const name = newName();
 	const [nickname, another] = [newNickname(), newNickname()];

@@ -116,6 +116,30 @@ export class Account {
 	isDeleted = (player: string): Promise<boolean> =>
 		this.#call((http, api) => http.query(api.players.isDeleted, { player })).catch(() => false);
 
+	/**
+	 * Asks the backend something that stays up to date. Visitors get a connection too, only for this.
+	 * For an effect, which calls it again when the sign-in changes.
+	 */
+	follow(ask: (connection: Connection) => () => void, onFail: () => void): (() => void) | void {
+		if (this.connection) return ask(this.connection);
+		if (!this.isSignedOut) return;
+		let isOver = false;
+		let stop = () => {};
+		import('./backend.ts').then(({ ConvexClient, api }) => {
+			if (isOver) return;
+			const client = new ConvexClient(this.url);
+			const stopAsking = ask({ client, api });
+			stop = () => {
+				stopAsking();
+				client.close();
+			};
+		}, onFail);
+		return () => {
+			isOver = true;
+			stop();
+		};
+	}
+
 	async #finishSignIn({ code, state, problem }: AnswerOfGoogle): Promise<void> {
 		// The player pressed Cancel
 		if (problem === 'access_denied') return;

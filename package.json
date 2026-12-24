@@ -18,6 +18,7 @@
 		"test:e2e": "playwright test"
 	},
 	"devDependencies": {
+		"@convex-dev/aggregate": "^0.4.1",
 		"@convex-dev/auth": "^2.1.0",
 		"@convex-dev/rate-limiter": "^0.5.0",
 		"@eslint/compat": "^2.1.1",
