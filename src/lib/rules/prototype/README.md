@@ -7,6 +7,7 @@ For [this ticket](https://github.com/alijohnzy/sudokusu/issues/43).
 - `results.txt`: what it printed for the first round. The box picked by the last player comes from there. The owner tried it and did not like it, so the page no longer offers it.
 - `results-combos.txt`: the second round, `bun simulate.ts combos`, with combos, the Extra Move and a Score in Survival.
 - `results-pad.txt`: Survival once the number pad blocks the numbers of the row, column and box ([pull request](https://github.com/alijohnzy/sudokusu/pull/61)), `bun simulate.ts pad9`. The other two files are from before that, so they show too many Mistakes.
+- `bun rules.ts`: the figures behind [the final rules](https://github.com/alijohnzy/sudokusu/issues/44): when the Extra Move comes, an equal Score, the order of players, endless marking and Lives. Takes about half a minute and prints `results-rules.txt`. The page still plays the older rules: the Extra Move after 3, the same order all the time, and no limit on marks.
 
 The answer: yes, it is fun, and it gets built. The ticket has the details.
 
