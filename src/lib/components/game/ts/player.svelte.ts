@@ -1,8 +1,10 @@
 import { SvelteMap } from 'svelte/reactivity';
 import { browser } from '$app/env';
 import type { Size } from '#lib/rules/board.ts';
-import { levelAt, levelPath, type LevelPath } from '#lib/rules/level.ts';
+import { dayOf, keptSince, readDaily } from '#lib/rules/daily.ts';
+import { levelPath, type Level, type LevelPath } from '#lib/rules/level.ts';
 import { starsFor } from '#lib/rules/stars.ts';
+import { Daily } from './daily.svelte';
 import {
 	fetchFromIndexedDB,
 	GAME_STORE,
@@ -51,6 +53,7 @@ export class Player {
 	/** Another tab has saved something that this one does not know */
 	isOutdated = false;
 	sync = new Sync(this);
+	daily = new Daily();
 	/** The statistics of every device of the player together */
 	totals = $derived(
 		this.sync.otherDevices.reduce((sum, there) => addStatistics(sum, there), this.statistics)
@@ -64,6 +67,13 @@ export class Player {
 	/** One game for each Level, so that a page keeps showing the right one */
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- no page depends on it
 	private levelGames = new Map<LevelPath, SudokuGame>();
+
+	/** The first Level of today that the player has not finished, or null */
+	get nextDaily(): LevelPath | null {
+		const { today, isOver } = this.daily;
+		const levels = (!isOver && today?.levels) || [];
+		return levels.find(({ level }) => !this.results.has(level))?.level ?? null;
+	}
 
 	constructor() {
 		if (!browser) return;
@@ -87,9 +97,12 @@ export class Player {
 	private async loadLevels(): Promise<void> {
 		const { started, results } = await loadLevels();
 		for (const [path, result] of results) this.results.set(path, result);
+		const since = keptSince(dayOf(Date.now()));
 		for (const [path, saved] of started) {
 			// Another tab may have finished it
 			if (this.results.has(path)) continue;
+			// The account forgets it too
+			if ((readDaily(path)?.day ?? since) < since) continue;
 			const game = this.levelGame(path);
 			if (game.load(saved, saved.timeElapsed)) this.startedLevels.set(path, game);
 			game.playedAt = saved.playedAt;
@@ -193,9 +206,8 @@ export class Player {
 	}
 
 	/** Where the player is on another device, unless they are further here. */
-	takePlace(place: Place): Entry[] {
-		const level = levelAt(place.level);
-		if (!level || this.results.has(level.path)) return [];
+	takePlace(place: Place, level: Level): Entry[] {
+		if (this.results.has(level.path)) return [];
 		const started = this.startedLevels.get(level.path);
 		if (started && (started === this.runningGame || started.timeElapsed >= place.time)) return [];
 		const game = this.levelGame(level.path, level.size);

@@ -1,5 +1,6 @@
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import { BOX, makeBoard, type Cells, type Size } from '#lib/rules/board.ts';
+import { endOf, readDaily } from '#lib/rules/daily.ts';
 import type { Level, LevelPath } from '#lib/rules/level.ts';
 import { cutToTenths } from '#lib/rules/result.ts';
 import { gameEntry, levelEntry, save, type Entry } from './indexedDB';
@@ -28,7 +29,10 @@ export class SudokuGame {
 	size: Size | 0 = $state(0);
 	/** The address of a Level, or null for a normal game */
 	path: LevelPath | null = $state(null);
-	/** A Replay changes neither the Result nor the statistics, and is not saved */
+	/**
+	 * A Replay changes neither the Result nor the statistics, and is not saved. The same goes for a
+	 * Daily Level that somebody starts after its day.
+	 */
 	isReplay = $state(false);
 	/** In seconds */
 	timeElapsed = $state(0);
@@ -62,9 +66,11 @@ export class SudokuGame {
 		this.player.save(this);
 	}
 
-	/** Starts the Attempt, or a Replay when the player already has a Result. */
+	/** Starts the Attempt, or plays just for fun when there can be none any more. */
 	startLevel({ path, size, givens, solution }: Level) {
-		this.isReplay = this.player.results.has(path);
+		const daily = readDaily(path);
+		const isTooLate = !!daily && Date.now() >= endOf(daily.day);
+		this.isReplay = this.player.results.has(path) || isTooLate;
 		this.setBoard(size, givens, solution);
 		if (this.isReplay) return;
 		this.player.startedLevels.set(path, this);

@@ -43,11 +43,11 @@ Browser tests need `bunx playwright install chromium` once per Playwright versio
 
 ## Architecture
 
-There are three routes for the game, all with `ssr = false`. Everything they show lives in `src/lib/components/game/`, except the rules.
+There are four routes for the game, all with `ssr = false`. Everything they show lives in `src/lib/components/game/`, except the rules.
 
 - `/` renders `StartPage.svelte`.
 - `/play` renders `Sudoku.svelte` with the normal game, and goes to `/` when there is none.
-- `/classic/[size]/[board]` is a Level. It renders `LevelPage.svelte`, and `Sudoku.svelte` once the Attempt is started.
+- `/classic/[size]/[board]` and `/daily/[day]/[size]` are Levels. They render `LevelPage.svelte`, and `Sudoku.svelte` once the Attempt is started.
 - Change pages with `travel()` (`utils/travel.ts`). It lets the element with `view-transition-name: game` grow or shrink into the one on the other page, and lets taps through meanwhile.
 - The clock starts when a player opens `/play` from the start page, and stays paused after a reload, the Back button, or sharing.
 
@@ -87,7 +87,7 @@ There are three routes for the game, all with `ssr = false`. Everything they sho
 
 **Persistence** is in the browser only:
 
-- IndexedDB `sudokusuDB` (`ts/indexedDB.ts`): the game is stored under key `gameState` and the statistics under key `statistics`, both in the `gameState` store. Its time is in `timeState`, together with the playing time of all games. Started Levels are under `started:<path>`, with their time, and Results under `result:<path>`. What the device knows about the account is under `account`. `changeSaved` changes everything except Levels in one step. The `statsState` store is unused. One connection stays open, and every save commits at once: a save made while the page closes is lost if it has to open the database first. For the same reason, save what belongs together with one call of `save`, because a closing page may lose the second one. Values go through `JSON.stringify`, so the `guess` sets are converted to arrays on save and rebuilt as `SvelteSet` in `load`. A new object store needs a higher `DB_VERSION`, and then older versions of the game cannot open the database any more.
+- IndexedDB `sudokusuDB` (`ts/indexedDB.ts`): the game is stored under key `gameState` and the statistics under key `statistics`, both in the `gameState` store. Its time is in `timeState`, together with the playing time of all games. Started Levels are under `started:<path>`, with their time, and Results under `result:<path>`. What the device knows about the account is under `account`, and the boards of Daily Levels are under `board:<path>`. `changeSaved` changes everything except Levels in one step. The `statsState` store is unused. One connection stays open, and every save commits at once: a save made while the page closes is lost if it has to open the database first. For the same reason, save what belongs together with one call of `save`, because a closing page may lose the second one. Values go through `JSON.stringify`, so the `guess` sets are converted to arrays on save and rebuilt as `SvelteSet` in `load`. A new object store needs a higher `DB_VERSION`, and then older versions of the game cannot open the database any more.
 - `localStorage`: `gamemode-size`, `tutorial-completed`, `whats-new`, and `theme` only when the player picked other colours than the device. `sudoku-dark-mode` from older versions means nothing, because the button never worked then.
 
 **Service worker** (`src/service-worker/index.ts`) makes the game open without a connection after one visit.
@@ -149,6 +149,15 @@ There are three routes for the game, all with `ssr = false`. Everything they sho
 - `isPublic` says whether the player has a Nickname. Hiding, showing and deleting a player go through 100 Results at a time. The list looks up every Nickname, so a hidden player is gone from it at once, and the numbers follow.
 - Hidden and signed-out players see their own row with `nickname: null`, which the game marks as only visible to them. The device sends its own Result along for as long as the account does not have it.
 - It has to say when it cannot be reached, because an empty Leaderboard means that nobody has finished the Level.
+
+**Daily Levels** (`src/convex/daily.ts`, `src/lib/rules/daily.ts`, `ts/daily.svelte.ts`, `DailyLevels.svelte`) are four boards a day, one for every Size except 2×2, and only there while there is a backend.
+
+- A day goes from midnight to midnight UTC. A Result counts when it reaches the backend before the end, by the clock of the backend. Afterwards the Leaderboard is final and the board can only be played for fun, which works like a Replay.
+- The address, `/daily/2026-12-24/9x9`, does not hold the board, because nobody may see it before its day. So `levelAt` knows only shared Levels, and `findLevel` finds any Level, in the game and in the backend. The device keeps the Givens under `board:<path>`, to play without a connection.
+- `keepUp` makes the boards for a week ahead and opens the ones of today. It runs at midnight and every hour, and running it again changes nothing. Queries never read the clock: they go by `isOpen`, because Convex would keep giving the old answer.
+- A started Daily Level goes away after 30 days, on the device and in the account. Results stay.
+- The start page asks for the numbers when it opens, and is not live. `account.ask` asks one question and gives up after 5 seconds.
+- `utils/day.svelte.ts` has everything on the screen that depends on the time of day.
 
 **About and Privacy** (`src/routes/about`, `src/routes/privacy`, `TextPage.svelte`) are prerendered and work without JavaScript. Links from the game to them need `data-sveltekit-reload`. The privacy page makes promises: a change to what is saved, sent or loaded from elsewhere must change its text and date too. `e2e/pages.test.ts` fails when the game sends something or contacts another server.
 

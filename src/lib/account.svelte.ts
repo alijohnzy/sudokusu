@@ -1,9 +1,10 @@
 import { AuthClient, type AuthState } from '@convex-dev/auth/browser';
-import type { ConvexClient } from 'convex/browser';
+import type { ConnectionState, ConvexClient } from 'convex/browser';
 import { browser } from '$app/env';
 import { PUBLIC_CONVEX_URL } from '$app/env/public';
 import type { NicknameProblem } from '../convex/players.ts';
 import { isOldAddress } from './moving.ts';
+import type { Streak } from './rules/daily.ts';
 import { tidyNickname } from './rules/nickname.ts';
 
 /** What the browser remembers while the player is at Google */
@@ -19,6 +20,13 @@ const NICKNAME_PROBLEMS: Record<NicknameProblem, string> = {
 	TOO_MANY: 'You can change your Nickname 5 times a day. Please try again tomorrow.'
 };
 
+/** How long a question to the backend may take, in milliseconds */
+const PATIENCE = 5000;
+
+/** False once connecting has failed. Not from navigator.onLine, which is sometimes wrong. */
+export const isUp = ({ isWebSocketConnected, connectionRetries }: ConnectionState) =>
+	isWebSocketConnected || !connectionRetries;
+
 /** Who is signed in on this device. Playing never waits for any of this. */
 export class Account {
 	/** Why the last thing did not work, for the player to read */
@@ -27,6 +35,8 @@ export class Account {
 	isBusy = $state(false);
 	/** Null while the player is hidden, and undefined until they have chosen */
 	nickname = $state(savedNickname());
+	/** Null before the first Daily Level, and undefined while it is not known */
+	streak: Streak | null | undefined = $state.raw();
 	/** True when the backend has just said that this player never chose a Nickname or to stay hidden */
 	isNew = $state(false);
 
@@ -37,6 +47,8 @@ export class Account {
 	isSignedOut = $derived(!this.#session.isLoading && !this.#session.isAuthenticated);
 	/** Only there while signed in. Without the internet it waits and connects again by itself. */
 	connection: Connection | null = $state.raw(null);
+	/** Whether what a signed-in player does arrives right now */
+	isReachable = $state(true);
 
 	#auth: AuthClient;
 
@@ -59,7 +71,10 @@ export class Account {
 		});
 		this.#auth.subscribe(() => {
 			this.#session = this.#auth.getSnapshot();
-			if (this.isSignedOut) this.#update(undefined, false);
+			if (this.isSignedOut) {
+				this.#update(undefined, false);
+				this.streak = undefined;
+			}
 			this.#connect();
 		});
 	}
@@ -140,6 +155,18 @@ export class Account {
 		};
 	}
 
+	/** Asks the backend something once. Fails when the answer does not come soon. */
+	async ask<Answer>(
+		question: (client: Pick<Http, 'query'>, api: Backend['api']) => Promise<Answer>
+	): Promise<Answer> {
+		const { connection } = this;
+		if (connection && !isUp(connection.client.connectionState())) throw new Error('No connection');
+		return Promise.race([
+			connection ? question(connection.client, connection.api) : this.#call(question),
+			new Promise<never>((_, reject) => setTimeout(() => reject(new Error('No answer')), PATIENCE))
+		]);
+	}
+
 	async #finishSignIn({ code, state, problem }: AnswerOfGoogle): Promise<void> {
 		// The player pressed Cancel
 		if (problem === 'access_denied') return;
@@ -201,9 +228,11 @@ export class Account {
 			const client = new ConvexClient(this.url, { initialAuthTokenReuse: true });
 			client.setAuth(this.#fetchToken);
 			client.onUpdate(api.players.me, {}, (me) => {
-				if (me) this.#update(me.nickname, me.nickname === undefined);
-				else this.#auth.signOut();
+				if (!me) return void this.#auth.signOut();
+				this.#update(me.nickname, me.nickname === undefined);
+				this.streak = me.streak ?? null;
 			});
+			client.subscribeToConnectionState((state) => (this.isReachable = isUp(state)));
 			this.connection = { client, api };
 		} else if (!this.isSignedIn && this.connection) {
 			this.connection.client.close();

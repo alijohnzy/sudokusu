@@ -2,10 +2,11 @@
 import { getAuthUserId } from '@convex-dev/auth/server';
 import { ConvexError, v, type Infer } from 'convex/values';
 import { BOX } from '../lib/rules/board.ts';
-import { levelAt } from '../lib/rules/level.ts';
+import { continueStreak, dayOf, endOf, keptSince } from '../lib/rules/daily.ts';
 import { cutToTenths, shortestTime } from '../lib/rules/result.ts';
 import type { Id } from './_generated/dataModel';
 import { mutation, query, type MutationCtx, type QueryCtx } from './_generated/server';
+import { findLevel } from './daily';
 import { addResult, findResult } from './leaderboards';
 import { limits } from './limits';
 import { signedInPlayer } from './players';
@@ -22,6 +23,8 @@ const vNote = v.union(
 	v.literal('SAVED_PLACE'),
 	/** Refused */
 	v.literal('TOO_FAST'),
+	/** The day of the Daily Level had ended */
+	v.literal('TOO_LATE'),
 	v.literal('BROKEN')
 );
 const vAnswer = vResult.extend({ note: v.optional(vNote) });
@@ -134,7 +137,7 @@ async function saveResult(
 	sent: Result
 ): Promise<Answer | null> {
 	const { level } = sent;
-	const board = levelAt(level);
+	const board = await findLevel(ctx, level);
 	if (!board || !isTime(sent.time) || !isCount(sent.mistakes)) return { ...sent, note: 'BROKEN' };
 	const result = { ...sent, time: cutToTenths(sent.time) };
 
@@ -149,6 +152,7 @@ async function saveResult(
 		};
 	}
 	if (sent.time < shortestTime(board.givens)) return { ...sent, note: 'TOO_FAST' };
+	if (board.day && Date.now() >= endOf(board.day)) return { ...sent, note: 'TOO_LATE' };
 	const { ok } = await limits.limit(ctx, 'finishLevel', { key: player });
 	if (!ok) return null;
 
@@ -157,15 +161,24 @@ async function saveResult(
 	const time = Math.max(result.time, cutToTenths(place?.time ?? 0));
 	const mistakes = Math.max(result.mistakes, place?.mistakes ?? 0);
 	await addResult(ctx, { player, level, time, mistakes });
+	if (board.day) await keepStreak(ctx, player, board.day);
 	const isHigher = time > result.time || mistakes > result.mistakes;
 	return { level, time, mistakes, ...(isHigher && { note: 'SAVED_PLACE' }) };
+}
+
+async function keepStreak(ctx: MutationCtx, player: Id<'players'>, day: string): Promise<void> {
+	const { streak } = (await ctx.db.get('players', player))!;
+	await ctx.db.patch('players', player, { streak: continueStreak(streak, day) });
 }
 
 /** Keeps the place with more playing time. */
 async function savePlace(ctx: MutationCtx, player: Id<'players'>, place: Place): Promise<void> {
 	const known = await findPlace(ctx, player, place.level);
 	if (known && known.time >= place.time) return;
-	if (!isPlace(place) || (await findResult(ctx, player, place.level))) return;
+	const board = await findLevel(ctx, place.level);
+	if (!board || !isPlace(place, board.size, board.givens.length)) return;
+	if (board.day && board.day < keptSince(dayOf(Date.now()))) return;
+	if (await findResult(ctx, player, place.level)) return;
 	const mistakes = Math.max(place.mistakes, known?.mistakes ?? 0);
 	if (known) await ctx.db.patch('startedLevels', known._id, { ...place, mistakes });
 	else await ctx.db.insert('startedLevels', { ...place, player });
@@ -174,14 +187,14 @@ async function savePlace(ctx: MutationCtx, player: Id<'players'>, place: Place):
 const isTime = (value: number) => Number.isFinite(value) && value >= 0;
 const isCount = (value: number) => Number.isInteger(value) && value >= 0;
 
-function isPlace({ level, numbers, pencilMarks, time, mistakes }: Place): boolean {
-	const board = levelAt(level);
-	if (!board || !isTime(time) || !isCount(mistakes)) return false;
-	const { size, givens } = board;
+function isPlace(place: Place, size: number, cells: number): boolean {
+	const { numbers, pencilMarks, time, mistakes } = place;
 	return (
-		numbers.length === givens.length &&
+		isTime(time) &&
+		isCount(mistakes) &&
+		numbers.length === cells &&
 		numbers.every((number) => isCount(number) && number <= size) &&
-		pencilMarks.length === givens.length &&
+		pencilMarks.length === cells &&
 		pencilMarks.every(
 			(marks) =>
 				marks.length <= size && marks.every((mark) => isCount(mark) && mark > 0 && mark <= size)

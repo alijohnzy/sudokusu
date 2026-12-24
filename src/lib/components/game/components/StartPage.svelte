@@ -1,6 +1,6 @@
 <!--
 @component
-Where the game opens: the unfinished game, and a new one for every Size.
+Where the game opens: the Levels of today, unfinished games, and a new one for every Size.
 -->
 <script lang="ts">
 	import { resolve } from '$app/paths';
@@ -9,12 +9,17 @@ Where the game opens: the unfinished game, and a new one for every Size.
 	import { hasArrived, isApple, isInstalled, isOldAddress, pasteData } from '#lib/moving.ts';
 	import { unreadNews } from '#lib/news.ts';
 	import { SIZES, type Size } from '#lib/rules/board.ts';
+	import { dayOf, readDaily } from '#lib/rules/daily.ts';
+	import type { LevelPath } from '#lib/rules/level.ts';
 	import { starsFor } from '#lib/rules/stars.ts';
 	import { getPlayer } from '../ts';
 	import { fetchFromIndexedDB } from '../ts/indexedDB';
+	import type { SudokuGame } from '../ts/sudoku.svelte';
+	import { dayName } from '../utils/day.svelte.ts';
 	import { formatTime } from '../utils/formatTime';
 	import { travel, type GamePath } from '../utils/travel';
 	import AccountWindow from './AccountWindow.svelte';
+	import DailyLevels from './DailyLevels.svelte';
 	import Dialog from './Dialog.svelte';
 	import Logo from './Logo.svelte';
 	import MovedWindow from './MovedWindow.svelte';
@@ -30,16 +35,27 @@ Where the game opens: the unfinished game, and a new one for every Size.
 			player.normalGame,
 			...[...player.startedLevels.values()].sort((a, b) => b.playedAt - a.playedAt)
 		]
-			.filter((game) => game.path || game.isUnfinished)
+			.filter((game) => (game.path ? !isToday(game.path) : game.isUnfinished))
 			.map((game) => ({
 				address: (game.path ?? '/play') as GamePath,
-				title: game.path
-					? `${game.size}×${game.size} Level`
-					: `Your ${game.size}×${game.size} game`,
+				title: titleOf(game),
 				stars: starsFor(game.mistakes.current),
 				time: formatTime(game.timeElapsed)
 			}))
 	});
+	/** These have a card of their own, unless today's Levels need a connection */
+	function isToday(path: LevelPath) {
+		const { today, isReachable } = player.daily;
+		const day = today?.day ?? (isReachable && dayOf(Date.now()));
+		return !!account && readDaily(path)?.day === day;
+	}
+
+	function titleOf({ path, size }: SudokuGame): string {
+		const daily = path && readDaily(path);
+		if (daily) return `${size}×${size} Daily Level, ${dayName(daily.day, 'short')}`;
+		return path ? `${size}×${size} Level` : `Your ${size}×${size} game`;
+	}
+
 	/** While a game opens, this page keeps still */
 	let frozen = $state.raw<typeof now>();
 	const shown = $derived(frozen ?? now);
@@ -108,6 +124,10 @@ Where the game opens: the unfinished game, and a new one for every Size.
 				.filter(Boolean)
 				.join(' and ')}.`
 		)}
+	{/if}
+
+	{#if account}
+		<DailyLevels {account} {shared} onOpen={(path) => open(path, path)} />
 	{/if}
 
 	{#if shown.unfinished.length}

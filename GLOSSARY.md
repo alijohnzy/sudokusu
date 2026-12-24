@@ -12,6 +12,10 @@ _Avoid_: Puzzle, map, difficulty
 A Level that every player gets on the same day. Each day has one per Size, except 2×2.
 _Avoid_: Daily puzzle, daily board
 
+**Streak**:
+The days in a row on which a player finished at least one Daily Level before its day ended.
+_Avoid_: Series, run, chain
+
 **Givens**:
 The numbers already filled in when a board starts.
 _Avoid_: Fixed cells, clues, hints

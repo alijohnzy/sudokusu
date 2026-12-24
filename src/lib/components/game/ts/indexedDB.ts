@@ -1,3 +1,4 @@
+import type { Cells } from '#lib/rules/board.ts';
 import type { LevelPath } from '#lib/rules/level.ts';
 import type {
 	Result,
@@ -21,6 +22,8 @@ const DB_VERSION = 2;
 const STARTED = 'started:';
 const RESULT = 'result:';
 const ACCOUNT = 'account';
+/** The Givens of a Daily Level, because its address does not have them */
+const BOARD = 'board:';
 
 let connection: Promise<IDBDatabase> | null = null;
 
@@ -183,6 +186,22 @@ export async function fetchFromIndexedDB(key: string): Promise<unknown> {
 	} catch (error) {
 		console.error('Error fetching data from IndexedDB:', error);
 		throw error;
+	}
+}
+
+export const loadBoard = (path: LevelPath) =>
+	fetchFromIndexedDB(BOARD + path).catch(() => undefined) as Promise<Cells | undefined>;
+
+/** Also removes the boards from before the day `since`. */
+export async function saveBoards(boards: [LevelPath, Cells][], since?: string): Promise<void> {
+	try {
+		await run(GAME_STORE, 'readwrite', (store) => {
+			for (const [path, givens] of boards) store.put(givens, BOARD + path);
+			const first = `${BOARD}/daily/`;
+			return store.delete(IDBKeyRange.bound(first, first + (since ?? '')));
+		});
+	} catch (error) {
+		console.error('Error saving the Daily Levels:', error);
 	}
 }
 

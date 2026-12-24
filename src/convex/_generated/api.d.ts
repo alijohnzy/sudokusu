@@ -10,6 +10,8 @@
 
 import type * as auth from "../auth.js";
 import type * as blockedWords from "../blockedWords.js";
+import type * as crons from "../crons.js";
+import type * as daily from "../daily.js";
 import type * as leaderboards from "../leaderboards.js";
 import type * as limits from "../limits.js";
 import type * as owner from "../owner.js";
@@ -26,6 +28,8 @@ import type {
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
   blockedWords: typeof blockedWords;
+  crons: typeof crons;
+  daily: typeof daily;
   leaderboards: typeof leaderboards;
   limits: typeof limits;
   owner: typeof owner;

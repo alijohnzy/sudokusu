@@ -1,4 +1,6 @@
+import { readDaily } from '#lib/rules/daily.ts';
 import type { LevelPath } from '#lib/rules/level.ts';
+import { dayName } from './day.svelte.ts';
 
 /** How long "Link copied" stays, in milliseconds */
 const NOTICE = 4000;
@@ -13,8 +15,10 @@ export const wasCopied = (path: LevelPath) => (last?.path === path ? last.isCopi
 export async function shareLink(path: LevelPath): Promise<void> {
 	last = null;
 	const url = location.origin + path;
-	const size = path.split('/')[2].replace('x', '×');
-	const text = `SudokuSu: a ${size} Level. Same board for everyone. Can you beat it?`;
+	const daily = readDaily(path);
+	const text = daily
+		? `SudokuSu: the ${daily.size}×${daily.size} Level of ${dayName(daily.day)}. Can you beat me?`
+		: `SudokuSu: a ${path.split('/')[2].replace('x', '×')} Level. Same board for everyone. Can you beat it?`;
 
 	if (navigator.share && matchMedia('(pointer: coarse)').matches) {
 		try {

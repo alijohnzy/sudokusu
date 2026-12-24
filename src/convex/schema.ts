@@ -19,7 +19,7 @@ export const vStatistics = v.object({
 	totalGamesWon: v.number()
 });
 
-/** `level` is the address of the Level, which holds its whole board. Times are in seconds. */
+/** `level` is the address of the Level. Times are in seconds. */
 export const vResult = v.object({ level: v.string(), time: v.number(), mistakes: v.number() });
 
 /** Where a player stopped in a started Level */
@@ -29,6 +29,8 @@ export const vPlace = vResult.extend({
 	pencilMarks: v.array(v.array(v.number()))
 });
 
+export const vStreak = v.object({ last: v.string(), days: v.number(), longest: v.number() });
+
 // Everything of a player has to go in deletePlayer
 export default defineSchema({
 	/** One for every account. Google's account number is with the sign-in, never in here. */
@@ -36,7 +38,9 @@ export default defineSchema({
 		/** Null when the player stays hidden, and missing until they have chosen */
 		nickname: v.optional(v.union(v.string(), v.null())),
 		/** The same for "Ada" and "ADA", so that only one player has it */
-		nicknameKey: v.optional(v.string())
+		nicknameKey: v.optional(v.string()),
+		/** Of days with a Daily Level, see daily.ts in the rules */
+		streak: v.optional(vStreak)
 	}).index('by_nicknameKey', ['nicknameKey']),
 	/** So that a device that was offline finds out. The id says nothing about who it was. */
 	deletedPlayers: defineTable({ player: v.id('players') }).index('by_player', ['player']),
@@ -46,10 +50,20 @@ export default defineSchema({
 		device: v.string(),
 		statistics: vStatistics
 	}).index('by_player_device', ['player', 'device']),
-	startedLevels: defineTable(vPlace.extend({ player: v.id('players') })).index('by_player_level', [
-		'player',
-		'level'
-	]),
+	startedLevels: defineTable(vPlace.extend({ player: v.id('players') }))
+		.index('by_player_level', ['player', 'level'])
+		.index('by_level', ['level']),
+	/** Shared Levels are not in here, because their address has the board */
+	dailyLevels: defineTable({
+		/** Such as 2026-12-24 */
+		day: v.string(),
+		size: v.number(),
+		givens: v.array(v.number()),
+		/** False until the day starts, because nobody may see the board before */
+		isOpen: v.boolean()
+	})
+		.index('by_day_size', ['day', 'size'])
+		.index('by_isOpen_day_size', ['isOpen', 'day', 'size']),
 	/** Only leaderboards.ts writes in here */
 	results: defineTable(
 		vResult.extend({
@@ -63,7 +77,8 @@ export default defineSchema({
 		.index('by_player', ['player'])
 		.index('by_player_level', ['player', 'level'])
 		.index('by_player_isPublic', ['player', 'isPublic'])
-		.index('by_level_isPublic_ranking', ['level', 'isPublic', 'ranking']),
+		.index('by_level_isPublic_ranking', ['level', 'isPublic', 'ranking'])
+		.index('by_level_isPublic_time', ['level', 'isPublic', 'time']),
 	/** Always empty in the live game, see testPlayers.ts */
 	testPlayers: defineTable({ name: v.string(), player: v.id('players') }).index('by_name', ['name'])
 });

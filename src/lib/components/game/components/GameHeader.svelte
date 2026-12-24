@@ -1,9 +1,10 @@
 <script lang="ts">
 	import { starsFor } from '#lib/rules/stars.ts';
-	import { getSudokusuContent } from '../ts';
+	import { getPlayer, getSudokusuContent } from '../ts';
 	import { formatTime } from '../utils/formatTime';
 	import Stars from './Stars.svelte';
 
+	const player = getPlayer();
 	const game = getSudokusuContent();
 	const stars = $derived(starsFor(game.mistakes.current));
 </script>
@@ -16,7 +17,9 @@
 	<div class="flex flex-col items-center">
 		<span class="tabular-nums">Time: {formatTime(game.timeElapsed)}</span>
 		{#if game.isReplay}
-			<span class="rounded bg-violet-600 px-2 text-sm text-white">Replay</span>
+			<span class="rounded bg-violet-600 px-2 text-sm text-white">
+				{player.results.has(game.path!) ? 'Replay' : 'Just for fun'}
+			</span>
 		{/if}
 	</div>
 	<div class="flex gap-2">

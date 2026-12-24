@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import { findSolution } from '../src/lib/rules/board.ts';
 
 // What a player does, shared by all tests
 
@@ -100,6 +101,22 @@ export async function solve(page: Page, { mistakes = 0, solution = SOLUTION } = 
 		await page.keyboard.press(String(right));
 	}
 	await expect(finishScreen(page)).toBeVisible();
+}
+
+/** Of the 4×4 on the screen */
+export async function solutionOf(page: Page): Promise<string> {
+	const shown = await cells(page).evaluateAll((cells) =>
+		cells.map((cell) => {
+			const { dataset, textContent } = cell as HTMLElement;
+			return { at: dataset.cell!, number: Number(textContent) || 0 };
+		})
+	);
+	const givens = Array<number>(16).fill(0);
+	for (const { at, number } of shown) {
+		const [x, y] = at.split('-').map(Number);
+		givens[4 * (y - 1) + x - 1] = number;
+	}
+	return findSolution(4, givens)!.join('');
 }
 
 export const signInButton = (page: Page) =>

@@ -4,6 +4,9 @@ import { createFunctionHandle, type FunctionReturnType } from 'convex/server';
 import { ConvexError, v } from 'convex/values';
 import { components, internal } from './_generated/api';
 import { env, internalMutation, mutation } from './_generated/server';
+import { makeBoard } from '../lib/rules/board.ts';
+import { addDays, dayOf } from '../lib/rules/daily.ts';
+import { LEVEL_SIZES } from '../lib/rules/level.ts';
 import { LIFETIMES } from './auth';
 
 const settings = {
@@ -39,6 +42,26 @@ export const signIn = mutation({
 		const player = ctx.db.normalizeId('players', tokens.userId)!;
 		await ctx.db.insert('testPlayers', { name, player });
 		return tokens;
+	}
+});
+
+/** A new backend has no yesterday. */
+export const makeYesterday = mutation({
+	args: {},
+	returns: v.null(),
+	handler: async (ctx) => {
+		if (env.TEST_PLAYERS !== 'yes') throw new ConvexError('NO_TEST_PLAYERS');
+		const day = addDays(dayOf(Date.now()), -1);
+		for (const size of LEVEL_SIZES) {
+			const known = await ctx.db
+				.query('dailyLevels')
+				.withIndex('by_day_size', (q) => q.eq('day', day).eq('size', size))
+				.unique();
+			if (known) continue;
+			const { givens } = makeBoard(size);
+			await ctx.db.insert('dailyLevels', { day, size, givens, isOpen: true });
+		}
+		return null;
 	}
 });
 

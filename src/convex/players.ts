@@ -14,6 +14,7 @@ import {
 import { hasBlockedWord } from './blockedWords';
 import { followNickname, removeResult } from './leaderboards';
 import { limits } from './limits';
+import { vStreak } from './schema';
 
 const vNickname = v.union(v.string(), v.null());
 const vNicknameProblem = v.union(
@@ -35,11 +36,14 @@ export const createFromGoogle = internalMutation({
 /** What the game shows to the player themselves. Null when nobody is signed in. */
 export const me = query({
 	args: {},
-	returns: v.union(v.object({ nickname: v.optional(vNickname) }), v.null()),
+	returns: v.union(
+		v.object({ nickname: v.optional(vNickname), streak: v.optional(vStreak) }),
+		v.null()
+	),
 	handler: async (ctx) => {
 		const id = await getAuthUserId<'players'>(ctx);
 		const player = id && (await ctx.db.get('players', id));
-		return player ? { nickname: player.nickname } : null;
+		return player ? { nickname: player.nickname, streak: player.streak } : null;
 	}
 });
 
