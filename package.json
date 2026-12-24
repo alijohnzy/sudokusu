@@ -19,6 +19,7 @@
 	},
 	"devDependencies": {
 		"@convex-dev/auth": "^2.1.0",
+		"@convex-dev/rate-limiter": "^0.5.0",
 		"@eslint/compat": "^2.1.1",
 		"@eslint/js": "^10.0.1",
 		"@playwright/test": "^1.66.0",
@@ -37,6 +38,7 @@
 		"eslint-config-prettier": "^10.2.0",
 		"eslint-plugin-svelte": "^3.24.1",
 		"globals": "^17.15.0",
+		"obscenity": "^0.4.6",
 		"playwright": "^1.66.0",
 		"prettier": "^3.10.3",
 		"prettier-plugin-svelte": "^4.2.0",
