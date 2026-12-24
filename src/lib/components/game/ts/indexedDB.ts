@@ -2,8 +2,9 @@ import type { Statistics, MistakeCount, TimeCount } from './types';
 import { browser } from '$app/env';
 const DB_NAME = 'sudokusuDB';
 export const GAME_STORE = 'gameState';
-export const TIME_STORE = 'timeState';
-export const STATS_STORE = 'statsState';
+const TIME_STORE = 'timeState';
+// Not used, but part of the database on every device
+const STATS_STORE = 'statsState';
 const DB_VERSION = 2;
 
 export type gameStateType = {
@@ -24,101 +25,79 @@ export type gameStateType = {
 	remainingNumbers: [number, number][];
 };
 
-async function openDB(): Promise<IDBDatabase> {
-	if (!browser || typeof indexedDB === 'undefined') {
-		throw new Error('IndexedDB not available');
-	}
-	return new Promise((resolve, reject) => {
+let connection: Promise<IDBDatabase> | null = null;
+
+/** Keeps one connection open. A save made while the app is closing has no time to open one. */
+function openDB(): Promise<IDBDatabase> {
+	connection ??= new Promise((resolve, reject) => {
 		const request = indexedDB.open(DB_NAME, DB_VERSION);
 
-		request.onerror = () => reject(request.error);
-		request.onsuccess = () => resolve(request.result);
+		request.onerror = () => {
+			connection = null;
+			reject(request.error);
+		};
+		request.onsuccess = () => {
+			const db = request.result;
+			db.onclose = () => (connection = null);
+			// Another tab wants to delete or upgrade the database
+			db.onversionchange = () => {
+				db.close();
+				connection = null;
+			};
+			resolve(db);
+		};
 
-		request.onupgradeneeded = (event) => {
-			const db = (event.target as IDBOpenDBRequest).result;
-			// Create separate stores
-			if (!db.objectStoreNames.contains(GAME_STORE)) {
-				db.createObjectStore(GAME_STORE);
-			}
-			if (!db.objectStoreNames.contains(TIME_STORE)) {
-				db.createObjectStore(TIME_STORE);
-			}
-			if (!db.objectStoreNames.contains(STATS_STORE)) {
-				db.createObjectStore(STATS_STORE);
+		request.onupgradeneeded = () => {
+			const db = request.result;
+			for (const store of [GAME_STORE, TIME_STORE, STATS_STORE]) {
+				if (!db.objectStoreNames.contains(store)) db.createObjectStore(store);
 			}
 		};
 	});
+	return connection;
 }
 
-export async function saveStats(stats: Statistics): Promise<void> {
+async function openTransaction(store: string, mode: IDBTransactionMode) {
 	try {
-		const plainStats = JSON.parse(JSON.stringify(stats));
-		const db = await openDB();
-		return new Promise((resolve, reject) => {
-			const transaction = db.transaction(STATS_STORE, 'readwrite');
-			const store = transaction.objectStore(STATS_STORE);
-			const request = store.put(plainStats, 'gameStats');
-
-			request.onsuccess = () => resolve();
-			request.onerror = () => reject(request.error);
-			transaction.oncomplete = () => db.close();
-		});
-	} catch (error) {
-		console.error('Error saving stats:', error);
+		return (await openDB()).transaction(store, mode);
+	} catch {
+		// Phones may drop the connection while the app is in the background, so try once more
+		connection = null;
+		return (await openDB()).transaction(store, mode);
 	}
 }
 
-export async function loadStats(): Promise<Statistics | null> {
-	try {
-		const db = await openDB();
-		return new Promise((resolve, reject) => {
-			const transaction = db.transaction(STATS_STORE, 'readonly');
-			const store = transaction.objectStore(STATS_STORE);
-			const request = store.get('gameStats');
-
-			request.onsuccess = () => resolve(request.result);
-			request.onerror = () => reject(request.error);
-			transaction.oncomplete = () => db.close();
-		});
-	} catch (error) {
-		console.error('Error loading stats:', error);
-		return null;
-	}
+async function run<T>(
+	store: string,
+	mode: IDBTransactionMode,
+	action: (store: IDBObjectStore) => IDBRequest<T>
+): Promise<T> {
+	const transaction = await openTransaction(store, mode);
+	return new Promise((resolve, reject) => {
+		const request = action(transaction.objectStore(store));
+		transaction.oncomplete = () => resolve(request.result);
+		transaction.onabort = () => reject(transaction.error);
+		// Without this the browser waits for the page to answer, which a closing page never does
+		transaction.commit();
+	});
 }
 
 export async function saveTime(time: TimeCount): Promise<void> {
 	try {
-		const plaintime = JSON.parse(JSON.stringify(time));
-		const db = await openDB();
-		return new Promise((resolve, reject) => {
-			const transaction = db.transaction(TIME_STORE, 'readwrite');
-			const store = transaction.objectStore(TIME_STORE);
-			const request = store.put(plaintime, 'timeCount');
-
-			request.onsuccess = () => resolve();
-			request.onerror = () => reject(request.error);
-			transaction.oncomplete = () => db.close();
-		});
+		const plainTime = JSON.parse(JSON.stringify(time));
+		await run(TIME_STORE, 'readwrite', (store) => store.put(plainTime, 'timeCount'));
 	} catch (error) {
 		console.error('Error saving time:', error);
 	}
 }
 
 export async function loadTime(): Promise<TimeCount> {
+	const none = { timeElapsed: 0, totalTime: 0 };
 	try {
-		const db = await openDB();
-		return new Promise((resolve, reject) => {
-			const transaction = db.transaction(TIME_STORE, 'readonly');
-			const store = transaction.objectStore(TIME_STORE);
-			const request = store.get('timeCount');
-
-			request.onsuccess = () => resolve(request.result || 0);
-			request.onerror = () => reject(request.error);
-			transaction.oncomplete = () => db.close();
-		});
+		return (await run(TIME_STORE, 'readonly', (store) => store.get('timeCount'))) ?? none;
 	} catch (error) {
 		console.error('Error loading time:', error);
-		return { timeElapsed: 0, totalTime: 0 };
+		return none;
 	}
 }
 
@@ -129,16 +108,7 @@ export async function storeInIndexedDB(
 	if (!browser) return;
 	try {
 		const plainValue = JSON.parse(JSON.stringify(value));
-		const db = await openDB();
-		return new Promise((resolve, reject) => {
-			const transaction = db.transaction(GAME_STORE, 'readwrite');
-			const store = transaction.objectStore(GAME_STORE);
-			const request = store.put(plainValue, key);
-
-			request.onsuccess = () => resolve();
-			request.onerror = () => reject(request.error);
-			transaction.oncomplete = () => db.close();
-		});
+		await run(GAME_STORE, 'readwrite', (store) => store.put(plainValue, key));
 	} catch (error) {
 		console.error('Error storing game state:', error);
 	}
@@ -147,60 +117,13 @@ export async function storeInIndexedDB(
 export async function fetchFromIndexedDB(key: string): Promise<gameStateType | Statistics | null> {
 	if (!browser) return null;
 	try {
-		const db = await openDB();
-		return new Promise((resolve, reject) => {
-			const transaction = db.transaction(GAME_STORE, 'readonly');
-			const store = transaction.objectStore(GAME_STORE);
-
-			const request = store.get(key);
-
-			request.onsuccess = () => resolve(request.result);
-			request.onerror = () => reject(request.error);
-
-			transaction.oncomplete = () => db.close();
-		});
+		return await run(GAME_STORE, 'readonly', (store) => store.get(key));
 	} catch (error) {
 		console.error('Error fetching data from IndexedDB:', error);
 		throw error;
 	}
 }
 
-export async function removeFromIndexedDB(key: string): Promise<void> {
-	try {
-		const db = await openDB();
-		return new Promise((resolve, reject) => {
-			const transaction = db.transaction(GAME_STORE, 'readwrite');
-			const store = transaction.objectStore(GAME_STORE);
-
-			const request = store.delete(key);
-
-			request.onsuccess = () => resolve();
-			request.onerror = () => reject(request.error);
-
-			transaction.oncomplete = () => db.close();
-		});
-	} catch (error) {
-		console.error('Error removing data from IndexedDB:', error);
-		throw error;
-	}
-}
-
 export async function clearIndexedDB(): Promise<void> {
-	try {
-		const db = await openDB();
-		return new Promise((resolve, reject) => {
-			const transaction = db.transaction(GAME_STORE, 'readwrite');
-			const store = transaction.objectStore(GAME_STORE);
-
-			const request = store.clear();
-
-			request.onsuccess = () => resolve();
-			request.onerror = () => reject(request.error);
-
-			transaction.oncomplete = () => db.close();
-		});
-	} catch (error) {
-		console.error('Error clearing IndexedDB:', error);
-		throw error;
-	}
+	await run(GAME_STORE, 'readwrite', (store) => store.clear());
 }
