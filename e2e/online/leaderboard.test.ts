@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page, type WebSocketRoute } from '@playwright/test';
 import { makeBoard } from '../../src/lib/rules/board.ts';
 import { levelPath } from '../../src/lib/rules/level.ts';
 import {
@@ -134,15 +134,27 @@ test('hidden players only see themselves, until they pick a Nickname', async ({
 });
 
 test('without a connection the Leaderboard does not look empty', async ({ page, context }) => {
-	const level = newLevel();
-	await page.goto(level.path);
-	await expect(leaderboard(page)).toContainText('Be the first!');
+	// Playwright keeps the connections that are open already, so this one can be cut
+	let isCut = false;
+	const connections: WebSocketRoute[] = [];
+	await page.routeWebSocket(/./, (connection) => {
+		if (isCut) return void connection.close();
+		connection.connectToServer();
+		connections.push(connection);
+	});
+	await page.goto(newLevel().path);
 	await page.evaluate(() => navigator.serviceWorker.ready.then(() => {}));
 	await page.reload();
 	await expect(leaderboard(page)).toContainText('Be the first!');
-	await context.setOffline(true);
-	await expect(leaderboard(page)).toContainText('may be out of date');
 
+	isCut = true;
+	for (const connection of connections) await connection.close();
+	await expect(leaderboard(page)).toContainText('may be out of date');
+	await expect(leaderboard(page)).toContainText('Be the first!');
+	isCut = false;
+	await expect(leaderboard(page).getByRole('note')).toBeHidden({ timeout: 10_000 });
+
+	await context.setOffline(true);
 	await page.reload();
 	await expect(leaderboard(page)).toContainText('cannot be reached right now');
 	await expect(leaderboard(page)).not.toContainText('Be the first!');

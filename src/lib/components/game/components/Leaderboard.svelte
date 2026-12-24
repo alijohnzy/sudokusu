@@ -6,7 +6,6 @@ sees their own row anyway, marked as only theirs.
 <script lang="ts">
 	import { flip } from 'svelte/animate';
 	import { cubicOut } from 'svelte/easing';
-	import { online } from 'svelte/reactivity/window';
 	import type { ConnectionState } from 'convex/browser';
 	import type { FunctionReturnType } from 'convex/server';
 	import type { Account, Connection } from '#lib/account.svelte.ts';
@@ -36,8 +35,8 @@ sees their own row anyway, marked as only theirs.
 
 	const player = getPlayer();
 	let list: List | undefined = $state.raw();
-	let isConnected = $state(true);
-	const isReachable = $derived(online.current !== false && isConnected);
+	// Not from navigator.onLine, which is sometimes wrong
+	let isReachable = $state(true);
 	let hasArrived = $derived(!arrives);
 	let showAccount = $state(false);
 
@@ -50,15 +49,21 @@ sees their own row anyway, marked as only theirs.
 
 	$effect(() => {
 		const question = { level: path, mine: onDevice };
-		// Asks again when the connection comes back
-		if (online.current === false) return;
-		const fail = () => (isConnected = false);
+		const fail = () => (isReachable = false);
 		return account.follow(({ client, api }) => {
 			const look = ({ isWebSocketConnected, connectionRetries }: ConnectionState) =>
-				(isConnected = isWebSocketConnected || !connectionRetries);
+				(isReachable = isWebSocketConnected || !connectionRetries);
 			look(client.connectionState());
 			const stops = [
-				client.onUpdate(api.leaderboards.list, question, (news) => (list = news), fail),
+				client.onUpdate(
+					api.leaderboards.list,
+					question,
+					(news) => {
+						list = news;
+						isReachable = true;
+					},
+					fail
+				),
 				client.subscribeToConnectionState(look)
 			];
 			return () => stops.forEach((stop) => stop());
