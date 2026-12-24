@@ -1,22 +1,12 @@
 <!--
 @component
-Shown once after a release to players who were here before. For a new text, also raise the release in
-src/lib/news.ts.
+Shown once after a release to players who were here before. The text is in src/lib/news.ts.
 -->
 <script lang="ts">
 	import { markNewsRead } from '#lib/news.ts';
 	import Dialog from './Dialog.svelte';
 
-	let { onClose }: { onClose: () => void } = $props();
-
-	const news = [
-		['New address', 'SudokuSu now lives at sudokusu.app.'],
-		['Fair boards', 'Every new board has exactly one solution.'],
-		['Real time', 'The clock is exact, and it stops when you leave the game.'],
-		['Mistakes', 'Entering the same wrong number again no longer counts twice.'],
-		['New look', 'Everything moves more smoothly, and dark mode works.'],
-		['Offline', 'After one visit, the game opens without a connection.']
-	];
+	let { news, onClose }: { news: string[][]; onClose: () => void } = $props();
 </script>
 
 <Dialog label="What's new">

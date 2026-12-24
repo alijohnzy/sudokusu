@@ -24,6 +24,18 @@ test('a returning player reads once what changed', async ({ page }) => {
 	await expect(news(page)).toBeHidden();
 });
 
+test('a player only reads what they have not read yet', async ({ page }) => {
+	await visitedEarlierVersion(page);
+	await page.goto('/');
+	await expect(news(page)).toContainText('Share a board');
+	await expect(news(page)).toContainText('Fair boards');
+
+	await page.evaluate(() => localStorage.setItem('whats-new', '1'));
+	await page.reload();
+	await expect(news(page)).toContainText('Share a board');
+	await expect(news(page)).not.toContainText('Fair boards');
+});
+
 test('someone new only sees the start page, also the next time', async ({ page }) => {
 	for (const path of ['/', '/']) {
 		await page.goto(path);

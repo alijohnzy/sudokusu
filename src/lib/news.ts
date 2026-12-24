@@ -1,21 +1,38 @@
-// Which "What's new" a player has read. The text is in WhatsNew.svelte.
+// What changed for players, and which of it they have read. WhatsNew.svelte shows it.
 
+/** One list per release, the newest last. Add a new list, and never remove one. */
+const RELEASES = [
+	[
+		['New address', 'SudokuSu now lives at sudokusu.app.'],
+		['Fair boards', 'Every new board has exactly one solution.'],
+		['Real time', 'The clock is exact, and it stops when you leave the game.'],
+		['Mistakes', 'Entering the same wrong number again no longer counts twice.'],
+		['New look', 'Everything moves more smoothly, and dark mode works.'],
+		['Offline', 'After one visit, the game opens without a connection.']
+	],
+	[
+		['Start page', 'Pick a size, or go on where you stopped.'],
+		['Share a board', 'Friends get the same one. Compare your stars and time.']
+	]
+];
+
+/** How many releases the player has read about */
 const KEY = 'whats-new';
-/** Raise this together with a new text */
-const RELEASE = '1';
 
-/** True after an update, until the player has read what changed. For someone new nothing changed. */
-export function hasNews(): boolean {
+/** What the player has not read yet, the newest first. For someone new nothing changed. */
+export function unreadNews(): string[][] {
 	// Versions before there was a What's new left the size behind on the first visit
 	const wasHere = localStorage.getItem(KEY) ?? localStorage.getItem('gamemode-size');
 	if (!wasHere) markNewsRead();
-	return localStorage.getItem(KEY) !== RELEASE;
+	return RELEASES.slice(Number(localStorage.getItem(KEY)))
+		.reverse()
+		.flat();
 }
 
 export function markNewsRead() {
-	localStorage.setItem(KEY, RELEASE);
+	localStorage.setItem(KEY, String(RELEASES.length));
 }
 
 export function markNewsUnread() {
-	localStorage.setItem(KEY, 'none');
+	localStorage.setItem(KEY, '0');
 }

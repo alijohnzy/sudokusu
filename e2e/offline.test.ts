@@ -85,6 +85,17 @@ test('an unknown link leads to the start page, also offline', async ({ page, con
 	await expect(unfinishedGame(page)).toBeVisible();
 });
 
+test('About and Privacy can be read without a connection', async ({ page, connection }) => {
+	await visitOnce(page, connection);
+
+	connection.state = 'gone';
+	await page.goto(connection.url);
+	await page.getByRole('link', { name: 'Privacy' }).click();
+	await expect(page.getByRole('heading', { name: 'Privacy', exact: true })).toBeVisible();
+	await page.getByRole('link', { name: 'Play', exact: true }).click();
+	await expect(unfinishedGame(page)).toBeVisible();
+});
+
 test('only the game itself is saved', async ({ page, connection }) => {
 	await visitOnce(page, connection);
 	await page.reload();
@@ -99,7 +110,9 @@ test('only the game itself is saved', async ({ page, connection }) => {
 	expect(saved).toContain('/');
 	expect(saved.filter((path) => !path.startsWith('/_app/immutable/')).sort()).toEqual([
 		'/',
+		'/about',
 		'/ios/64.png',
-		'/manifest.json'
+		'/manifest.json',
+		'/privacy'
 	]);
 });
