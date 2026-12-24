@@ -45,8 +45,16 @@ How many more Mistakes a player can make in Survival before they are out.
 _Avoid_: Health, hearts, Stars
 
 **Score**:
-What a player collects in a Score Match. It ends with the Match and is never added to Points.
+What a player collects in a Match with correct numbers. It ends with the Match and is never added to Points.
 _Avoid_: Points, Stars
+
+**Combo**:
+The empty cells that open by themselves after a correct number, each because it was the last one in its row, column or box. In a Match they count for the player who entered the number.
+_Avoid_: Chain, streak, auto-fill
+
+**Extra Move**:
+A second number in the same Turn, which a player collects with correct numbers in a Match. They pick its cell before entering the first number, and play it only if that one is correct.
+_Avoid_: Superpower, bonus, joker
 
 **Recap**:
 The playback of what happened in a Match since the player last looked.
