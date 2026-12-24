@@ -243,23 +243,18 @@ export class SudokuGame {
 		if (!this.isReplay) this.player.countMistake(this.size as Size);
 	}
 
-	getUsedNumbersInBox(x: number, y: number): Set<number> {
-		const boxStartX = Math.floor((x - 1) / this.boxSize.width) * this.boxSize.width + 1;
-		const boxStartY = Math.floor((y - 1) / this.boxSize.height) * this.boxSize.height + 1;
+	/**
+	 * The numbers that cannot go in a cell, because its row, column or box has them. A wrong number
+	 * elsewhere does not count: it may well belong here.
+	 */
+	getUsedNumbers(cell: SudokuCell): Set<number> {
+		const near = [...this.sudoku.values()].filter(
+			(other) =>
+				other === cell ||
+				(other.isFixed && (other.x === cell.x || other.y === cell.y || this.isSameBox(other, cell)))
+		);
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- made new on every call
-		const usedNumbers = new Set<number>();
-
-		for (let i = boxStartY; i < boxStartY + this.boxSize.height; i++) {
-			for (let j = boxStartX; j < boxStartX + this.boxSize.width; j++) {
-				const id = this.size * (i - 1) + j;
-				const cell = this.sudoku.get(id);
-				if (cell?.val && cell.val > 0) {
-					usedNumbers.add(cell.val);
-				}
-			}
-		}
-
-		return usedNumbers;
+		return new Set(near.map((other) => other.val).filter(Boolean));
 	}
 
 	updateGuessesInBox(x: number, y: number, num: number): void {
