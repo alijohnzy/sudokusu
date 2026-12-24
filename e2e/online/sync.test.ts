@@ -1,6 +1,8 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { ConvexHttpClient } from 'convex/browser';
 import { api } from '../../src/convex/_generated/api.js';
+import { makeBoard } from '../../src/lib/rules/board.ts';
+import { levelPath } from '../../src/lib/rules/level.ts';
 import {
 	accountButton,
 	BACKEND,
@@ -13,6 +15,7 @@ import {
 	leaderboard,
 	LINK,
 	newName,
+	ownRow,
 	paused,
 	press,
 	result,
@@ -70,6 +73,14 @@ async function finishLevel(page: Page, { seconds = 5, mistakes = 0 } = {}) {
 	await startLevel(page);
 	await page.clock.fastForward(seconds * 1000);
 	await solve(page, { mistakes });
+}
+
+/** Any Level except the one of the link */
+async function startOtherLevel(page: Page) {
+	await page.goto(levelPath(4, makeBoard(4).givens));
+	await startLevel(page);
+	await page.clock.fastForward(5000);
+	await home(page);
 }
 
 async function gamesWon(page: Page) {
@@ -257,19 +268,23 @@ test('only the first Result of a Level counts, and the game says so', async ({ p
 	await expect(note(other)).toContainText('only the first Result counts');
 });
 
-test('a Result that the backend could not take is sent again', async ({ page }) => {
-	let failures = 0;
+/** Answers instead of the backend, like one that cannot take what is sent */
+async function refuse(page: Page, isRefused: (sent: { startedLevels: object[] }) => boolean) {
 	await page.routeWebSocket(/./, (connection) => {
 		const server = connection.connectToServer();
 		connection.onMessage((message) => {
-			const { type, udfPath, requestId } = JSON.parse(String(message));
-			if (type !== 'Mutation' || !/^sync(\.js)?:save$/.test(udfPath) || failures === 2)
+			const { type, udfPath, requestId, args } = JSON.parse(String(message));
+			if (type !== 'Mutation' || !/^sync(\.js)?:save$/.test(udfPath) || !isRefused(args[0]))
 				return server.send(message);
-			failures++;
 			const answer = { type: 'MutationResponse', requestId, success: false };
 			connection.send(JSON.stringify({ ...answer, result: 'Too busy', logLines: [] }));
 		});
 	});
+}
+
+test('a Result that the backend could not take is sent again', async ({ page }) => {
+	let failures = 0;
+	await refuse(page, () => failures < 2 && !!++failures);
 	await finishLevel(page);
 	await signUp(page);
 	await expect(accountButton(page)).toContainText('1 game waiting');
@@ -278,6 +293,16 @@ test('a Result that the backend could not take is sent again', async ({ page }) 
 	await expect.poll(() => failures).toBe(2);
 	await page.clock.fastForward(9000);
 	await expect(accountButton(page)).toContainText('Synced');
+});
+
+test('a Result does not wait for started Levels that the account cannot take', async ({ page }) => {
+	await refuse(page, ({ startedLevels }) => startedLevels.length > 0);
+	await finishLevel(page);
+	await startOtherLevel(page);
+	await signUp(page);
+	await expect(accountButton(page)).toContainText('Not synced');
+	await page.goto(LINK);
+	await expect(ownRow(page)).toBeVisible();
 });
 
 test('a Result that is too fast does not count', async ({ page }) => {
@@ -367,25 +392,28 @@ test('an account that nobody used for years is gone, and the games stay on the d
 	// Opening the game is enough to keep it
 	await longAgo(name);
 	await page.reload();
-	await finishSmallGame(page);
+	await startOtherLevel(page);
 	await expect(accountButton(page)).toContainText('Synced');
 	await backend.mutation(api.testPlayers.removeUnused, {});
 	const other = await newDevice(browser);
 	await signIn(other, name);
-	await expect.poll(() => gamesWon(other)).toBe(2);
+	await expect(startedLevels(other)).toBeVisible();
 
 	await endSignIn(page);
 	await longAgo(name);
 	await backend.mutation(api.testPlayers.removeUnused, {});
 	await expect(signInButton(other)).toBeVisible();
 	await page.reload();
-	expect(await gamesWon(page)).toBe(2);
+	await expect(startedLevels(page)).toBeVisible();
 	await signUp(page, name);
-	await expect(added(page)).toHaveText('Added to your account: 2 finished games.');
+	await expect(added(page)).toHaveText(
+		'Added to your account: 1 finished game and 1 started Level.'
+	);
 	await expect(accountButton(page)).toContainText('Synced');
 
 	const another = await newDevice(browser);
 	await signIn(another, name);
+	await expect(startedLevels(another)).toBeVisible();
 	await another.goto(LINK);
 	await expect(result(another)).toContainText('0 Mistakes');
 });
