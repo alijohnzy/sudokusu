@@ -36,6 +36,10 @@ button:disabled{opacity:.35;cursor:not-allowed}button[aria-pressed=true]{backgro
 #left{display:flex;justify-content:center;gap:clamp(8px,3.4vw,18px);margin:4px 0 6px;text-align:center;line-height:1.1;font-variant-numeric:tabular-nums}
 #left b{display:block;font-size:17px;padding:0 3px;border-radius:3px}#left small{font-size:13px;color:var(--soft)}#left .shown b{background:light-dark(#fde047,#854d0e)}#left .done,#left .done small{color:var(--guess)}
 #status{font-weight:600;min-height:1.5em}#clock{height:6px;border-radius:3px;background:var(--panel);margin:2px 0 4px;overflow:hidden}#clock i{display:block;height:100%;background:var(--blue);width:0}
+#stage{position:relative}#sky{position:absolute;inset:0;pointer-events:none;z-index:3}
+#sky span{position:absolute;left:0;top:0;white-space:nowrap;font-weight:900;line-height:1;letter-spacing:-.02em;paint-order:stroke;-webkit-text-stroke:7px var(--bg);will-change:transform,opacity}
+#confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}#confetti.front{z-index:5}
+#board.still .new,#board.still .oops{animation:none}
 #board{display:grid;border:1px solid var(--line);border-radius:6px;overflow:hidden}#board.guessing{border-color:var(--guess)}
 #board *{pointer-events:none}#board button{pointer-events:auto!important}#pad *{pointer-events:none}#pad button{pointer-events:auto}
 #board button{all:unset;box-sizing:border-box;position:relative;aspect-ratio:1;display:grid;place-items:center;font-weight:700;font-size:clamp(17px,4.6vw,24px);background:var(--cell);border:1px solid var(--line);cursor:pointer;touch-action:manipulation}
@@ -72,6 +76,7 @@ textarea{width:100%;min-height:90px;font:14px/1.45 ui-monospace,monospace;backgr
 </style>
 </head>
 <body>
+<canvas id="confetti" aria-hidden="true"></canvas>
 <div class="page">
 <h1>Is a Match fun?</h1>
 <nav class="scroll" id="scenes" aria-label="Sets of rules"></nav>
@@ -81,7 +86,7 @@ textarea{width:100%;min-height:90px;font:14px/1.45 ui-monospace,monospace;backgr
 <div id="status" role="status"></div>
 <div id="clock"><i></i></div>
 <div id="left" aria-label="Numbers still to place"></div>
-<div id="board" role="grid" aria-label="Board" tabindex="0"></div>
+<div id="stage"><div id="board" role="grid" aria-label="Board" tabindex="0"></div><div id="sky" aria-hidden="true"></div></div>
 <div id="pad"></div>
 <div id="tools"><button id="guess" aria-label="Guess mode" title="Guess mode (C)">﹖</button><button id="power">Extra Move<small></small></button><button id="enter"></button></div>
 <div id="acts"><button id="stop" hidden>End my Turn</button><button id="skip" hidden>Skip to the end</button></div>
@@ -734,9 +739,10 @@ const RULES = [
 	['limit', 'Turns with Open Pencil Marks', [['none', 'No limit'], ['three', '3 per board'], ['one', '1 per board']], 'open'],
 	['givens', 'Givens', [['normal', 'As today'], ['few', 'As few as possible']]]
 ];
+const EFFECTS = [['full', 'Everything'], ['calm', 'Calm'], ['off', 'Off']];
 const SPEEDS = [[1, 'Real time'], [4, '4× faster'], [40, 'At once']];
 
-let rules, scene = 0, match, you, skills, selected, draft, guessing = false, declaring = false, note = '', shown = null, secret, last, speed = 4, timer, tick, deadline, startedAt, mine, waited, run = 0, skipping;
+let rules, scene = 0, match, you, skills, selected, draft, guessing = false, declaring = false, note = '', shown = null, secret, last, speed = 4, effects = 'full', firstEarned = 0, timer, tick, deadline, startedAt, mine, waited, run = 0, skipping;
 let notes = [];
 try { notes = JSON.parse(localStorage.getItem('match-prototype-notes')) ?? []; } catch {}
 
@@ -750,6 +756,8 @@ const placeOf = (i) => `row ${Math.floor(i / rules.size) + 1}, column ${(i % rul
 
 function start() {
 	run++;
+	$('sky').replaceChildren();
+	bits = [];
 	clearTimeout(timer);
 	clearInterval(tick);
 	const others = LEVELS[rules.others].slice(0, rules.count - 1);
@@ -794,6 +802,15 @@ function next() {
 }
 
 function act(action) {
+	const player = match.turn;
+	const wasSecond = match.second;
+	const charge = match.players[player].charge;
+	const livesBefore = match.players[player].lives;
+	apply(action);
+	if (!skipping || match.winners) show(last, player, { wasSecond, charge, wasOut: livesBefore > 0 && match.players[player].out });
+	firstEarned = match.second && last.correct ? last.earned : 0;
+}
+function apply(action) {
 	const wasMine = isMine();
 	const boards = match.boards;
 	const turns = match.turns;
@@ -991,7 +1008,7 @@ function render() {
 	const { size, kind } = rules;
 	build();
 	const board = $('board');
-	set(board, 'class', `${match.sending && isMine() ? 'sending' : ''} ${guessing ? 'guessing' : ''} ${declaring ? 'declaring' : ''}`);
+	set(board, 'class', `${match.sending && isMine() ? 'sending' : ''} ${guessing ? 'guessing' : ''} ${declaring ? 'declaring' : ''} ${effects === 'off' ? 'still' : ''}`);
 	for (const [i, element] of [...board.children].entries()) {
 		const { inner, style, name, label, isSelected } = cellHtml(i);
 		set(element, 'html', String(inner));
@@ -1069,7 +1086,7 @@ function renderNotes() {
 function renderRules() {
 	$('scenes').innerHTML = SCENES.map(([name], i) => `<button data-scene="${i}" aria-pressed="${i === scene}">${name}</button>`).join('');
 	$('watch').textContent = scene === null ? 'Your own rules.' : SCENES[scene][2];
-	$('rules').innerHTML = RULES.filter((r) => applies(r[3])).map((r) => `<div class="rule"><span>${r[1]}</span><div class="row">${r[2].map(([value, name], k) => `<button data-rule="${r[0]}" data-k="${k}" aria-pressed="${rules[r[0]] === value}">${name}</button>`).join('')}</div></div>`).join('') + `<div class="rule"><span>How fast the others move</span><div class="row">${SPEEDS.map(([value, name]) => `<button data-speed="${value}" aria-pressed="${speed === value}">${name}</button>`).join('')}</div></div>`;
+	$('rules').innerHTML = RULES.filter((r) => applies(r[3])).map((r) => `<div class="rule"><span>${r[1]}</span><div class="row">${r[2].map(([value, name], k) => `<button data-rule="${r[0]}" data-k="${k}" aria-pressed="${rules[r[0]] === value}">${name}</button>`).join('')}</div></div>`).join('') + `<div class="rule"><span>How fast the others move</span><div class="row">${SPEEDS.map(([value, name]) => `<button data-speed="${value}" aria-pressed="${speed === value}">${name}</button>`).join('')}</div></div><div class="rule"><span>Animations</span><div class="row">${EFFECTS.map(([value, name]) => `<button data-effects="${value}" aria-pressed="${effects === value}">${name}</button>`).join('')}</div></div>`;
 }
 function setRules(changes, sceneIndex = null) {
 	rules = { ...(sceneIndex === null ? rules : BASE), ...changes };
@@ -1094,6 +1111,7 @@ document.addEventListener('click', (event) => {
 	else if (d.scene) setRules(SCENES[d.scene][1], +d.scene);
 	else if (d.rule) setRules({ [d.rule]: RULES.find((r) => r[0] === d.rule)[2][d.k][0] });
 	else if (d.speed) { speed = +d.speed; renderRules(); }
+	else if (d.effects) { effects = d.effects; renderRules(); render(); }
 	else if (d.verdict) {
 		const me = match.players[you];
 		notes.push(`${d.verdict.toUpperCase()}: ${describe()}. ${match.turns} Turns, my time ${time(mine)}, waiting ${time(waited)}, my Mistakes ${me.mistakes}, my Score ${me.score}, ${rules.count === 1 ? 'alone' : match.winners.includes(me) ? 'I won' : 'I lost'}.`);
@@ -1132,6 +1150,176 @@ document.addEventListener('keydown', (event) => {
 		enter();
 	}
 });
+
+// ---------- Movement ----------
+// Nothing here changes the game or catches a tap. Whoever wants less motion gets fades only.
+
+const isStill = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const POP = 'cubic-bezier(.2,.8,.2,1)';
+/** Moves an element, or only fades it with reduced motion. */
+const move = (element, frames, options) => element && effects !== 'off' && !isStill() && element.animate(frames, options);
+
+/** Words that pop up over the board, stay for a moment, then fly away. */
+function fly(text, { cell = null, colour, size = 'small', wait = 0 }) {
+	if (effects === 'off') return;
+	const sky = $('sky');
+	const { width, height } = sky.getBoundingClientRect();
+	const n = rules.size;
+	const isBig = size !== 'small' && effects === 'full';
+	const px = !isBig ? 24 : (size === 'huge' ? 0.15 : 0.115) * width;
+	const word = document.createElement('span');
+	word.textContent = text;
+	word.style.cssText = `color:${colour};font-size:${Math.round(px)}px;opacity:0`;
+	sky.append(word);
+	// A few at a time, so that quick players do not cover the board
+	while (sky.children.length > 5) sky.firstChild.remove();
+	const x = cell === null || isBig ? width / 2 : ((cell % n) + 0.5) * (width / n);
+	// Small words start above the cell, so that its number stays readable
+	const y = cell === null ? height * 0.42 : (Math.floor(cell / n) + (isBig ? 0.5 : -0.2)) * (height / n);
+	const half = word.offsetWidth / 2;
+	const left = Math.min(width - half - 2, Math.max(half + 2, x)) - half;
+	const top = Math.min(height - px, Math.max(isBig ? px * 1.2 : -4, y)) - px / 2;
+	const at = (dy, scale, turn = 0) => `translate(${left}px,${top + dy}px) scale(${scale}) rotate(${turn}deg)`;
+	const tilt = isBig ? (Math.random() < 0.5 ? -1 : 1) * 5 : 0;
+	const up = isBig ? height * 0.45 : 56;
+	const frames = isStill()
+		? [{ opacity: 0, transform: at(0, 1) }, { opacity: 1, transform: at(0, 1), offset: 0.15 }, { opacity: 1, transform: at(0, 1), offset: 0.7 }, { opacity: 0, transform: at(0, 1) }]
+		: [
+				{ opacity: 0, transform: at(12, 0.4), easing: POP },
+				{ opacity: 1, transform: at(0, isBig ? 1.12 : 1.2, tilt), offset: 0.14 },
+				{ opacity: 1, transform: at(-4, 1, tilt), offset: 0.4, easing: 'cubic-bezier(.5,0,.8,.4)' },
+				{ opacity: 0, transform: at(-up, isBig ? 0.8 : 0.9, tilt * 2.5) }
+			];
+	const duration = isBig ? (size === 'huge' ? 2200 : 1500) : 1000;
+	word.animate(frames, { duration, delay: wait, fill: 'backwards' }).finished.then(() => word.remove(), () => word.remove());
+}
+
+/** The border lights up in the colour of the player, or red. */
+function pulse(colour, strength) {
+	if (effects === 'off') return;
+	const ring = (px, blur) => `0 0 0 ${px}px ${colour}, 0 0 ${blur}px ${Math.round(blur / 5)}px ${colour}`;
+	$('board').animate(
+		isStill()
+			? [{ boxShadow: ring(3, 0), opacity: 1 }, { boxShadow: ring(3, 0), offset: 0.6 }, { boxShadow: `0 0 0 3px transparent, 0 0 0 0 transparent` }]
+			: [{ boxShadow: ring(0, 0) }, { boxShadow: ring(3 + strength, 14 + 10 * strength), offset: 0.22, easing: 'ease-out' }, { boxShadow: `0 0 0 0 transparent, 0 0 0 0 transparent` }],
+		{ duration: 520 + 160 * strength }
+	);
+}
+
+const SHAKE = (px) => [0, -px, px * 0.8, -px * 0.5, px * 0.3, 0].map((x) => ({ transform: `translateX(${x}px)` }));
+const HOP = (px) => [
+	{ transform: 'none' },
+	{ transform: `translateY(${-px}px) rotate(-2deg) scale(1.05)`, offset: 0.3 },
+	{ transform: 'translateY(0) rotate(1.5deg) scale(1)', offset: 0.62 },
+	{ transform: `translateY(${-px / 3}px)`, offset: 0.8 },
+	{ transform: 'none' }
+];
+
+/** What everyone sees after a move. */
+function show(event, player, { wasSecond, charge, wasOut }) {
+	if (effects === 'off') return;
+	const isYou = player === you;
+	const tile = $('players').children[player];
+	const mineOr = (your, other) => (isYou ? your : other);
+	const paint = colour(player);
+	if (event.type === 'number' && event.correct) {
+		const count = 1 + event.opened.length;
+		const total = event.earned + (wasSecond ? firstEarned : 0);
+		const strength = Math.min(4, count - 1 + (wasSecond ? 1 : 0));
+		move(tile, HOP(6 + 3 * strength), { duration: 480 + 60 * strength, easing: 'ease-out' });
+		pulse(paint, strength);
+		const wait = Math.min(count - 1, 6) * 90;
+		if (wasSecond) fly(`Extra Move! +${total}`, { cell: event.cell, colour: paint, size: mineOr('big', 'small'), wait });
+		else if (count > 1) fly(`${count > 4 ? 'Big combo' : 'Combo'}! +${total}`, { cell: event.cell, colour: paint, size: mineOr(count > 4 ? 'huge' : 'big', count > 4 ? 'big' : 'small'), wait });
+		else fly(`+${total}`, { cell: event.cell, colour: paint });
+		if (count > 1 || wasSecond) burst(event.cell, [paint], mineOr(26, 12) * Math.min(5, count + (wasSecond ? 1 : 0)));
+		if (isYou && rules.power && applies('power') && charge < rules.power && match.players[you].charge >= rules.power) {
+			move($('power'), HOP(10), { duration: 700, iterations: 2, easing: 'ease-out' });
+			fly('Extra Move ready!', { colour: 'var(--p2)', size: 'small', wait: wait + 500 });
+		}
+	} else if (event.type === 'number' || event.type === 'time') {
+		const cost = [rules.kind === 'survival' ? '−1 ♥' : '', event.earned ? `−${Math.abs(event.earned)}` : ''].filter(Boolean).join('  ');
+		move(tile, SHAKE(9), { duration: 460, easing: 'ease-in-out' });
+		// Only your own Mistake shakes the board: nobody else may disturb your next tap
+		if (isYou && effects === 'full') move($('board'), SHAKE(6), { duration: 380, easing: 'ease-in-out' });
+		pulse('var(--red)', isYou ? 2 : 0);
+		fly(wasOut ? `${mineOr('You are', match.players[player].name + ' is')} out!` : event.type === 'time' ? `Too late! ${cost}` : cost || 'Mistake', { cell: event.cell ?? null, colour: 'var(--red)', size: wasOut ? 'big' : 'small' });
+	} else if (event.type === 'marks' || (event.type === 'declare' && event.cell !== null)) move(tile, HOP(4), { duration: 360, easing: 'ease-out' });
+
+	if (match.winners) {
+		const youWon = match.winners.includes(match.players[you]);
+		const names = match.winners.map((p) => p.name);
+		fly(rules.count === 1 ? 'Finished!' : youWon ? 'You win!' : `${names.join(' & ')} win${names.length > 1 ? '' : 's'}!`, { colour: colour(match.players.indexOf(match.winners[0])), size: youWon ? 'huge' : 'big', wait: 900 });
+		setTimeout(() => match.winners && burst(null, match.winners.map((p) => colour(match.players.indexOf(p))), youWon ? 220 : 80, true), isStill() ? 0 : 900);
+		for (const winner of match.winners) move($('players').children[match.players.indexOf(winner)], HOP(14), { duration: 700, iterations: 3, delay: 900, easing: 'ease-out' });
+	}
+}
+
+/** Paper bits from a cell, behind the board. For the winner they rain in front of everything. */
+let bits = [];
+let frame = 0;
+function burst(cell, colours, count, isRain = false) {
+	if (effects !== 'full' || isStill()) return;
+	const canvas = $('confetti');
+	const scale = Math.min(2, devicePixelRatio);
+	if (!bits.length) {
+		canvas.width = innerWidth * scale;
+		canvas.height = innerHeight * scale;
+	}
+	canvas.className = isRain ? 'front' : '';
+	// A canvas cannot read var(), so an element works the colours out
+	const probe = $('sky');
+	const real = [...colours, 'var(--guess)', 'light-dark(#facc15,#fde047)'].map((c) => {
+		probe.style.color = c;
+		return getComputedStyle(probe).color;
+	});
+	probe.style.color = '';
+	const board = $('board').getBoundingClientRect();
+	const x = cell === null ? board.x + board.width / 2 : board.x + ((cell % rules.size) + 0.5) * (board.width / rules.size);
+	const y = cell === null ? board.y : board.y + (Math.floor(cell / rules.size) + 0.5) * (board.height / rules.size);
+	for (let k = 0; k < count && bits.length < 400; k++) {
+		const angle = Math.random() * Math.PI * 2;
+		const push = 160 + Math.random() * 520;
+		bits.push({
+			x: isRain ? Math.random() * innerWidth : x,
+			y: isRain ? -20 - Math.random() * innerHeight * 0.5 : y,
+			dx: isRain ? (Math.random() - 0.5) * 80 : Math.cos(angle) * push,
+			dy: isRain ? 120 + Math.random() * 160 : Math.sin(angle) * push - 260,
+			w: 5 + Math.random() * 6,
+			h: 8 + Math.random() * 8,
+			turn: Math.random() * 6,
+			spin: (Math.random() - 0.5) * 12,
+			life: isRain ? 3.2 : 1.1 + Math.random() * 0.8,
+			colour: real[Math.random() < 0.65 ? k % colours.length : colours.length + (k % 2)]
+		});
+	}
+	if (frame) return;
+	let before = performance.now();
+	const pen = canvas.getContext('2d');
+	frame = requestAnimationFrame(function draw(now) {
+		const step = Math.min(0.05, Math.max(0, now - before) / 1000);
+		before = now;
+		pen.setTransform(scale, 0, 0, scale, 0, 0);
+		pen.clearRect(0, 0, innerWidth, innerHeight);
+		bits = bits.filter((bit) => (bit.life -= step) > 0 && bit.y < innerHeight + 30);
+		for (const bit of bits) {
+			bit.dy += 620 * step;
+			bit.dx *= 1 - 1.6 * step;
+			bit.dy *= 1 - 1.2 * step;
+			bit.x += bit.dx * step;
+			bit.y += bit.dy * step;
+			bit.turn += bit.spin * step;
+			pen.save();
+			pen.globalAlpha = Math.min(1, bit.life * 2);
+			pen.translate(bit.x, bit.y);
+			pen.rotate(bit.turn);
+			pen.fillStyle = bit.colour;
+			pen.fillRect(-bit.w / 2, -bit.h / 2, bit.w, bit.h * Math.abs(Math.cos(bit.turn * 1.7)));
+			pen.restore();
+		}
+		frame = bits.length ? requestAnimationFrame(draw) : 0;
+	});
+}
 
 // ---------- Many simulated Matches ----------
 
