@@ -1,4 +1,4 @@
-import type { Statistics, MistakeCount, TimeCount } from './types';
+import type { Saved, SavedGame, Statistics, TimeCount } from './types';
 import { browser } from '$app/env';
 const DB_NAME = 'sudokusuDB';
 export const GAME_STORE = 'gameState';
@@ -6,24 +6,6 @@ const TIME_STORE = 'timeState';
 // Not used, but part of the database on every device
 const STATS_STORE = 'statsState';
 const DB_VERSION = 2;
-
-export type gameStateType = {
-	size: number;
-	mistakes: MistakeCount;
-	sudoku: (
-		| number
-		| {
-				guess: number[];
-				x: number;
-				y: number;
-				val: number;
-				isFixed: boolean;
-				isValid: boolean;
-				solution: number;
-		  }
-	)[][];
-	remainingNumbers: [number, number][];
-};
 
 let connection: Promise<IDBDatabase> | null = null;
 
@@ -57,7 +39,7 @@ function openDB(): Promise<IDBDatabase> {
 	return connection;
 }
 
-async function openTransaction(store: string, mode: IDBTransactionMode) {
+async function openTransaction(store: string | string[], mode: IDBTransactionMode) {
 	try {
 		return (await openDB()).transaction(store, mode);
 	} catch {
@@ -101,10 +83,7 @@ export async function loadTime(): Promise<TimeCount> {
 	}
 }
 
-export async function storeInIndexedDB(
-	key: string,
-	value: gameStateType | Statistics
-): Promise<void> {
+export async function storeInIndexedDB(key: string, value: SavedGame | Statistics): Promise<void> {
 	if (!browser) return;
 	try {
 		const plainValue = JSON.parse(JSON.stringify(value));
@@ -114,7 +93,7 @@ export async function storeInIndexedDB(
 	}
 }
 
-export async function fetchFromIndexedDB(key: string): Promise<gameStateType | Statistics | null> {
+export async function fetchFromIndexedDB(key: string): Promise<unknown> {
 	if (!browser) return null;
 	try {
 		return await run(GAME_STORE, 'readonly', (store) => store.get(key));
@@ -122,6 +101,36 @@ export async function fetchFromIndexedDB(key: string): Promise<gameStateType | S
 		console.error('Error fetching data from IndexedDB:', error);
 		throw error;
 	}
+}
+
+/** Reads everything, and saves what `change` returns. Both happen in one step, or not at all. */
+export async function changeSaved(change: (saved: Saved) => Saved): Promise<void> {
+	const transaction = await openTransaction([GAME_STORE, TIME_STORE], 'readwrite');
+	const games = transaction.objectStore(GAME_STORE);
+	const times = transaction.objectStore(TIME_STORE);
+	const places = {
+		game: { store: games, key: GAME_STORE },
+		statistics: { store: games, key: 'statistics' },
+		received: { store: games, key: 'received' },
+		time: { store: times, key: 'timeCount' }
+	};
+
+	return new Promise((resolve, reject) => {
+		transaction.oncomplete = () => resolve();
+		transaction.onabort = () => reject(transaction.error);
+
+		const saved: Saved = {};
+		const names = Object.keys(places) as (keyof Saved)[];
+		const requests = names.map((name) => places[name].store.get(places[name].key));
+		// They are answered in this order, so with the last one everything is there
+		requests.at(-1)!.onsuccess = () => {
+			for (const [i, name] of names.entries()) saved[name] = requests[i].result;
+			for (const [name, value] of Object.entries(change(saved))) {
+				const { store, key } = places[name as keyof Saved];
+				if (value !== undefined) store.put(value, key);
+			}
+		};
+	});
 }
 
 export async function clearIndexedDB(): Promise<void> {

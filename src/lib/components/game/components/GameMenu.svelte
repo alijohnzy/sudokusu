@@ -1,9 +1,11 @@
 <script lang="ts">
 	import { getSudokusuContent } from '../ts';
+	import { hasArrived, isApple, isInstalled, isOldAddress, pasteData } from '#lib/moving.ts';
 	import type { Size } from '#lib/rules/board.ts';
 	import { formatTime } from '../utils/formatTime';
 	import StatisticsView from './StatisticView.svelte';
 	import Dialog from './Dialog.svelte';
+	import { fetchFromIndexedDB } from '../ts/indexedDB';
 
 	let {
 		onNewGame,
@@ -17,6 +19,7 @@
 
 	let showStats = $state(false);
 	let currentMode: Size | null = $state(null);
+	let isNothingToPaste = $state(false);
 	const difficulties: { size: Size; label: string }[] = [
 		{ size: 2, label: '2×2 - Tutorial' },
 		{ size: 4, label: '4×4 - Easy' },
@@ -35,6 +38,14 @@
 				ku
 			</span><span class="text-[#38b6ff]">Su</span>
 		</h1>
+
+		{#if hasArrived}
+			<p
+				class="mb-6 rounded-lg bg-green-100 p-3 text-green-900 dark:bg-green-900 dark:text-green-100"
+			>
+				Your games from the old address are here.
+			</p>
+		{/if}
 
 		{#if game.sudoku.size > 0 && game.time.totalTime > 0 && !game.isPuzzleComplete()}
 			<div class="mb-6">
@@ -91,6 +102,25 @@
 					View Statistics
 				</button>
 			</div>
+		{/if}
+
+		{#if isInstalled && isApple && !isOldAddress}
+			{#await fetchFromIndexedDB('received') then received}
+				{#if !received}
+					<div class="mt-6 text-sm text-gray-600 dark:text-gray-400">
+						Did you play the old SudokuSu?
+						<button
+							class="p-1 font-bold underline"
+							onclick={async () => (isNothingToPaste = !(await pasteData()))}
+						>
+							Paste my data
+						</button>
+						{#if isNothingToPaste}
+							<p role="alert">Tap "Copy my data" in the old game first.</p>
+						{/if}
+					</div>
+				{/if}
+			{/await}
 		{/if}
 	{:else}
 		<div class="mb-6 flex items-center justify-between">

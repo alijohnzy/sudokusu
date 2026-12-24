@@ -9,8 +9,8 @@ import {
 	type SudokuCell,
 	type TimeCount,
 	type Statistics,
-	DEFAULT_STATISTICS,
-	type gameState
+	type SavedGame,
+	DEFAULT_STATISTICS
 } from './types';
 import { storeInIndexedDB, fetchFromIndexedDB, saveTime, loadTime, GAME_STORE } from './indexedDB';
 
@@ -353,7 +353,7 @@ export class SudokuGame {
 	}
 
 	async saveGame(): Promise<void> {
-		const gameState = {
+		const gameState: SavedGame = {
 			size: this.size,
 			mistakes: this.mistakes,
 			autoPause: this.autoPause,
@@ -373,7 +373,7 @@ export class SudokuGame {
 
 	async loadGame(): Promise<boolean> {
 		try {
-			const gameState = (await fetchFromIndexedDB(GAME_STORE)) as gameState;
+			const gameState = (await fetchFromIndexedDB(GAME_STORE)) as SavedGame;
 			if (!gameState) {
 				this.reset();
 				return false;
@@ -387,18 +387,6 @@ export class SudokuGame {
 
 			// Properly load sudoku entries into existing SvelteMap
 			for (const [, cell] of gameState.sudoku) {
-				const guessSet = new SvelteSet<number>();
-
-				if (cell.guess && Array.isArray(cell.guess)) {
-					for (const num of cell.guess) {
-						guessSet.add(num);
-					}
-				} else if (cell.guess && typeof cell.guess === 'object') {
-					for (const num of cell.guess) {
-						guessSet.add(num);
-					}
-				}
-
 				this.addCell({
 					x: cell.x,
 					y: cell.y,
@@ -407,7 +395,7 @@ export class SudokuGame {
 					isGiven: cell.isGiven,
 					isValid: cell.isValid,
 					solution: cell.solution,
-					guess: guessSet
+					guess: new SvelteSet(cell.guess)
 				});
 			}
 

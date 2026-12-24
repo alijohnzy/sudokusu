@@ -9,8 +9,10 @@
 	import SudokuGrid from './components/SudokuGrid.svelte';
 	import NumberPad from './components/NumberPad.svelte';
 	import Tutorial from './components/Tutorial.svelte';
+	import MovedWindow from './components/MovedWindow.svelte';
 
 	import { handleKeyboardInput, type KeyboardHandlers } from './utils/keyboardControls';
+	import { isInstalled, isOldAddress } from '#lib/moving.ts';
 	import type { Size } from '#lib/rules/board.ts';
 	import type { Glow } from './ts/types';
 	import { moveTime } from './utils/motion';
@@ -20,6 +22,8 @@
 	let celebration = $state.raw<ReturnType<typeof setTimeout>>();
 	let glow = $state.raw<Glow | null>(null);
 	let showMenu = $state(true);
+	/** Moving needs a connection, so without one the old game just opens */
+	let showMoved = $state(isOldAddress && isInstalled && navigator.onLine);
 	let { size = $bindable(), isGuess = $bindable(false) }: { size: Size; isGuess?: boolean } =
 		$props();
 
@@ -205,7 +209,9 @@
 {/if}
 
 <!-- Add Menu component -->
-{#if showMenu}
+{#if showMoved}
+	<MovedWindow onLater={() => (showMoved = false)} />
+{:else if showMenu}
 	<GameMenu onNewGame={handleNewGame} onContinue={handleContinueGame} />
 {/if}
 
