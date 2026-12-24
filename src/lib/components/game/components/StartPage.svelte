@@ -5,6 +5,7 @@ Where the game opens: the unfinished game, and a new one for every Size.
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { navigating } from '$app/state';
+	import { account } from '#lib/account.svelte.ts';
 	import { hasArrived, isApple, isInstalled, isOldAddress, pasteData } from '#lib/moving.ts';
 	import { unreadNews } from '#lib/news.ts';
 	import { SIZES, type Size } from '#lib/rules/board.ts';
@@ -13,6 +14,7 @@ Where the game opens: the unfinished game, and a new one for every Size.
 	import { fetchFromIndexedDB } from '../ts/indexedDB';
 	import { formatTime } from '../utils/formatTime';
 	import { travel, type GamePath } from '../utils/travel';
+	import AccountWindow from './AccountWindow.svelte';
 	import Dialog from './Dialog.svelte';
 	import Logo from './Logo.svelte';
 	import MovedWindow from './MovedWindow.svelte';
@@ -45,6 +47,7 @@ Where the game opens: the unfinished game, and a new one for every Size.
 	/** Players of the old address read this once they have moved */
 	let news = $state.raw(isOldAddress ? [] : unreadNews());
 	let showStatistics = $state(false);
+	let showAccount = $state(false);
 	let statisticsOf = $state<Size | null>(null);
 	let isNothingToPaste = $state(false);
 
@@ -59,7 +62,18 @@ Where the game opens: the unfinished game, and a new one for every Size.
 </script>
 
 <main class="mx-auto max-w-xl dark:text-white" class:first={isFirstPage}>
-	<h1><Logo /></h1>
+	<header class="flex items-center justify-between">
+		<h1><Logo /></h1>
+		{#if account}
+			<button
+				class="{card} px-4 py-2"
+				disabled={account.isBusy}
+				onclick={() => (showAccount = true)}
+			>
+				{account.isBusy ? 'Signing in…' : account.isSignedIn ? 'Account' : 'Sign in'}
+			</button>
+		{/if}
+	</header>
 
 	{#if hasArrived}
 		<p
@@ -144,6 +158,8 @@ Where the game opens: the unfinished game, and a new one for every Size.
 	<MovedWindow onLater={() => (showMoved = false)} />
 {:else if news.length}
 	<WhatsNew {news} onClose={() => (news = [])} />
+{:else if account && (showAccount || account.problem)}
+	<AccountWindow {account} onClose={() => (showAccount = false)} />
 {:else if showStatistics}
 	<Dialog label="Statistics">
 		<h2 class="mb-6 text-xl font-bold">Statistics</h2>

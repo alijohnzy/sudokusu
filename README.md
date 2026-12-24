@@ -25,9 +25,12 @@ bun run dev
 | `bun run dev`     | starts the game with live reload      |
 | `bun run build`   | makes the production build            |
 | `bun run preview` | serves that build on port 4173        |
+| `bun run backend` | runs the backend, for signing in      |
 | `bun run check`   | checks the types                      |
 | `bun run lint`    | checks formatting and code style      |
 | `bun run test`    | runs the unit tests and browser tests |
+
+Without the backend the game works as usual, but nobody can sign in. It runs on your computer and needs no account.
 
 The browser tests need `bunx playwright install chromium` once.
 

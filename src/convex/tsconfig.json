@@ -1,0 +1,18 @@
+{
+	// How Convex checks its functions before it takes them. The rest of the game has its own settings.
+	"compilerOptions": {
+		"target": "ESNext",
+		"lib": ["ES2023", "dom"],
+		"module": "ESNext",
+		"moduleResolution": "bundler",
+		"strict": true,
+		"skipLibCheck": true,
+		"allowJs": true,
+		"allowImportingTsExtensions": true,
+		"forceConsistentCasingInFileNames": true,
+		"isolatedModules": true,
+		"noEmit": true
+	},
+	"include": ["./**/*"],
+	"exclude": ["./_generated", "./**/*.spec.ts"]
+}
