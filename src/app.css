@@ -24,3 +24,20 @@
 		}
 	}
 }
+
+/* From one page to the next, see utils/travel.ts. Devices set to reduce motion just switch. */
+::view-transition {
+	pointer-events: none;
+}
+::view-transition-group(game) {
+	overflow: clip;
+	border-radius: 0.75rem;
+	animation-duration: 340ms;
+	animation-timing-function: var(--glide);
+}
+::view-transition-old(game) {
+	animation-duration: 140ms;
+}
+::view-transition-new(game) {
+	animation-duration: 260ms;
+}

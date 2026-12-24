@@ -1,6 +1,7 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { expect, test as base, type Page } from '@playwright/test';
+import { board, knowsTutorial, paused, startGame, startPage, unfinishedGame } from './player';
 
 /** Passes everything on to the real server, until a test makes it fail. */
 class Connection {
@@ -36,9 +37,9 @@ const test = base.extend<{ connection: Connection }>({
 
 /** Opens the game for the first time, starts a board, and waits until everything is saved. */
 async function visitOnce(page: Page, connection: Connection) {
-	await page.addInitScript(() => localStorage.setItem('tutorial-completed', 'true'));
+	await knowsTutorial(page);
 	await page.goto(connection.url);
-	await page.getByRole('button', { name: '4×4 - Easy' }).click();
+	await startGame(page);
 	await expect(page.getByText('Time: 0:01')).toBeVisible();
 	await page.evaluate(() => navigator.serviceWorker.ready.then(() => {}));
 }
@@ -49,11 +50,16 @@ for (const state of ['gone', 'server error', 'no answer'] as const) {
 		connection
 	}) => {
 		await visitOnce(page, connection);
+		const before = await board(page);
 
 		connection.state = state;
 		await page.reload();
-		await page.getByRole('button', { name: 'Continue' }).click();
-		await expect(page.locator('[data-cell]').filter({ hasText: /[1-4]/ })).not.toHaveCount(0);
+		await paused(page).getByRole('button', { name: 'Resume' }).click();
+		await expect.poll(() => board(page)).toBe(before);
+
+		await page.goto(connection.url);
+		await expect(startPage(page)).toBeVisible();
+		await expect(unfinishedGame(page)).toBeVisible();
 	});
 }
 

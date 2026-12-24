@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { getSudokusuContent } from '../ts';
-	import type { Size } from '#lib/rules/board.ts';
+	import { SIZES, type Size } from '#lib/rules/board.ts';
 	import { formatTime } from '../utils/formatTime';
 
 	let {
@@ -10,14 +10,6 @@
 	} = $props();
 
 	const game = getSudokusuContent();
-
-	const difficulties: { size: Size; label: string }[] = [
-		{ size: 2, label: '2×2 Tutorial' },
-		{ size: 4, label: '4×4 Easy' },
-		{ size: 6, label: '6×6 Medium' },
-		{ size: 8, label: '8×8 Hard' },
-		{ size: 9, label: '9×9 Expert' }
-	];
 
 	function getStarDistribution(mode: Size) {
 		const stats = game.statistics.modes[mode];
@@ -43,7 +35,7 @@
 <div class="space-y-6 text-gray-900 dark:text-white">
 	<!-- Mode Selection -->
 	<div class="flex flex-wrap justify-center gap-2">
-		{#each difficulties as { size, label } (label)}
+		{#each SIZES as size (size)}
 			<button
 				class="rounded-full px-3 py-1 text-sm
                     {currentMode === size
@@ -51,7 +43,7 @@
 					: 'bg-yellow-200  hover:bg-yellow-400 dark:bg-gray-700  dark:hover:bg-gray-600'}"
 				onclick={() => (currentMode = size)}
 			>
-				{label}
+				{size}×{size}
 			</button>
 		{/each}
 	</div>

@@ -1,0 +1,53 @@
+import { expect, type Page } from '@playwright/test';
+
+// What a player does, shared by all tests
+
+/** Players who know the tutorial do not see it again. */
+export const knowsTutorial = (page: Page) =>
+	page.addInitScript(() => localStorage.setItem('tutorial-completed', 'true'));
+
+export const startPage = (page: Page) => page.getByRole('heading', { name: 'SudokuSu' });
+export const emptyCells = (page: Page) => page.locator('[data-cell][data-empty]');
+export const paused = (page: Page) => page.getByRole('dialog', { name: 'Game Paused' });
+export const finishScreen = (page: Page) => page.getByRole('dialog', { name: 'Congratulations!' });
+/** The card on the start page that leads back to the unfinished game */
+export const unfinishedGame = (page: Page) => page.getByRole('button', { name: /^Your .* game/ });
+
+/** Starts a new game from the start page. */
+export async function startGame(page: Page, size = 4) {
+	await page.getByRole('button', { name: `${size}×${size}`, exact: true }).click();
+	await expect(page.locator('[data-cell]')).toHaveCount(size * size);
+	// Waits until the page has finished changing. A tap before that is tested in motion.test.ts.
+	await page.locator('[data-cell]').first().click({ trial: true });
+}
+
+/** Everything written on the board with its pencil marks, so only | when it is hidden */
+export const board = (page: Page) =>
+	page
+		.locator('[data-cell]')
+		.evaluateAll((cells) => cells.map((cell) => cell.textContent!.replace(/\s+/g, '')).join('|'));
+
+/** Clicks what is at that place right now. Playwright's own click waits until nothing moves. */
+export async function clickNow(page: Page, selector: string) {
+	const { x, y } = await page.locator(selector).evaluate((element) => {
+		const { x, y, width, height } = element.getBoundingClientRect();
+		return { x: x + width / 2, y: y + height / 2 };
+	});
+	await page.mouse.click(x, y);
+}
+
+/** Tries every number in every empty cell, until the board is finished. */
+export async function finishGame(page: Page) {
+	const positions = await emptyCells(page).evaluateAll((cells) =>
+		cells.map((cell) => (cell as HTMLElement).dataset.cell)
+	);
+	for (const position of positions) {
+		const cell = `[data-cell="${position}"]`;
+		await clickNow(page, cell);
+		for (const number of ['1', '2', '3', '4']) {
+			await page.keyboard.press(number);
+			if (!(await page.locator(cell).getAttribute('aria-invalid'))) break;
+		}
+	}
+	await expect(emptyCells(page)).toHaveCount(0);
+}

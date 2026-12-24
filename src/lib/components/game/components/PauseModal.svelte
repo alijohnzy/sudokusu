@@ -9,12 +9,12 @@
 	let {
 		onResume,
 		onReset,
-		onNewGame,
+		onHome,
 		onEnableTutorial
 	}: {
 		onResume: () => void;
 		onReset: () => void;
-		onNewGame: () => void;
+		onHome: () => void;
 		onEnableTutorial: () => void;
 	} = $props();
 
@@ -23,10 +23,6 @@
 	let showStats = $state(false);
 	let currentMode: Size | null = $state(null);
 	let autoPauseEnabled = $derived(game.autoPause > 0);
-	function handleReset() {
-		onReset();
-		onResume();
-	}
 
 	$effect(() => {
 		if (!showStats) {
@@ -99,12 +95,12 @@
 				'rounded bg-green-600 px-4 py-2 text-white hover:bg-green-700'
 			)}
 			{@render menuButton(
-				onNewGame,
-				'New Game',
+				onHome,
+				'Home',
 				'rounded bg-yellow-600 px-4 py-2 text-white hover:bg-yellow-700'
 			)}
 			{@render menuButton(
-				handleReset,
+				onReset,
 				'Reset Game',
 				'rounded bg-red-600 px-4 py-2 text-white hover:bg-red-700'
 			)}

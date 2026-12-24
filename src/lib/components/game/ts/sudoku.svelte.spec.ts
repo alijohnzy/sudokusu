@@ -8,14 +8,14 @@ beforeEach(clearIndexedDB);
 
 async function openGame() {
 	const game = new SudokuGame();
-	await expect.poll(() => game.init).toBe(false);
+	await expect.poll(() => game.isLoading).toBe(false);
 	return game;
 }
 
 /** Starts a new 4×4 and picks an empty cell with two different wrong numbers for it. */
 async function startGame() {
 	const game = await openGame();
-	await game.reload(4);
+	game.newGame(4);
 	const [id, cell] = [...game.sudoku].find(([, cell]) => !cell.isFixed)!;
 	const [wrong, otherWrong] = [1, 2, 3, 4].filter((number) => number !== cell.solution);
 	return { game, id, right: cell.solution, wrong, otherWrong };
@@ -112,7 +112,7 @@ describe('a new board', () => {
 
 	it('has exactly one solution', async () => {
 		const game = await openGame();
-		await game.reload(9);
+		game.newGame(9);
 
 		expect(hasOneSolution(9, givens(game))).toBe(true);
 	});

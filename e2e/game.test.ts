@@ -1,17 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-
-const cells = (page: Page) => page.locator('[data-cell]');
-const emptyCell = (page: Page) => page.locator('[data-cell][data-empty]');
-
-async function startGame(page: Page, { tutorial = false } = {}) {
-	if (!tutorial) {
-		await page.addInitScript(() => localStorage.setItem('tutorial-completed', 'true'));
-	}
-	await page.goto('/');
-	await page.getByRole('button', { name: '4×4 - Easy' }).click();
-	await expect(page.locator('h1')).toBeHidden();
-	await expect(cells(page)).toHaveCount(16);
-}
+import { emptyCells, knowsTutorial, startGame } from './player';
 
 async function expectHighlighted(page: Page, target: Locator) {
 	const highlight = page.locator('[data-highlight]');
@@ -25,13 +13,14 @@ async function expectHighlighted(page: Page, target: Locator) {
 }
 
 test('tutorial highlights an empty cell, the number pad and the guess button', async ({ page }) => {
-	await startGame(page, { tutorial: true });
+	await page.goto('/');
+	await startGame(page);
 	const next = page.getByRole('button', { name: 'Next' });
 
 	await next.click();
 	await next.click();
 	await expect(page.getByRole('heading', { name: 'Select a Cell' })).toBeVisible();
-	await expectHighlighted(page, emptyCell(page).first());
+	await expectHighlighted(page, emptyCells(page).first());
 
 	await next.click();
 	await expect(page.getByRole('heading', { name: 'Enter Numbers' })).toBeVisible();
@@ -43,8 +32,10 @@ test('tutorial highlights an empty cell, the number pad and the guess button', a
 });
 
 test('clicking a cell focuses the grid and keeps keyboard input working', async ({ page }) => {
+	await knowsTutorial(page);
+	await page.goto('/');
 	await startGame(page);
-	const position = await emptyCell(page).first().getAttribute('data-cell');
+	const position = await emptyCells(page).first().getAttribute('data-cell');
 	const cell = page.locator(`[data-cell="${position}"]`);
 
 	await cell.click();

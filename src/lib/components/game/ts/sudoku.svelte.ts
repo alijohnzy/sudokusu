@@ -33,8 +33,10 @@ export class SudokuGame {
 	mistakes: MistakeCount = $state({ current: 0, total: 0 });
 	statistics: Statistics = $state(DEFAULT_STATISTICS);
 	autoPause: number = $state(60);
+	/** 0 until there is a game */
 	size: Size | 0 = $state(0);
-	init = $state(true);
+	/** While the saved game is on its way, nothing else is known yet */
+	isLoading = $state(true);
 	/** In seconds */
 	time: TimeCount = $state({ timeElapsed: 0, totalTime: 0 });
 	/** The clock runs only while the game is not paused */
@@ -48,36 +50,26 @@ export class SudokuGame {
 	constructor() {
 		if (browser) {
 			Promise.all([this.loadGame(), this.loadTime(), this.loadStatistics()])
-				.then(([loaded]) => {
-					if (!loaded) {
-						this.reload(); // Default size if no saved game
-					}
-					this.init = false;
-				})
-				.catch(console.error);
-		} else {
-			this.init = false;
+				.catch(console.error)
+				.finally(() => (this.isLoading = false));
 		}
 	}
 
-	async reload(size = 9) {
-		if (this.init) return;
-		if (size !== this.size) {
-			this.size = size as Size;
-			this.generateSudoku();
-			this.mistakes.current = 0;
-			this.time.timeElapsed = 0;
-			this.calculateRemainingNumbers();
-			this.saveGame();
-			this.saveStatistics();
-		}
-	}
-	async reset() {
+	/** Replaces the board with a new one. The clock waits for `resume()`. */
+	newGame(size: Size) {
+		this.size = size;
 		this.generateSudoku();
 		this.mistakes.current = 0;
+		this.time.timeElapsed = 0;
 		this.calculateRemainingNumbers();
-		this.saveGame();
-		this.saveStatistics();
+		// Older versions, which may still open offline, replace the board when this is another size
+		localStorage.setItem('gamemode-size', String(size));
+		Promise.all([this.saveTime(), this.saveGame()]).catch(console.error);
+	}
+
+	/** True for a board that somebody started and did not finish */
+	get isUnfinished(): boolean {
+		return this.size !== 0 && this.time.timeElapsed > 0 && !this.isPuzzleComplete();
 	}
 
 	/** Starts the clock, except on a finished board */
@@ -371,13 +363,10 @@ export class SudokuGame {
 		await storeInIndexedDB(GAME_STORE, gameState);
 	}
 
-	async loadGame(): Promise<boolean> {
+	async loadGame(): Promise<void> {
 		try {
 			const gameState = (await fetchFromIndexedDB(GAME_STORE)) as SavedGame;
-			if (!gameState) {
-				this.reset();
-				return false;
-			}
+			if (!gameState) return;
 			this.size = gameState.size as Size;
 			this.mistakes = gameState.mistakes;
 			this.autoPause = gameState.autoPause ?? this.autoPause;
@@ -403,12 +392,11 @@ export class SudokuGame {
 			for (const [num, count] of gameState.remainingNumbers) {
 				this.remainingNumbers.set(Number(num), count);
 			}
-
-			return true;
 		} catch (error) {
 			console.error('Error loading game:', error);
-			this.reset();
-			return false;
+			this.size = 0;
+			this.sudoku.clear();
+			this.remainingNumbers.clear();
 		}
 	}
 

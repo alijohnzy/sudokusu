@@ -6,9 +6,9 @@ const RELEASE = '1';
 
 /** True after an update, until the player has read what changed. For someone new nothing changed. */
 export function hasNews(): boolean {
-	// Every version leaves this behind on the first visit
-	const isNewPlayer = !localStorage.getItem('gamemode-size');
-	if (isNewPlayer) markNewsRead();
+	// Versions before there was a What's new left the size behind on the first visit
+	const wasHere = localStorage.getItem(KEY) ?? localStorage.getItem('gamemode-size');
+	if (!wasHere) markNewsRead();
 	return localStorage.getItem(KEY) !== RELEASE;
 }
 
@@ -17,5 +17,5 @@ export function markNewsRead() {
 }
 
 export function markNewsUnread() {
-	localStorage.removeItem(KEY);
+	localStorage.setItem(KEY, 'none');
 }

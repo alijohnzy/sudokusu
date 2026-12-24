@@ -2,6 +2,7 @@
 @component
 A window over the game. It rises in and glides to its new height when its content changes.
 While it closes, taps already reach the board: Svelte makes elements that are leaving inert.
+Its transitions must not be global. They would keep the old page alive after going to another one.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -14,7 +15,7 @@ While it closes, taps already reach the board: Svelte makes elements that are le
 </script>
 
 <div
-	transition:fade|global={{ duration: fadeTime(200) }}
+	transition:fade={{ duration: fadeTime(200) }}
 	class="fixed inset-0 z-50 overflow-y-auto bg-black/50 dark:bg-black/70"
 >
 	<div class="grid min-h-full place-content-center p-4">
@@ -22,7 +23,7 @@ While it closes, taps already reach the board: Svelte makes elements that are le
 			role="dialog"
 			aria-modal="true"
 			aria-label={label}
-			transition:rise|global
+			transition:rise
 			class="content w-[min(28rem,100vw-2rem)] rounded-xl bg-yellow-50 text-center shadow-2xl dark:bg-gray-800 dark:text-white"
 			style:height={height ? `${height}px` : 'auto'}
 		>

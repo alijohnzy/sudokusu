@@ -1,4 +1,5 @@
 export type Size = 2 | 4 | 6 | 8 | 9;
+export const SIZES: Size[] = [2, 4, 6, 8, 9];
 
 /** Every cell of a board in reading order. 0 is an empty cell. */
 export type Cells = number[];

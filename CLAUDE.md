@@ -32,17 +32,23 @@ bun run vitest run --project client   # real Chromium: src/**/*.svelte.{test,spe
 bun run playwright test e2e/clock.test.ts
 ```
 
+`e2e/player.ts` has the steps that the browser tests share, like starting and finishing a game.
+
 Browser tests need `bunx playwright install chromium` once per Playwright version. `expect.requireAssertions` is on, so a unit test without an assertion fails.
 
 `bun run lint` passes, so keep it that way: run `bun run format` before committing.
 
 ## Architecture
 
-There is one route, `src/routes/+page.svelte`, with `ssr = false`. It renders `Sudoku.svelte`; everything else lives in `src/lib/components/game/`, except the rules.
+There are two routes, both with `ssr = false`: `/` renders `StartPage.svelte`, `/play` renders `Sudoku.svelte`. Everything else lives in `src/lib/components/game/`, except the rules.
+
+- `/play` shows the game that is loaded, and goes to `/` when there is none.
+- Change pages with `travel()` (`utils/travel.ts`). It lets the element with `view-transition-name: game` grow or shrink into the one on the other page, and lets taps through meanwhile.
+- The clock starts when a player opens `/play` from the start page, and stays paused after a reload or the Back button.
 
 **The rules of the game are plain functions in `src/lib/rules/`**: making and checking boards, and Stars. They know nothing about screens, storage or Svelte, because the server will use them too. Their tests run in Bun without a browser. The words come from `GLOSSARY.md`.
 
-**Game state is one class instance shared through context.** `SudokuGame` (`ts/sudoku.svelte.ts`) holds the board, mistakes, time, statistics and remaining counts, and does entering numbers and persistence. `Sudoku.svelte` calls `setSudokusuContent()`; child components call `getSudokusuContent()` (`ts/index.ts`) and read the instance directly.
+**Game state is one class instance shared through context.** `SudokuGame` (`ts/sudoku.svelte.ts`) holds the board, mistakes, time, statistics and remaining counts, and does entering numbers and persistence. `+layout.svelte` calls `setSudokusuContent()`, so every page shows the same game; components call `getSudokusuContent()` (`ts/index.ts`) and read the instance directly. While `game.isLoading` is true, the saved game is not there yet. `game.size` is 0 when there is no game, and only `game.newGame(size)` makes a new board.
 
 **The game owns the clock**, and it runs exactly while `game.isPaused` is false. Only `resume()`, `pause()` and `togglePause()` change that.
 
@@ -51,9 +57,7 @@ There is one route, `src/routes/+page.svelte`, with `ssr = false`. It renders `S
 - While it is stopped, `SudokuGrid.svelte` shows no numbers, unless the board is finished. Anything new that shows the board must follow this rule.
 - Do not stop the clock in the cleanup of an effect: Svelte hands out old values there, so the time since the last update would be lost.
 
-**`Sudoku.svelte` is the controller for UI state**: selected cell, won, menu and tutorial visibility. Child components are presentational and report through callback props. Keyboard and number pad input both end in `handleNumberSelect`, which toggles a pencil mark or calls `game.enterNumber`, then checks for a win and saves.
-
-**Board size has two copies.** `size` is a bindable prop owned by `+page.svelte`, and `game.size` is the size of the loaded puzzle. An effect in `Sudoku.svelte` calls `game.reload(size)` whenever they differ, which generates a new puzzle. `reload` does nothing while `game.init` is true, meaning the saved game is still loading.
+**`Sudoku.svelte` is the controller for UI state**: selected cell, won and tutorial visibility. Child components are presentational and report through callback props. Keyboard and number pad input both end in `handleNumberSelect`, which toggles a pencil mark or calls `game.enterNumber`, then checks for a win and saves.
 
 **Board model:**
 
@@ -61,7 +65,7 @@ There is one route, `src/routes/+page.svelte`, with `ssr = false`. It renders `S
 - `cell.isFixed` is true for the given numbers and also for correct entries by the player, so solved cells cannot be edited. `cell.isGiven` is true only for the Givens, and missing in games saved before December 2026.
 - Every new board has exactly one solution, so an entry is simply compared with the stored `cell.solution`. Entering the number already showing is not another Mistake.
 - The puzzle is won when every count in `remainingNumbers` is 0.
-- Sizes are 2, 4, 6, 8 and 9. Adding a size means updating `Size`, `BOX` and `GIVENS` in `src/lib/rules/board.ts`, `DEFAULT_STATISTICS` in `ts/types.ts` and the hardcoded size lists in `Sudoku.svelte`, `GameMenu.svelte`, `WinModal.svelte` and `StatisticView.svelte`.
+- Sizes are 2, 4, 6, 8 and 9. Adding a size means updating `Size`, `SIZES`, `BOX` and `GIVENS` in `src/lib/rules/board.ts` and `DEFAULT_STATISTICS` in `ts/types.ts`.
 
 **Persistence** is in the browser only:
 
@@ -83,9 +87,9 @@ There is one route, `src/routes/+page.svelte`, with `ssr = false`. It renders `S
 - A game installed from the old address shows `MovedWindow.svelte`. Apple keeps the data of installed games apart from the browser, so there the player copies the link and pastes it in the new one.
 - Links come from anywhere, so `unpack` must refuse what the game cannot open.
 - Keep `static/reachable.svg`: the old address loads it to see whether the new one works. Its name must not be one that older versions had, because their service worker answers those from its own cache.
-- `gamemode-size` has to move together with the game, or the page replaces the board with a new one.
+- `gamemode-size` has to match the size of the saved game. Versions from before the start page, which a device may still have in its cache, replace the board when it differs. This version only uses it to recognise a returning player.
 
-**What's new** (`WhatsNew.svelte`) opens once per release, before the menu, for players who were here before. Someone new never sees it. For the next release, replace the text and raise `RELEASE` in `src/lib/news.ts`.
+**What's new** (`WhatsNew.svelte`) opens once per release, over the start page, for players who were here before. Someone new never sees it. For the next release, replace the text and raise `RELEASE` in `src/lib/news.ts`.
 
 **Tutorial highlights** find their target through `data-*` attributes (`data-cell`, `data-numpad`, `data-tutorial`, `data-area`) in `TutorialHighlight.svelte`, driven by the steps in `ts/tutorial.ts`. The browser tests use them too. Check them when changing the markup of the grid or number pad.
 
@@ -93,7 +97,7 @@ There is one route, `src/routes/+page.svelte`, with `ssr = false`. It renders `S
 
 - **It never costs a player time.** The clock runs from the first visible number, taps reach the board while a window closes, and the first tap or key skips the numbers still appearing and the celebration after a win.
 - **Devices set to reduce motion get quick fades only.** Styles that move something go inside `@media (prefers-reduced-motion: no-preference)` or `motion-safe:`. Svelte transitions use `utils/motion.ts`. `e2e/motion.test.ts` fails when anything moves anyway.
-- Every window over the game is a `Dialog.svelte`. The shared speeds `--pop` and `--glide` are in `src/app.css`.
+- Every window over the game is a `Dialog.svelte`. Its transitions must not be `|global`: the old page would stay alive until they end. The shared speeds `--pop` and `--glide` are in `src/app.css`.
 - When the clock stops, numbers disappear at once and are never faded out.
 
 **Colours**: `dark:` follows the `dark` class on `<html>`, not the device. `src/lib/theme.svelte.ts` decides, and a small script in `src/app.html` sets the class before the first paint.

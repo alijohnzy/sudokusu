@@ -1,7 +1,6 @@
 <script lang="ts">
-	import { getSudokusuContent, setSudokusuContent, type SudokuCell } from './ts';
-	import { browser } from '$app/env';
-	import GameMenu from './components/GameMenu.svelte';
+	import { navigating } from '$app/state';
+	import { getSudokusuContent, type SudokuCell } from './ts';
 	import GameHeader from './components/GameHeader.svelte';
 	import RemainingNumbers from './components/RemainingNumbers.svelte';
 	import WinModal from './components/WinModal.svelte';
@@ -9,58 +8,39 @@
 	import SudokuGrid from './components/SudokuGrid.svelte';
 	import NumberPad from './components/NumberPad.svelte';
 	import Tutorial from './components/Tutorial.svelte';
-	import MovedWindow from './components/MovedWindow.svelte';
-	import WhatsNew from './components/WhatsNew.svelte';
 
 	import { handleKeyboardInput, type KeyboardHandlers } from './utils/keyboardControls';
-	import { isInstalled, isOldAddress } from '#lib/moving.ts';
-	import { hasNews } from '#lib/news.ts';
-	import type { Size } from '#lib/rules/board.ts';
+	import { SIZES, type Size } from '#lib/rules/board.ts';
 	import type { Glow } from './ts/types';
 	import { moveTime } from './utils/motion';
+	import { travel } from './utils/travel';
+	import { onNavigate } from '$app/navigation';
 
-	let isWon = $state(false);
+	let { isGuess = $bindable(false) }: { isGuess?: boolean } = $props();
+
+	const game = getSudokusuContent();
+	const size = $derived(game.size as Size);
+
+	let isWon = $state(game.isPuzzleComplete());
 	/** Runs while the board celebrates, before the finish screen opens */
 	let celebration = $state.raw<ReturnType<typeof setTimeout>>();
 	let glow = $state.raw<Glow | null>(null);
-	let showMenu = $state(true);
-	/** Moving needs a connection, so without one the old game just opens */
-	let showMoved = $state(isOldAddress && isInstalled && navigator.onLine);
-	/** Players of the old address read this once they have moved */
-	let showNews = $state(!isOldAddress && hasNews());
-	let { size = $bindable(), isGuess = $bindable(false) }: { size: Size; isGuess?: boolean } =
-		$props();
-
-	// const sendGuess = $derived(isGuess)
-
-	let isMobile = $derived(
-		browser &&
-			typeof navigator !== 'undefined' &&
-			/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)
+	let showTutorial = $state(
+		game.time.timeElapsed === 0 && localStorage.getItem('tutorial-completed') !== 'true'
 	);
 
-	//Tutorial Stuff
-	let showTutorial = $state(false);
+	const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
+		navigator.userAgent
+	);
 
-	function handleTutorialComplete() {
+	// Whoever picked a game on the start page wants to play. After reopening the game or going back
+	// with the browser, the paused board waits.
+	if (navigating.type === 'goto') game.resume();
+	onNavigate(() => game.pause());
+
+	function closeTutorial() {
 		showTutorial = false;
-		if (browser) {
-			localStorage.setItem('tutorial-completed', 'true');
-		}
-	}
-	function handleTutorialSkip() {
-		showTutorial = false;
-		if (browser) {
-			localStorage.setItem('tutorial-completed', 'true');
-		}
-	}
-
-	setSudokusuContent();
-	const game = getSudokusuContent();
-	// $inspect(game.autoPause)
-
-	if (game.size !== 0 && game.size !== size) {
-		size = game.size;
+		localStorage.setItem('tutorial-completed', 'true');
 	}
 
 	let highlightedNumber: number | null = $state(null);
@@ -69,32 +49,8 @@
 		selectedCell ? game.getUsedNumbersInBox(selectedCell.x, selectedCell.y) : new Set<number>()
 	);
 
-	function handleNewGame(selectedSize: Size) {
-		size = selectedSize;
-		handleReset();
-		showMenu = false;
-		// Start tutorial if it's never been completed
-		if (browser && localStorage.getItem('tutorial-completed') !== 'true') {
-			showTutorial = true;
-		}
-	}
-
-	function handleContinueGame() {
-		showMenu = false;
-		game.resume();
-	}
-
-	$effect(() => {
-		if (size !== game.size) {
-			selectedCell = null;
-			highlightedNumber = null;
-			game.reload(size);
-		}
-	});
-
-	function handleReset() {
-		game.reset();
-		game.time.timeElapsed = 0;
+	function handleNewGame(size: Size) {
+		game.newGame(size);
 		selectedCell = null;
 		highlightedNumber = null;
 		glow = null;
@@ -126,22 +82,12 @@
 		isGuess = !isGuess;
 	}
 
-	function handleNextDifficulty() {
-		const difficulties: Size[] = [2, 4, 6, 8, 9];
-		const currentIndex = difficulties.indexOf(size);
-		if (currentIndex < difficulties.length - 1) {
-			size = difficulties[currentIndex + 1];
-		}
-		handleReset();
-	}
 	// Handle keyboard input
 	function handleKeydown(event: KeyboardEvent) {
 		const handlers: KeyboardHandlers = {
 			onNumberSelect: handleNumberSelect,
 			onToggleGuess: toggleGuessMode,
-			onTogglePause: () => {
-				if (!showMenu) game.togglePause();
-			},
+			onTogglePause: () => game.togglePause(),
 			onMoveCursor: (moveX, moveY) => {
 				if (!selectedCell) return;
 				const { x, y } = selectedCell;
@@ -208,17 +154,8 @@
 <!-- A tap or key skips the rest of the celebration -->
 <svelte:window onpointerdowncapture={endCelebration} onkeydowncapture={endCelebration} />
 
-{#if showTutorial && !showMenu && !game.isPaused}
-	<Tutorial onComplete={handleTutorialComplete} onSkip={handleTutorialSkip} />
-{/if}
-
-<!-- Add Menu component -->
-{#if showMoved}
-	<MovedWindow onLater={() => (showMoved = false)} />
-{:else if showNews}
-	<WhatsNew onClose={() => (showNews = false)} />
-{:else if showMenu}
-	<GameMenu onNewGame={handleNewGame} onContinue={handleContinueGame} />
+{#if showTutorial && !game.isPaused}
+	<Tutorial onComplete={closeTutorial} onSkip={closeTutorial} />
 {/if}
 
 <GameHeader />
@@ -226,14 +163,12 @@
 <RemainingNumbers {highlightedNumber} />
 
 <!-- Add a win message with reset option -->
-{#if isWon && !celebration && !showMenu}
+{#if isWon && !celebration}
 	<WinModal
 		{size}
-		onReset={handleReset}
-		onNextDifficulty={handleNextDifficulty}
-		onShowMenu={() => {
-			showMenu = true;
-		}}
+		nextSize={SIZES[SIZES.indexOf(size) + 1]}
+		onNewGame={handleNewGame}
+		onHome={() => travel('/')}
 	/>
 {/if}
 
@@ -249,10 +184,10 @@
 />
 
 <!-- Pause Overlay -->
-{#if game.isPaused && !isWon && !showMenu}
+{#if game.isPaused && !isWon}
 	<PauseModal
-		onReset={handleReset}
-		onNewGame={() => (showMenu = true)}
+		onReset={() => handleNewGame(size)}
+		onHome={() => travel('/')}
 		onResume={() => game.resume()}
 		onEnableTutorial={() => {
 			showTutorial = true;

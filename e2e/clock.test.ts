@@ -1,16 +1,20 @@
 import { expect, test, type Page } from '@playwright/test';
+import {
+	board,
+	emptyCells,
+	finishGame,
+	finishScreen,
+	knowsTutorial,
+	paused,
+	startGame,
+	startPage,
+	unfinishedGame
+} from './player';
 
 const NOON = new Date('2026-12-23T12:00:00Z');
 const LATER = new Date('2026-12-23T13:00:00Z');
 
 const clock = (page: Page) => page.getByText(/^Time: /);
-const paused = (page: Page) => page.getByRole('heading', { name: 'Game Paused' });
-
-/** Everything written on the board, so an empty text when it is hidden. */
-const numbersOnBoard = (page: Page) =>
-	page
-		.locator('[data-cell]')
-		.evaluateAll((cells) => cells.map((cell) => cell.textContent!.trim()).join(''));
 
 /** What the browser tells the page when the player switches to another tab or app. */
 async function switchToAnotherApp(page: Page) {
@@ -21,23 +25,23 @@ async function switchToAnotherApp(page: Page) {
 	});
 }
 
-/** Opens the game. From here on, time only passes when a test moves it. */
-async function openGame(page: Page) {
-	await page.addInitScript(() => localStorage.setItem('tutorial-completed', 'true'));
+/** Starts a game. From here on, time only passes when a test moves it. */
+async function startTimedGame(page: Page) {
+	await knowsTutorial(page);
 	await page.clock.install({ time: NOON });
 	await page.goto('/');
-	await expect(page.locator('h1')).toBeVisible();
+	await expect(startPage(page)).toBeVisible();
 	await page.clock.pauseAt(LATER);
+	await startGame(page);
 }
 
-async function startGame(page: Page) {
-	await openGame(page);
-	await page.getByRole('button', { name: '4×4 - Easy' }).click();
-	await expect(page.locator('h1')).toBeHidden();
-}
+const resume = (page: Page) => paused(page).getByRole('button', { name: 'Resume' }).click();
+
+/** An empty board */
+const HIDDEN = /^\|+$/;
 
 test('the clock shows real time, also when the page is slow', async ({ page }) => {
-	await startGame(page);
+	await startTimedGame(page);
 	await expect(clock(page)).toHaveText('Time: 0:00');
 
 	// Fires every timer once, as if the page was busy for 5 seconds
@@ -49,7 +53,7 @@ test('the clock shows real time, also when the page is slow', async ({ page }) =
 });
 
 test('a long game loses no time to rounding', async ({ page }) => {
-	await startGame(page);
+	await startTimedGame(page);
 	// Real timers are never exactly on time: here every 100 ms takes 100.45
 	await page.evaluate(() => {
 		const now = performance.now.bind(performance);
@@ -65,7 +69,7 @@ test('a long game loses no time to rounding', async ({ page }) => {
 });
 
 test('the game pauses after a minute without input', async ({ page }) => {
-	await startGame(page);
+	await startTimedGame(page);
 
 	await page.clock.runFor(50_000);
 	await page.locator('[data-cell]').first().click();
@@ -79,7 +83,7 @@ test('the game pauses after a minute without input', async ({ page }) => {
 });
 
 test('changing the date of the device changes nothing', async ({ page }) => {
-	await startGame(page);
+	await startTimedGame(page);
 	await page.clock.runFor(3000);
 
 	await page.clock.setSystemTime(new Date('2027-01-01T12:00:00Z'));
@@ -93,7 +97,7 @@ test('changing the date of the device changes nothing', async ({ page }) => {
 });
 
 test('the time a computer sleeps does not count', async ({ page }) => {
-	await startGame(page);
+	await startTimedGame(page);
 	await page.clock.runFor(3000);
 
 	await page.clock.fastForward('08:00:00');
@@ -102,7 +106,7 @@ test('the time a computer sleeps does not count', async ({ page }) => {
 });
 
 test('switching to another app pauses the game and saves the time at once', async ({ page }) => {
-	await startGame(page);
+	await startTimedGame(page);
 	await page.clock.runFor(3900);
 
 	await switchToAnotherApp(page);
@@ -111,67 +115,54 @@ test('switching to another app pauses the game and saves the time at once', asyn
 	await expect(clock(page)).toHaveText('Time: 0:03');
 
 	await page.reload();
-	await page.getByRole('button', { name: 'Continue' }).click();
+	await resume(page);
 	await page.clock.runFor(100);
 	await expect(clock(page)).toHaveText('Time: 0:04');
 });
 
 test('closing the game while playing loses no time', async ({ page }) => {
-	await startGame(page);
+	await startTimedGame(page);
 	await page.clock.runFor(3900);
 
 	await page.reload();
-	await page.getByRole('button', { name: 'Continue' }).click();
+	await resume(page);
 	await page.clock.runFor(100);
 	await expect(clock(page)).toHaveText('Time: 0:04');
 });
 
 test('the board is hidden whenever the clock is stopped', async ({ page }) => {
-	await startGame(page);
+	await startTimedGame(page);
 	await page.getByRole('button', { name: '﹖' }).click();
-	await page.locator('[data-cell][data-empty]').first().click();
+	await emptyCells(page).first().click();
 	await page.keyboard.press('1');
-	const board = await numbersOnBoard(page);
-	expect(board).toMatch(/^[1-4]{6,}$/);
+	const before = await board(page);
+	expect(before.replaceAll('|', '')).toMatch(/^[1-4]{6,}$/);
 	await page.clock.runFor(3000);
 
 	await page.getByRole('button', { name: 'Pause' }).click();
 	await expect(paused(page)).toBeVisible();
-	expect(await numbersOnBoard(page)).toBe('');
-
-	await page.getByRole('button', { name: 'New Game' }).click();
-	await expect(page.locator('h1')).toBeVisible();
-	expect(await numbersOnBoard(page)).toBe('');
+	expect(await board(page)).toMatch(HIDDEN);
 
 	await page.reload();
-	await expect(page.getByRole('button', { name: 'Continue' })).toBeVisible();
-	expect(await numbersOnBoard(page)).toBe('');
+	await expect(paused(page)).toBeVisible();
+	expect(await board(page)).toMatch(HIDDEN);
 
-	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect.poll(() => numbersOnBoard(page)).toBe(board);
+	await resume(page);
+	await expect.poll(() => board(page)).toBe(before);
 });
 
-/** Tries every number in every empty cell, until the game is won. */
-async function finishGame(page: Page) {
-	const empty = page.locator('[data-cell][data-empty]');
-	for (const position of await empty.evaluateAll((all) => all.map((e) => e.dataset.cell))) {
-		const cell = page.locator(`[data-cell="${position}"]`);
-		await cell.click();
-		for (const number of ['1', '2', '3', '4']) {
-			await page.keyboard.press(number);
-			if (!(await cell.getAttribute('aria-invalid'))) break;
-		}
-	}
+async function winGame(page: Page) {
+	await finishGame(page);
 	await page.clock.runFor(2000);
-	await expect(page.getByRole('heading', { name: 'Congratulations!' })).toBeVisible();
+	await expect(finishScreen(page)).toBeVisible();
 }
 
 const finishedTime = (page: Page) => page.getByText('Your Time').locator('+ p');
 
 test('the clock stops with the last number and shows tenths', async ({ page }) => {
-	await startGame(page);
+	await startTimedGame(page);
 	await page.clock.runFor(42_370);
-	await finishGame(page);
+	await winGame(page);
 	await expect(finishedTime(page)).toHaveText(/^0:42\.3 New Record!$/);
 
 	// The board still has the focus, but the clock must not start again
@@ -179,19 +170,20 @@ test('the clock stops with the last number and shows tenths', async ({ page }) =
 	await page.clock.runFor(5000);
 	await expect(finishedTime(page)).toHaveText(/^0:42\.3 /);
 
-	await page.getByRole('button', { name: 'Main Menu' }).click();
-	await page.getByRole('button', { name: 'View Statistics' }).click();
-	await page.getByRole('button', { name: '4×4 Easy' }).click();
+	await page.getByRole('button', { name: 'Home' }).click();
+	await page.getByRole('button', { name: 'Statistics' }).click();
+	const statistics = page.getByRole('dialog', { name: 'Statistics' });
+	await statistics.getByRole('button', { name: '4×4' }).click();
 	await expect(page.getByText('Best Time').locator('+ p')).toHaveText('0:42.3');
 	await expect(page.getByText('Total Time').locator('+ p')).toHaveText('0:42');
 });
 
 test('a finished game cannot be continued', async ({ page }) => {
-	await startGame(page);
+	await startTimedGame(page);
 	await page.clock.runFor(3000);
-	await finishGame(page);
+	await winGame(page);
 
-	await page.reload();
-	await expect(page.getByRole('button', { name: '4×4 - Easy' })).toBeVisible();
-	await expect(page.getByRole('button', { name: 'Continue' })).toBeHidden();
+	await page.goto('/');
+	await expect(startPage(page)).toBeVisible();
+	await expect(unfinishedGame(page)).toBeHidden();
 });
