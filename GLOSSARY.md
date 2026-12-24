@@ -37,7 +37,7 @@ The kind of Match in which players without Lives are out. The last one left wins
 _Avoid_: Elimination, battle royale
 
 **Score Match**:
-The kind of Match that the player with the highest Score wins when the board is full. It has no Lives.
+The kind of Match that the player with the highest Score wins when the board is full, or the last one left when everyone else is out. It has no Lives.
 _Avoid_: Points match, race
 
 **Turn**:
@@ -47,6 +47,14 @@ _Avoid_: Round, go
 **Round**:
 One Turn for every player still in the Match, in an order that is new each time.
 _Avoid_: Turn, lap
+
+**Missed Turn**:
+A Turn whose time ran out before the player confirmed anything. It costs nothing else, but two in a row put the player out.
+_Avoid_: Pass, skip, timeout
+
+**Out**:
+No longer playing in a Match, after losing all Lives, two Missed Turns in a row, or leaving. It is final, but the player can still watch.
+_Avoid_: Eliminated, dead, kicked, inactive
 
 **Lives**:
 How many more Mistakes a player can make in Survival before they are out.
