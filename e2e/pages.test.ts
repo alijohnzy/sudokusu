@@ -27,6 +27,9 @@ test('both pages can be read without running the game', async ({ browser }) => {
 	await page.getByRole('link', { name: 'Privacy' }).first().click();
 	await expect(page).toHaveURL(/\/privacy$/);
 	await expect(page.getByText('Your games stay on your device')).toBeVisible();
+	// Only a site with a backend has accounts, see online/pages.test.ts
+	await expect(page.getByText('SudokuSu has no accounts')).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'What an account keeps' })).toBeHidden();
 	await expect(contact(page)).toHaveAttribute('href', 'mailto:caygin@duck.com');
 });
 

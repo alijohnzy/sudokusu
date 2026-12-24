@@ -216,6 +216,18 @@ export class Player {
 		return game.toEntries();
 	}
 
+	/** For another account, which has nothing yet. Returns what has to be saved. */
+	forgetSent(): Entry[] {
+		const results = [...this.results].flatMap(([path, { time, mistakes }]) =>
+			this.setResult(path, { time, mistakes })
+		);
+		const places = [...this.startedLevels.values()].flatMap((game) => {
+			game.sentTime = undefined;
+			return game.toEntries();
+		});
+		return [...results, ...places];
+	}
+
 	/** Removes everything except the settings, as if nobody had played on this device. */
 	async clear(): Promise<void> {
 		this.sync.account = this.sync.added = null;

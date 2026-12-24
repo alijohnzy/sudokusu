@@ -1,6 +1,9 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { ConvexHttpClient } from 'convex/browser';
+import { api } from '../../src/convex/_generated/api.js';
 import {
 	accountButton,
+	BACKEND,
 	board,
 	cells,
 	emptyCells,
@@ -76,6 +79,17 @@ async function gamesWon(page: Page) {
 	await dialog.getByRole('button', { name: 'Close' }).click();
 	await expect(dialog).toBeHidden();
 	return Number(number);
+}
+
+/** As when the sign-in ran out, or the browser lost it */
+async function endSignIn(page: Page) {
+	await page.evaluate(() => {
+		for (const key of Object.keys(localStorage)) {
+			if (key.includes('sudokusu')) localStorage.removeItem(key);
+		}
+	});
+	await page.reload();
+	await expect(signInButton(page)).toBeVisible();
 }
 
 test.beforeEach(async ({ page }) => {
@@ -289,16 +303,7 @@ test('a sign-in that ends by itself keeps everything for its player', async ({ p
 	await finishSmallGame(page);
 	await expect(accountButton(page)).toContainText('Synced');
 
-	const endSignIn = async () => {
-		await page.evaluate(() => {
-			for (const key of Object.keys(localStorage)) {
-				if (key.includes('sudokusu')) localStorage.removeItem(key);
-			}
-		});
-		await page.reload();
-		await expect(signInButton(page)).toBeVisible();
-	};
-	await endSignIn();
+	await endSignIn(page);
 	expect(await gamesWon(page)).toBe(1);
 	await finishSmallGame(page);
 	await signIn(page, name);
@@ -307,7 +312,7 @@ test('a sign-in that ends by itself keeps everything for its player', async ({ p
 	expect(await gamesWon(page)).toBe(2);
 
 	// Nobody else gets these games
-	await endSignIn();
+	await endSignIn(page);
 	await signUp(page);
 	await expect.poll(() => gamesWon(page)).toBe(0);
 	await expect(added(page)).toBeHidden();
@@ -344,4 +349,43 @@ test('deleting the account clears its other devices too', async ({ page, browser
 		await expect(signInButton(device)).toBeVisible();
 		await expect(async () => expect(await gamesWon(device)).toBe(0)).toPass();
 	}
+});
+
+test('an account that nobody used for years is gone, and the games stay on the device', async ({
+	page,
+	browser
+}) => {
+	const backend = new ConvexHttpClient(BACKEND);
+	const longAgo = (name: string) =>
+		backend.mutation(api.testPlayers.setLastVisit, { name, month: '2000-01' });
+	const name = newName();
+	await signUp(page, name);
+	await finishLevel(page);
+	await home(page);
+	await expect(accountButton(page)).toContainText('Synced');
+
+	// Opening the game is enough to keep it
+	await longAgo(name);
+	await page.reload();
+	await finishSmallGame(page);
+	await expect(accountButton(page)).toContainText('Synced');
+	await backend.mutation(api.testPlayers.removeUnused, {});
+	const other = await newDevice(browser);
+	await signIn(other, name);
+	await expect.poll(() => gamesWon(other)).toBe(2);
+
+	await endSignIn(page);
+	await longAgo(name);
+	await backend.mutation(api.testPlayers.removeUnused, {});
+	await expect(signInButton(other)).toBeVisible();
+	await page.reload();
+	expect(await gamesWon(page)).toBe(2);
+	await signUp(page, name);
+	await expect(added(page)).toHaveText('Added to your account: 2 finished games.');
+	await expect(accountButton(page)).toContainText('Synced');
+
+	const another = await newDevice(browser);
+	await signIn(another, name);
+	await another.goto(LINK);
+	await expect(result(another)).toContainText('0 Mistakes');
 });

@@ -109,14 +109,16 @@ There are five routes for the game, all with `ssr = false`. Everything they show
 - Keep `static/reachable.svg`: the old address loads it to see whether the new one works. Its name must not be one that older versions had, because their service worker answers those from its own cache.
 - `gamemode-size` has to match the size of the saved game. Versions from before the start page, which a device may still have in its cache, replace the board when it differs. This version only uses it to recognise a returning player.
 
-**What's new** (`WhatsNew.svelte`) opens once per release, over the start page, for players who were here before. Someone new never sees it. For the next release, add a list at the end of `RELEASES` in `src/lib/news.ts`. Players see every list they have not read, so never remove one.
+**What's new** (`WhatsNew.svelte`) opens once per release, over the start page, for players who were here before. Someone new never sees it. For the next release, add a list at the end of `RELEASES` in `src/lib/news.ts`. Players see every list they have not read, so never remove one. The last list is only there on a site with a backend.
 
 **The backend** (`src/convex/`) runs on Convex. Its versions change fast, so read `node_modules/convex/docs/what-to-use-when.md` before writing for it.
 
 - `bun run backend` runs it on this computer with test players, and needs no account. The data is in `.convex/`, which you can delete when it no longer fits the schema, and the address goes to `.env.local`, where `bun run dev` finds it. `src/convex/_generated/` is written by Convex and belongs in git.
-- **The game has a backend only when `PUBLIC_CONVEX_URL` is set**, which is read when the site is served. The live site does not set it, so nobody can sign in there yet. Before that changes, the privacy page has to say what the backend keeps.
+- **The game has a backend only when `PUBLIC_CONVEX_URL` is set**, which is read when the site is served. The live site does not set it, so nobody can sign in there yet. When that changes, the privacy page has to have the right date and the right place of the servers. About, Privacy and What's new say more on a site with a backend.
 - `src/convex/convex.config.ts` lists the settings that the backend itself needs.
 - **Test players** (`testPlayers.ts`) sign in with any name and no password. They only work while `TEST_PLAYERS` is `yes`, and the live backend has to be deployed without that file.
+- `limits.ts` has everything that can be done only so often.
+- **An account that nobody has used for three years is removed** (`removeUnused`). The game calls `visit` when a signed-in player opens it. Only the month is saved, and it counts once it is over.
 - Its tests (`src/convex/*.spec.ts`) use `convex-test`, which knows no HTTP routes.
 
 **Signing in** (`src/lib/account.svelte.ts`, `AccountWindow.svelte`). `account` is null without a backend and at the old address.
@@ -131,7 +133,7 @@ There are five routes for the game, all with `ssr = false`. Everything they show
 - Every public list must leave out players without a Nickname, and look the name up when it is shown.
 - The backend alone decides whether a Nickname is possible: the rules, the blocked words (`blockedWords.ts`), one player per `nicknameKey`, and 5 changes a day (`limits.ts`). Hiding is never limited.
 - Save a Nickname only with `saveNickname`, which keeps `nicknameKey` right.
-- The owner renames, hides and deletes players with the functions in `owner.ts`, such as `bun run convex run owner:hide '{"nickname":"…"}'`. Everything a player gets in the backend has to go in `deletePlayer`.
+- The owner renames, hides and deletes players with the functions in `owner.ts`, such as `bun run convex run owner:hide '{"nickname":"…"}'`. Everything a player gets in the backend has to go in `removePlayer`.
 
 **Syncing** (`ts/sync.svelte.ts`, `src/convex/sync.ts`). `+layout.svelte` connects it to the sign-in. Everything is saved on the device first, and works the same without an account.
 
@@ -139,7 +141,7 @@ There are five routes for the game, all with `ssr = false`. Everything they show
 - It never runs while a clock runs. Every pause and every finish calls `Player.save`, which starts it.
 - Each device counts its own statistics under a name that it makes up at sign-in. `player.statistics` are the ones of this device, and screens show `player.totals`.
 - For a started Level, the place with more playing time wins. The first Result that reaches the backend counts, with at least the time and Mistakes of the place in the account. `note` on a Result says when it is not what the player played.
-- **The device has one set of games.** Signed-out games join the first account that signs in. Signing out removes them (`Player.clear`), and so does somebody else signing in. A sign-in that ends by itself keeps them, except when the account was deleted (`deletedPlayers`).
+- **The device has one set of games.** Signed-out games join the first account that signs in. Signing out removes them (`Player.clear`), and so does somebody else signing in. A sign-in that ends by itself keeps them, except when the account was deleted (`deletedPlayers`). When it was removed because nobody used it, the games on the device join the next account that signs in.
 - What arrives from the account is saved with `saveForAccount` and not announced to the other tabs: they get it themselves.
 - Leave rows that are already in the backend readable: devices with an older version of the game keep sending to it.
 
@@ -168,7 +170,7 @@ There are five routes for the game, all with `ssr = false`. Everything they show
 - A month is over when the boards of the next one open, so its ranking is final. The Streak only shows for this month, because it goes on.
 - It looks like a Leaderboard: both use `RankedList.svelte` for the rows and `JoinList.svelte` for the way onto the list.
 
-**About and Privacy** (`src/routes/about`, `src/routes/privacy`, `TextPage.svelte`) are prerendered and work without JavaScript. Links from the game to them need `data-sveltekit-reload`. The privacy page makes promises: a change to what is saved, sent or loaded from elsewhere must change its text and date too. `e2e/pages.test.ts` fails when the game sends something or contacts another server.
+**About and Privacy** (`src/routes/about`, `src/routes/privacy`, `TextPage.svelte`) are made by the server and work without JavaScript. They are not prerendered, because they say more on a site with a backend. Links from the game to them need `data-sveltekit-reload`. The privacy page makes promises: a change to what is saved, sent or loaded from elsewhere must change its text and date too. `e2e/pages.test.ts` fails when the game sends something or contacts another server, and `e2e/online/pages.test.ts` when it contacts more than the backend.
 
 **Tutorial highlights** find their target through `data-*` attributes (`data-cell`, `data-numpad`, `data-tutorial`, `data-area`) in `TutorialHighlight.svelte`, driven by the steps in `ts/tutorial.ts`. The browser tests use them too. Check them when changing the markup of the grid or number pad.
 

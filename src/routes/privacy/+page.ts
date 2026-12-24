@@ -1,5 +1,4 @@
-// A finished page that needs no JavaScript, see ../about/+page.ts
-export const prerender = true;
+// Needs no JavaScript, see ../about/+page.ts
 export const ssr = true;
 export const csr = false;
 

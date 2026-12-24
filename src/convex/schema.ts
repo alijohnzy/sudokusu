@@ -31,7 +31,7 @@ export const vPlace = vResult.extend({
 
 export const vStreak = v.object({ last: v.string(), days: v.number(), longest: v.number() });
 
-// Everything of a player has to go in deletePlayer
+// Everything of a player has to go in removePlayer
 export default defineSchema({
 	/** One for every account. Google's account number is with the sign-in, never in here. */
 	players: defineTable({
@@ -40,8 +40,12 @@ export default defineSchema({
 		/** The same for "Ada" and "ADA", so that only one player has it */
 		nicknameKey: v.optional(v.string()),
 		/** Of days with a Daily Level, see daily.ts in the rules */
-		streak: v.optional(vStreak)
-	}).index('by_nicknameKey', ['nicknameKey']),
+		streak: v.optional(vStreak),
+		/** Only the month, such as 2026-12. Accounts that nobody uses go away. */
+		lastVisit: v.string()
+	})
+		.index('by_nicknameKey', ['nicknameKey'])
+		.index('by_lastVisit', ['lastVisit']),
 	/** So that a device that was offline finds out. The id says nothing about who it was. */
 	deletedPlayers: defineTable({ player: v.id('players') }).index('by_player', ['player']),
 	/** Each device counts for itself. The game adds them up. */

@@ -22,7 +22,16 @@ const auth = setupConvexAuth({
 
 export const { signOut, refreshSession } = auth;
 
+/** The same component, but starting a sign-in goes through the limit */
+const google: typeof components.authGoogle = Object.create(components.authGoogle, {
+	provider: {
+		value: Object.create(components.authGoogle.provider, {
+			_internal_dangerous_createAuthorizationRequest: { value: internal.limits.askGoogle }
+		})
+	}
+});
+
 export const { startSignInWithGoogle, completeSignInWithGoogle } = setupGoogle(auth, {
-	component: components.authGoogle,
+	component: google,
 	allowedRedirectOrigins: env.SITES.split(',')
 }).attachUserCallbacks({ createUser: internal.players.createFromGoogle });

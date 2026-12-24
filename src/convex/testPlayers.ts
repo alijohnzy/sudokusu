@@ -8,6 +8,7 @@ import { makeBoard } from '../lib/rules/board.ts';
 import { addDays, dayOf } from '../lib/rules/daily.ts';
 import { LEVEL_SIZES } from '../lib/rules/level.ts';
 import { LIFETIMES } from './auth';
+import { addPlayer } from './players';
 
 const settings = {
 	claims: { method: 'test', profile: {} },
@@ -65,8 +66,33 @@ export const makeYesterday = mutation({
 	}
 });
 
+/** As if this player had not opened the game since that month */
+export const setLastVisit = mutation({
+	args: { name: v.string(), month: v.string() },
+	returns: v.null(),
+	handler: async (ctx, { name, month }) => {
+		if (env.TEST_PLAYERS !== 'yes') throw new ConvexError('NO_TEST_PLAYERS');
+		const known = await ctx.db
+			.query('testPlayers')
+			.withIndex('by_name', (q) => q.eq('name', name))
+			.unique();
+		await ctx.db.patch('players', known!.player, { lastVisit: month });
+		return null;
+	}
+});
+
+/** What happens every night */
+export const removeUnused = mutation({
+	args: {},
+	returns: v.null(),
+	handler: async (ctx): Promise<null> => {
+		if (env.TEST_PLAYERS !== 'yes') throw new ConvexError('NO_TEST_PLAYERS');
+		return ctx.runMutation(internal.players.removeUnused);
+	}
+});
+
 export const create = internalMutation({
 	args: { method: v.object({ name: v.string(), profile: v.object({}) }) },
 	returns: v.id('players'),
-	handler: (ctx) => ctx.db.insert('players', {})
+	handler: (ctx) => addPlayer(ctx)
 });

@@ -127,9 +127,8 @@ export class Account {
 			await this.#auth.signOut();
 		});
 
-	/** Whether somebody deleted this account on another device. False when that is not known. */
-	isDeleted = (player: string): Promise<boolean> =>
-		this.#call((http, api) => http.query(api.players.isDeleted, { player })).catch(() => false);
+	/** Whether an account is still there. Fails without a connection. */
+	find = (player: string) => this.#call((http, api) => http.query(api.players.find, { player }));
 
 	/**
 	 * Asks the backend something that stays up to date. Visitors get a connection too, only for this.
@@ -189,7 +188,10 @@ export class Account {
 			await action();
 		} catch (error) {
 			console.error(error);
-			this.problem = 'That did not work. Please try again.';
+			const isTooBusy = (error as { data?: unknown }).data === 'TOO_BUSY';
+			this.problem = isTooBusy
+				? 'Very many players are signing in. Please try again in a minute.'
+				: 'That did not work. Please try again.';
 		} finally {
 			this.isBusy = false;
 		}
@@ -232,6 +234,7 @@ export class Account {
 				this.#update(me.nickname, me.nickname === undefined);
 				this.streak = me.streak ?? null;
 			});
+			client.mutation(api.players.visit, {}).catch(console.error);
 			client.subscribeToConnectionState((state) => (this.isReachable = isUp(state)));
 			this.connection = { client, api };
 		} else if (!this.isSignedIn && this.connection) {
