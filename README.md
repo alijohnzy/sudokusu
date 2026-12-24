@@ -6,9 +6,10 @@ A small sudoku game for the browser. It works offline and can be installed on yo
 
 - Boards from 2×2 to 9×9, with a tutorial for beginners
 - Pencil marks, statistics and dark mode
+- Share a board with a friend and compare your stars and time
 - No account needed: your game is saved on your device
 
-Sign-in, shared boards and leaderboards are planned. The [spec](https://github.com/alijohnzy/sudokusu/issues/28) describes how they will work.
+Sign-in and leaderboards are planned. The [spec](https://github.com/alijohnzy/sudokusu/issues/28) describes how they will work.
 
 ## Development
 

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import '../app.css';
+	import { page } from '$app/state';
 	import { setPlayer } from '#lib/components/game/ts/index.ts';
 	import { theme } from '#lib/theme.svelte.ts';
 	let { children } = $props();
@@ -13,8 +14,8 @@
 </script>
 
 <svelte:head>
-	<title>Sudokusu</title>
-	<meta name="description" content="A short sudoku treat" />
+	<title>{page.data.title ?? 'Sudokusu'}</title>
+	<meta name="description" content={page.data.description ?? 'A short sudoku treat'} />
 </svelte:head>
 
 {@render children?.()}

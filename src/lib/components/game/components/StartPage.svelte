@@ -3,9 +3,10 @@
 Where the game opens: the unfinished game, and a new one for every Size.
 -->
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { navigating } from '$app/state';
 	import { hasArrived, isApple, isInstalled, isOldAddress, pasteData } from '#lib/moving.ts';
-	import { hasNews } from '#lib/news.ts';
+	import { unreadNews } from '#lib/news.ts';
 	import { SIZES, type Size } from '#lib/rules/board.ts';
 	import { starsFor } from '#lib/rules/stars.ts';
 	import { getPlayer } from '../ts';
@@ -42,7 +43,7 @@ Where the game opens: the unfinished game, and a new one for every Size.
 	/** Moving needs a connection, so without one the old game just opens */
 	let showMoved = $state(isOldAddress && isInstalled && navigator.onLine);
 	/** Players of the old address read this once they have moved */
-	let showNews = $state(!isOldAddress && hasNews());
+	let news = $state.raw(isOldAddress ? [] : unreadNews());
 	let showStatistics = $state(false);
 	let statisticsOf = $state<Size | null>(null);
 	let isNothingToPaste = $state(false);
@@ -128,12 +129,21 @@ Where the game opens: the unfinished game, and a new one for every Size.
 			{/if}
 		{/await}
 	{/if}
+
+	<!-- These pages come without the game, so the browser has to open them itself -->
+	<footer
+		class="mt-8 flex justify-center gap-6 text-sm text-gray-600 dark:text-gray-400"
+		data-sveltekit-reload
+	>
+		<a class="p-2 underline" href={resolve('/about')}>About</a>
+		<a class="p-2 underline" href={resolve('/privacy')}>Privacy</a>
+	</footer>
 </main>
 
 {#if showMoved}
 	<MovedWindow onLater={() => (showMoved = false)} />
-{:else if showNews}
-	<WhatsNew onClose={() => (showNews = false)} />
+{:else if news.length}
+	<WhatsNew {news} onClose={() => (news = [])} />
 {:else if showStatistics}
 	<Dialog label="Statistics">
 		<h2 class="mb-6 text-xl font-bold">Statistics</h2>

@@ -40,7 +40,7 @@ Browser tests need `bunx playwright install chromium` once per Playwright versio
 
 ## Architecture
 
-There are three routes, all with `ssr = false`. Everything they show lives in `src/lib/components/game/`, except the rules.
+There are three routes for the game, all with `ssr = false`. Everything they show lives in `src/lib/components/game/`, except the rules.
 
 - `/` renders `StartPage.svelte`.
 - `/play` renders `Sudoku.svelte` with the normal game, and goes to `/` when there is none.
@@ -88,8 +88,8 @@ There are three routes, all with `ssr = false`. Everything they show lives in `s
 
 **Service worker** (`src/service-worker/index.ts`) makes the game open without a connection after one visit.
 
-- At install it saves the start page and the files the game needs, about 0.2 MB. It saves nothing later, so the saved page always fits its files and answers about players never end up on the device. A new file in `static/` that the game needs offline must be added to `FILES`.
-- Pages come from the server first. The saved start page opens instead when the server is out of reach, answers with an error of its own (500 and up), or stays silent for 4 seconds. It opens at any address, which is why `paths.relative` is `false` in `vite.config.ts`. An address that the saved version does not know shows `+error.svelte`, so a new route opens offline only once its version is saved.
+- At install it saves the start page, About, Privacy and the files the game needs, about 0.2 MB. It saves nothing later, so the saved page always fits its files and answers about players never end up on the device. A new file in `static/` that the game needs offline must be added to `FILES`.
+- Pages come from the server first. The saved start page opens instead when the server is out of reach, answers with an error of its own (500 and up), or stays silent for 4 seconds. It opens at any address except those of About and Privacy, which is why `paths.relative` is `false` in `vite.config.ts`. An address that the saved version does not know shows `+error.svelte`, so a new route opens offline only once its version is saved.
 - A new version waits until every tab with the old one is closed. Do not add `skipWaiting`: it would delete files that an open page may still ask for.
 - The cache name includes the app version, which `vite.config.ts` derives from the Vercel commit SHA, then the local git hash, then the `package.json` version.
 - It has its own `tsconfig.json` because it needs worker types. It is only bundled by `bun run build`, so test changes with `bun run preview`; `e2e/offline.test.ts` covers it.
@@ -104,7 +104,9 @@ There are three routes, all with `ssr = false`. Everything they show lives in `s
 - Keep `static/reachable.svg`: the old address loads it to see whether the new one works. Its name must not be one that older versions had, because their service worker answers those from its own cache.
 - `gamemode-size` has to match the size of the saved game. Versions from before the start page, which a device may still have in its cache, replace the board when it differs. This version only uses it to recognise a returning player.
 
-**What's new** (`WhatsNew.svelte`) opens once per release, over the start page, for players who were here before. Someone new never sees it. For the next release, replace the text and raise `RELEASE` in `src/lib/news.ts`.
+**What's new** (`WhatsNew.svelte`) opens once per release, over the start page, for players who were here before. Someone new never sees it. For the next release, add a list at the end of `RELEASES` in `src/lib/news.ts`. Players see every list they have not read, so never remove one.
+
+**About and Privacy** (`src/routes/about`, `src/routes/privacy`, `TextPage.svelte`) are prerendered and work without JavaScript. Links from the game to them need `data-sveltekit-reload`. The privacy page makes promises: a change to what is saved, sent or loaded from elsewhere must change its text and date too. `e2e/pages.test.ts` fails when the game sends something or contacts another server.
 
 **Tutorial highlights** find their target through `data-*` attributes (`data-cell`, `data-numpad`, `data-tutorial`, `data-area`) in `TutorialHighlight.svelte`, driven by the steps in `ts/tutorial.ts`. The browser tests use them too. Check them when changing the markup of the grid or number pad.
 

@@ -1,13 +1,15 @@
 import { self as sw } from '$app/service-worker';
 import { version } from '$app/env';
-import { immutable } from '$app/manifest';
+import { immutable, prerendered } from '$app/manifest';
 import { asset } from '$app/paths';
 import type { AssetPath } from '$app/types';
 
 const CACHE = `game-sudokusu-${version}`;
 
-/** Every address opens with this page, and the game then reads the address itself. */
+/** Every address of the game opens with this page, and the game then reads the address itself. */
 const START_PAGE = '/';
+/** About and Privacy are finished pages of their own */
+const PAGES = [START_PAGE, ...prerendered.map(({ path }) => path)];
 
 // All that the game needs without a connection. It is saved once per version and nothing is added
 // later, so the page always fits its files, and answers about players can never end up here.
@@ -24,7 +26,9 @@ sw.addEventListener('install', (event: ExtendableEvent) => {
 	event.waitUntil(
 		caches
 			.open(CACHE)
-			.then((cache) => cache.addAll([new Request(START_PAGE, { cache: 'reload' }), ...FILES]))
+			.then((cache) =>
+				cache.addAll([...PAGES.map((page) => new Request(page, { cache: 'reload' })), ...FILES])
+			)
 	);
 });
 
@@ -43,7 +47,7 @@ sw.addEventListener('fetch', (event: FetchEvent) => {
 	const { origin, pathname } = new URL(request.url);
 	if (request.method !== 'GET' || origin !== sw.location.origin) return;
 
-	if (request.mode === 'navigate') event.respondWith(openPage(request));
+	if (request.mode === 'navigate') event.respondWith(openPage(request, pathname));
 	else if (FILES.includes(pathname)) event.respondWith(openFile(request, pathname));
 	// Everything else goes straight to the server
 });
@@ -55,16 +59,16 @@ async function openFile(request: Request, path: string): Promise<Response> {
 }
 
 /** The newest page from the server, or the saved one when the server fails or takes too long. */
-async function openPage(request: Request): Promise<Response> {
-	const startPage = await saved(START_PAGE);
-	if (!startPage) return fetch(request);
+async function openPage(request: Request, path: string): Promise<Response> {
+	const page = await saved(PAGES.includes(path) ? path : START_PAGE);
+	if (!page) return fetch(request);
 
 	const answer = fetch(request).then(
-		(response) => (response.status < 500 ? response : startPage),
-		() => startPage
+		(response) => (response.status < 500 ? response : page),
+		() => page
 	);
 	const outOfPatience = new Promise<Response>((resolve) =>
-		setTimeout(() => resolve(startPage), PATIENCE)
+		setTimeout(() => resolve(page), PATIENCE)
 	);
 	return Promise.race([answer, outOfPatience]);
 }
