@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { starsFor } from '#lib/rules/stars.ts';
 	import { getSudokusuContent } from '../ts';
 	import { formatTime } from '../utils/formatTime';
 
@@ -9,16 +10,17 @@
 	} = $props();
 
 	const game = getSudokusuContent();
+	const stars = $derived(starsFor(game.mistakes.current));
 </script>
 
 <div class="mb-4 flex items-center justify-between dark:text-white">
 	<div class="flex flex-col items-center">
 		<span>Mistakes: {game.mistakes.current}</span>
 		<div class="flex gap-1">
-			{#each { length: game.getStars(game.mistakes.current) }, i (i)}
+			{#each { length: stars }, i (i)}
 				<span class="text-yellow-400 dark:text-yellow-500">★</span>
 			{/each}
-			{#each { length: 4 - game.getStars(game.mistakes.current) }, i (i)}
+			{#each { length: 4 - stars }, i (i)}
 				<span class="text-gray-300 dark:text-gray-600">★</span>
 			{/each}
 		</div>

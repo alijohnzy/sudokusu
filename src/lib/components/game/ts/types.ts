@@ -1,3 +1,4 @@
+import type { Size } from '#lib/rules/board.ts';
 import type { SvelteSet } from 'svelte/reactivity';
 
 export interface BoxSize {
@@ -19,6 +20,8 @@ export interface SudokuCell {
 	guess: SvelteSet<number>;
 	val: number;
 	isFixed: boolean;
+	/** One of the Givens. Unknown in games saved before this was added, so those cannot be shared. */
+	isGiven?: boolean;
 	isValid: boolean;
 	solution: number;
 }
@@ -30,8 +33,6 @@ export type gameState = {
 	remainingNumbers: [number, number][];
 	mistakes: MistakeCount;
 };
-
-export type GameMode = 2 | 4 | 6 | 8 | 9;
 
 export interface ModeStats {
 	gamesWon: number;
@@ -47,7 +48,7 @@ export interface ModeStats {
 
 export interface Statistics {
 	modes: {
-		[key in GameMode]: ModeStats;
+		[key in Size]: ModeStats;
 	};
 	totalMistakes: number;
 	totalGamesWon: number;

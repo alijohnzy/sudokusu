@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { fade, fly } from 'svelte/transition';
 	import { getSudokusuContent } from '../ts';
-	import type { GameMode } from '../ts/types';
+	import type { Size } from '#lib/rules/board.ts';
 	import { formatTime } from '../utils/formatTime';
 	import StatisticsView from './StatisticView.svelte';
 
@@ -22,7 +22,7 @@
 	const game = getSudokusuContent();
 
 	let showStats = $state(false);
-	let currentMode: GameMode | null = $state(null);
+	let currentMode: Size | null = $state(null);
 	let autoPauseEnabled = $derived(game.autoPause > 0);
 	function handleReset() {
 		onReset();

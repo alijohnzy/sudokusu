@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { getSudokusuContent } from '../ts';
-	import type { GameMode } from '../ts/types';
+	import type { Size } from '#lib/rules/board.ts';
 	import { formatTime } from '../utils/formatTime';
 	import StatisticsView from '../components/StatisticView.svelte';
 	import { fly } from 'svelte/transition';
@@ -11,15 +11,15 @@
 		onContinue
 	}: {
 		isWon: boolean;
-		onNewGame: (size: GameMode) => void;
+		onNewGame: (size: Size) => void;
 		onContinue: () => void;
 	} = $props();
 
 	const game = getSudokusuContent();
 
 	let showStats = $state(false);
-	let currentMode: GameMode | null = $state(null);
-	const difficulties: { size: GameMode; label: string }[] = [
+	let currentMode: Size | null = $state(null);
+	const difficulties: { size: Size; label: string }[] = [
 		{ size: 2, label: '2×2 - Tutorial' },
 		{ size: 4, label: '4×4 - Easy' },
 		{ size: 6, label: '6×6 - Medium' },
