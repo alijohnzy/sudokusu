@@ -2,17 +2,16 @@
 	import { fade, fly } from 'svelte/transition';
 	import { getSudokusuContent } from '../ts';
 	import type { Size } from '#lib/rules/board.ts';
+	import { theme } from '#lib/theme.svelte.ts';
 	import { formatTime } from '../utils/formatTime';
 	import StatisticsView from './StatisticView.svelte';
 
 	let {
-		darkMode = $bindable(false),
 		onResume,
 		onReset,
 		onNewGame,
 		onEnableTutorial
 	}: {
-		darkMode: boolean;
 		onResume: () => void;
 		onReset: () => void;
 		onNewGame: () => void;
@@ -85,10 +84,10 @@
 			<div class="mb-6 flex items-center justify-center gap-2">
 				<button
 					class="rounded-full px-3 py-1 text-sm transition-colors
-                        {darkMode ? 'bg-indigo-500 text-white' : 'bg-yellow-500 text-white'}"
-					onclick={() => (darkMode = !darkMode)}
+                        {theme.isDark ? 'bg-indigo-500 text-white' : 'bg-yellow-500 text-white'}"
+					onclick={() => theme.toggle()}
 				>
-					{darkMode ? '🌙 Dark' : '☀️ Light'}
+					{theme.isDark ? '🌙 Dark' : '☀️ Light'}
 				</button>
 				<button
 					class="rounded-full bg-purple-600 px-3 py-1 text-sm text-white transition-colors hover:bg-purple-700"

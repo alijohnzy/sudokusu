@@ -16,11 +16,8 @@
 
 	let isWon = $state(false);
 	let showMenu = $state(true);
-	let {
-		size = $bindable(),
-		darkMode = $bindable(false),
-		isGuess = $bindable(false)
-	}: { size: Size; darkMode?: boolean; isGuess?: boolean } = $props();
+	let { size = $bindable(), isGuess = $bindable(false) }: { size: Size; isGuess?: boolean } =
+		$props();
 
 	// const sendGuess = $derived(isGuess)
 
@@ -109,17 +106,6 @@
 		isWon = false;
 		game.resume();
 	}
-
-	$effect(() => {
-		if (browser) {
-			const savedPreference = localStorage.getItem('sudoku-dark-mode');
-			if (savedPreference !== null) {
-				darkMode = savedPreference === 'true';
-			} else if (typeof window !== 'undefined') {
-				darkMode = window.matchMedia('(prefers-color-scheme: dark)').matches;
-			}
-		}
-	});
 
 	function toggleGuessMode() {
 		isGuess = !isGuess;
@@ -278,7 +264,6 @@
 <!-- Pause Overlay -->
 {#if game.isPaused && !isWon && !showMenu}
 	<PauseModal
-		bind:darkMode
 		onReset={handleReset}
 		onNewGame={() => (showMenu = true)}
 		onResume={() => game.resume()}

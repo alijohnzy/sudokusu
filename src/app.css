@@ -1,3 +1,6 @@
 @import 'tailwindcss';
 @plugin '@tailwindcss/forms';
 @plugin '@tailwindcss/typography';
+
+/* The player can pick the colours, so dark follows a class and not the device */
+@custom-variant dark (&:where(.dark, .dark *));

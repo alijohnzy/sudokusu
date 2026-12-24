@@ -66,11 +66,13 @@ There is one route, `src/routes/+page.svelte`, with `ssr = false`. It renders `S
 **Persistence** is in the browser only:
 
 - IndexedDB `sudokusuDB` (`ts/indexedDB.ts`): the game is stored under key `gameState` and the statistics under key `statistics`, both in the `gameState` store. Time is in `timeState`. The `statsState` store is unused. One connection stays open, and every save commits at once: a save made while the page closes is lost if it has to open the database first. Values go through `JSON.stringify`, so the `guess` sets are converted to arrays on save and rebuilt as `SvelteSet` in `loadGame`. New object stores need a `DB_VERSION` bump.
-- `localStorage`: `gamemode-size`, `sudoku-dark-mode`, `tutorial-completed`.
+- `localStorage`: `gamemode-size`, `tutorial-completed`, and `theme` only when the player picked other colours than the device. `sudoku-dark-mode` from older versions means nothing, because the button never worked then.
 
 **Service worker** (`src/service-worker/index.ts`) precaches the build output and everything in `static/`, and uses network-first for other GET requests. Its cache name includes the app version, which `vite.config.ts` derives from the Vercel commit SHA, then the local git hash, then the `package.json` version. It has its own `tsconfig.json` because it needs worker types. It is only bundled by `bun run build`, so test changes with `bun run preview`.
 
 **Tutorial highlights** find their target through `data-*` attributes (`data-cell`, `data-numpad`, `data-tutorial`, `data-area`) in `TutorialHighlight.svelte`, driven by the steps in `ts/tutorial.ts`. Check them when changing the markup of the grid or number pad.
+
+**Colours**: `dark:` follows the `dark` class on `<html>`, not the device. `src/lib/theme.svelte.ts` decides, and a small script in `src/app.html` sets the class before the first paint.
 
 ## Configuration
 

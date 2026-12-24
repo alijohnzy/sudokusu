@@ -5,6 +5,24 @@
 		<link rel="icon" href="%sveltekit.assets%/ios/64.png" />
 		<link rel="manifest" crossorigin="use-credentials" href="/manifest.json" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<style>
+			html {
+				background: #fefce8;
+			}
+			html.dark {
+				background: #101828;
+				color-scheme: dark;
+			}
+		</style>
+		<script>
+			// Before the first paint, so that a dark game never flashes. See src/lib/theme.svelte.ts
+			document.documentElement.classList.toggle(
+				'dark',
+				localStorage.getItem('theme')
+					? localStorage.getItem('theme') === 'dark'
+					: matchMedia('(prefers-color-scheme: dark)').matches
+			);
+		</script>
 		%sveltekit.head%
 	</head>
 	<body data-sveltekit-preload-data="hover">
