@@ -37,6 +37,13 @@
 	<p>
 		SudokuSu is made by AliJohn. Everyone can read the code
 		<a href="https://github.com/alijohnzy/sudokusu">on GitHub</a>. Did you find a bug, or do you
-		have an idea? <a href="https://github.com/alijohnzy/sudokusu/issues">Tell us there</a>.
+		have an idea? <a href="https://github.com/alijohnzy/sudokusu/issues">Tell us there</a>, or write
+		to <a href="mailto:caygin@duck.com">caygin@duck.com</a>.
+	</p>
+
+	<h2>Support SudokuSu</h2>
+	<p>
+		If you enjoy the game, you can support it on <a href="https://ko-fi.com/alijohn">Ko-fi</a>. It
+		unlocks nothing, because everyone gets the whole game.
 	</p>
 </TextPage>
