@@ -12,9 +12,13 @@
 
 	import { handleKeyboardInput, type KeyboardHandlers } from './utils/keyboardControls';
 	import type { Size } from '#lib/rules/board.ts';
-	import { SvelteSet } from 'svelte/reactivity';
+	import type { Glow } from './ts/types';
+	import { moveTime } from './utils/motion';
 
 	let isWon = $state(false);
+	/** Runs while the board celebrates, before the finish screen opens */
+	let celebration = $state.raw<ReturnType<typeof setTimeout>>();
+	let glow = $state.raw<Glow | null>(null);
 	let showMenu = $state(true);
 	let { size = $bindable(), isGuess = $bindable(false) }: { size: Size; isGuess?: boolean } =
 		$props();
@@ -52,19 +56,9 @@
 	}
 
 	let highlightedNumber: number | null = $state(null);
-	let selectedCell: SudokuCell = $state({
-		x: 0,
-		y: 0,
-		guess: new SvelteSet([]),
-		val: 0,
-		isFixed: false,
-		isValid: false,
-		solution: 0
-	});
+	let selectedCell = $state.raw<SudokuCell | null>(null);
 	let usedNumbersInBox = $derived(
-		selectedCell.x !== 0
-			? game.getUsedNumbersInBox(selectedCell.x, selectedCell.y)
-			: new Set<number>()
+		selectedCell ? game.getUsedNumbersInBox(selectedCell.x, selectedCell.y) : new Set<number>()
 	);
 
 	function handleNewGame(selectedSize: Size) {
@@ -84,7 +78,7 @@
 
 	$effect(() => {
 		if (size !== game.size) {
-			selectedCell.x = 0;
+			selectedCell = null;
 			highlightedNumber = null;
 			game.reload(size);
 		}
@@ -93,18 +87,31 @@
 	function handleReset() {
 		game.reset();
 		game.time.timeElapsed = 0;
-		selectedCell = {
-			x: 0,
-			y: 0,
-			guess: new SvelteSet([]),
-			val: 0,
-			isFixed: false,
-			isValid: false,
-			solution: 0
-		};
+		selectedCell = null;
 		highlightedNumber = null;
+		glow = null;
 		isWon = false;
 		game.resume();
+	}
+
+	/** Lights up cells one after the other, starting at the last entry. Returns how long that takes. */
+	function lightUp(from: SudokuCell, cells: SudokuCell[]): number {
+		const distances = cells.map((cell) => Math.hypot(cell.x - from.x, cell.y - from.y));
+		glow = {
+			id: (glow?.id ?? 0) + 1,
+			cells: new Map(cells.map((cell, i) => [game.cellID(cell.x, cell.y), distances[i]]))
+		};
+		return 430 + 50 * Math.max(...distances);
+	}
+
+	function celebrate(lastEntry: SudokuCell) {
+		const duration = moveTime(lightUp(lastEntry, [...game.sudoku.values()]));
+		if (duration) celebration = setTimeout(endCelebration, duration);
+	}
+
+	function endCelebration() {
+		clearTimeout(celebration);
+		celebration = undefined;
 	}
 
 	function toggleGuessMode() {
@@ -125,19 +132,13 @@
 			onNumberSelect: handleNumberSelect,
 			onToggleGuess: toggleGuessMode,
 			onTogglePause: () => {
-				if (!isWon && !showMenu) game.togglePause();
+				if (!showMenu) game.togglePause();
 			},
 			onMoveCursor: (moveX, moveY) => {
-				if (!selectedCell || selectedCell.x === 0) return;
-
-				const x = selectedCell.x;
-				const y = selectedCell.y;
-
+				if (!selectedCell) return;
+				const { x, y } = selectedCell;
 				const newCell = game.sudoku.get(game.cellID(x + moveX, y + moveY));
-
-				if (newCell) {
-					handleCellClick(newCell);
-				}
+				if (newCell) handleCellClick(newCell);
 			}
 		};
 
@@ -154,59 +155,31 @@
 		}
 
 		// Always allow selection of any cell
-		selectedCell = {
-			x: cell.x,
-			y: cell.y,
-			guess: cell.guess,
-			val: cell.val,
-			isFixed: cell.isFixed,
-			isValid: cell.isValid,
-			solution: cell.solution
-		};
+		selectedCell = cell;
 	}
 
 	function handleNumberSelect(num: number) {
 		if (game.isPaused) return;
 		game.updateInteraction();
 
-		if (!selectedCell || selectedCell.x === 0) return;
+		const cell = selectedCell;
+		if (!cell || cell.isFixed) return;
 
-		// If selected cell is fixed, don't modify it
-		if (selectedCell.isFixed) return;
-
-		const id = game.cellID(selectedCell.x, selectedCell.y);
-		const cell = game.sudoku.get(id);
-
-		if (cell) {
-			if (isGuess) {
-				if (cell.guess?.has(num)) cell.guess.delete(num);
-				else cell.guess?.add(num);
-			} else {
-				game.enterNumber(id, num);
-
-				// Force a reactive update by accessing selectedCell
-				selectedCell = {
-					...selectedCell,
-					val: cell.val,
-					isFixed: cell.isFixed,
-					isValid: cell.isValid
-				};
-			}
+		if (isGuess) {
+			if (cell.guess.has(num)) cell.guess.delete(num);
+			else cell.guess.add(num);
+		} else {
+			game.enterNumber(game.cellID(cell.x, cell.y), num);
+			const finished = cell.isFixed ? game.finishedBy(cell) : [];
+			if (finished.length) lightUp(cell, finished);
 		}
 
 		highlightedNumber = num || null;
 		// Check completion after state updates
 		const isComplete = game.checkAndHandleCompletion();
 		if (isComplete) {
-			selectedCell = {
-				x: 0,
-				y: 0,
-				guess: new SvelteSet([]),
-				val: 0,
-				isFixed: false,
-				isValid: false,
-				solution: 0
-			};
+			celebrate(cell);
+			selectedCell = null;
 			highlightedNumber = null;
 			isWon = true;
 		}
@@ -215,8 +188,7 @@
 	}
 
 	function isNumberDisabled(num: number): boolean {
-		if (game.isPaused || selectedCell.x === 0) return false;
-		return usedNumbersInBox.has(num);
+		return !game.isPaused && usedNumbersInBox.has(num);
 	}
 </script>
 
@@ -225,6 +197,8 @@
 		if (document.hidden) game.pause();
 	}}
 />
+<!-- A tap or key skips the rest of the celebration -->
+<svelte:window onpointerdowncapture={endCelebration} onkeydowncapture={endCelebration} />
 
 {#if showTutorial && !showMenu && !game.isPaused}
 	<Tutorial onComplete={handleTutorialComplete} onSkip={handleTutorialSkip} />
@@ -240,7 +214,7 @@
 <RemainingNumbers {highlightedNumber} />
 
 <!-- Add a win message with reset option -->
-{#if isWon && !showMenu}
+{#if isWon && !celebration && !showMenu}
 	<WinModal
 		{size}
 		onReset={handleReset}
@@ -254,8 +228,9 @@
 <!-- Sudoku grid -->
 <SudokuGrid
 	{isGuess}
-	bind:selectedCell
+	{selectedCell}
 	{highlightedNumber}
+	{glow}
 	onKeydown={handleKeydown}
 	onCellClick={handleCellClick}
 	onToggleGuess={toggleGuessMode}

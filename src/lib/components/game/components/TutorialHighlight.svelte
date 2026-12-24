@@ -48,11 +48,12 @@
 
 {#if position}
 	<div
-		class="pointer-events-none absolute z-[95] transition-all duration-300"
+		class="pointer-events-none absolute z-[95] motion-safe:transition-all motion-safe:duration-300"
 		style="top: {position.top}px; left: {position.left}px; width: {position.width}px; height: {position.height}px;"
 	>
 		<div
-			class="absolute inset-0 animate-pulse rounded-lg border-2 border-yellow-400 dark:border-yellow-500"
+			data-highlight
+			class="absolute inset-0 rounded-lg border-2 border-yellow-400 motion-safe:animate-pulse dark:border-yellow-500"
 		></div>
 		<div class="absolute inset-0 rounded-lg bg-yellow-400/20 dark:bg-yellow-500/20"></div>
 	</div>

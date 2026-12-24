@@ -80,8 +80,9 @@ export class SudokuGame {
 		this.saveStatistics();
 	}
 
+	/** Starts the clock, except on a finished board */
 	resume() {
-		if (!this.isPaused) return;
+		if (!this.isPaused || this.isPuzzleComplete()) return;
 		this.isPaused = false;
 		this.countedUntil = this.lastInput = now();
 		this.timer = setInterval(() => this.countTime(), TICK);
@@ -220,7 +221,7 @@ export class SudokuGame {
 		for (const [i, val] of givens.entries()) {
 			const x = (i % this.size) + 1;
 			const y = Math.floor(i / this.size) + 1;
-			this.sudoku.set(this.cellID(x, y), {
+			this.addCell({
 				x,
 				y,
 				val,
@@ -231,6 +232,12 @@ export class SudokuGame {
 				guess: new SvelteSet()
 			});
 		}
+	}
+
+	/** The map only notices cells that come and go, so each cell has to be state itself */
+	private addCell(values: SudokuCell) {
+		const cell = $state(values);
+		this.sudoku.set(this.cellID(cell.x, cell.y), cell);
 	}
 
 	cellID(x: number, y: number): number {
@@ -253,6 +260,20 @@ export class SudokuGame {
 			this.updateGuessesInBox(cell.x, cell.y, num);
 			this.reduceRemainingNumbers(num);
 		}
+	}
+
+	/** Every cell of the row, column, box and number that this correct entry finished. */
+	finishedBy(entry: SudokuCell): SudokuCell[] {
+		const cells = [...this.sudoku.values()];
+		const isNumberFinished = this.remainingNumbers.get(entry.val) === 0;
+		return [
+			cells.filter((cell) => cell.y === entry.y),
+			cells.filter((cell) => cell.x === entry.x),
+			cells.filter((cell) => this.isSameBox(cell, entry)),
+			cells.filter((cell) => cell.val === entry.val && isNumberFinished)
+		]
+			.filter((group) => group.every((cell) => cell.isFixed))
+			.flat();
 	}
 
 	private countMistake() {
@@ -365,7 +386,7 @@ export class SudokuGame {
 			this.remainingNumbers.clear();
 
 			// Properly load sudoku entries into existing SvelteMap
-			for (const [id, cell] of gameState.sudoku) {
+			for (const [, cell] of gameState.sudoku) {
 				const guessSet = new SvelteSet<number>();
 
 				if (cell.guess && Array.isArray(cell.guess)) {
@@ -378,7 +399,7 @@ export class SudokuGame {
 					}
 				}
 
-				this.sudoku.set(Number(id), {
+				this.addCell({
 					x: cell.x,
 					y: cell.y,
 					val: cell.val,

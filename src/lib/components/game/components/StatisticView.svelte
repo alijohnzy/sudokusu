@@ -45,7 +45,7 @@
 	<div class="flex flex-wrap justify-center gap-2">
 		{#each difficulties as { size, label } (label)}
 			<button
-				class="rounded-full px-3 py-1 text-sm transition-colors
+				class="rounded-full px-3 py-1 text-sm
                     {currentMode === size
 					? 'bg-yellow-500 text-white dark:bg-blue-600'
 					: 'bg-yellow-200  hover:bg-yellow-400 dark:bg-gray-700  dark:hover:bg-gray-600'}"

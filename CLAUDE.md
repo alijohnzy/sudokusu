@@ -57,7 +57,7 @@ There is one route, `src/routes/+page.svelte`, with `ssr = false`. It renders `S
 
 **Board model:**
 
-- `game.sudoku` is a `SvelteMap` keyed by cell id, `size * (y - 1) + x`, with **1-based** `x` and `y`. A `selectedCell.x` of 0 means nothing is selected.
+- `game.sudoku` is a `SvelteMap` keyed by cell id, `size * (y - 1) + x`, with **1-based** `x` and `y`. The map only notices cells that come and go, so each cell is `$state` itself: add cells with `addCell`. `selectedCell` in `Sudoku.svelte` is one of these cells or null.
 - `cell.isFixed` is true for the given numbers and also for correct entries by the player, so solved cells cannot be edited. `cell.isGiven` is true only for the Givens, and missing in games saved before December 2026.
 - Every new board has exactly one solution, so an entry is simply compared with the stored `cell.solution`. Entering the number already showing is not another Mistake.
 - The puzzle is won when every count in `remainingNumbers` is 0.
@@ -70,7 +70,14 @@ There is one route, `src/routes/+page.svelte`, with `ssr = false`. It renders `S
 
 **Service worker** (`src/service-worker/index.ts`) precaches the build output and everything in `static/`, and uses network-first for other GET requests. Its cache name includes the app version, which `vite.config.ts` derives from the Vercel commit SHA, then the local git hash, then the `package.json` version. It has its own `tsconfig.json` because it needs worker types. It is only bundled by `bun run build`, so test changes with `bun run preview`.
 
-**Tutorial highlights** find their target through `data-*` attributes (`data-cell`, `data-numpad`, `data-tutorial`, `data-area`) in `TutorialHighlight.svelte`, driven by the steps in `ts/tutorial.ts`. Check them when changing the markup of the grid or number pad.
+**Tutorial highlights** find their target through `data-*` attributes (`data-cell`, `data-numpad`, `data-tutorial`, `data-area`) in `TutorialHighlight.svelte`, driven by the steps in `ts/tutorial.ts`. The browser tests use them too. Check them when changing the markup of the grid or number pad.
+
+**Movement** follows the "Smooth" version agreed in issue #20.
+
+- **It never costs a player time.** The clock runs from the first visible number, taps reach the board while a window closes, and the first tap or key skips the numbers still appearing and the celebration after a win.
+- **Devices set to reduce motion get quick fades only.** Styles that move something go inside `@media (prefers-reduced-motion: no-preference)` or `motion-safe:`. Svelte transitions use `utils/motion.ts`. `e2e/motion.test.ts` fails when anything moves anyway.
+- Every window over the game is a `Dialog.svelte`. The shared speeds `--pop` and `--glide` are in `src/app.css`.
+- When the clock stops, numbers disappear at once and are never faded out.
 
 **Colours**: `dark:` follows the `dark` class on `<html>`, not the device. `src/lib/theme.svelte.ts` decides, and a small script in `src/app.html` sets the class before the first paint.
 

@@ -4,3 +4,23 @@
 
 /* The player can pick the colours, so dark follows a class and not the device */
 @custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+	--pop: cubic-bezier(0.2, 0.8, 0.2, 1);
+	--glide: cubic-bezier(0.2, 0.75, 0.15, 1);
+}
+
+@layer base {
+	button {
+		transition:
+			scale 130ms var(--pop),
+			background-color 160ms,
+			border-color 160ms,
+			opacity 160ms;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		button:not([role='gridcell']):active {
+			scale: 0.95;
+		}
+	}
+}

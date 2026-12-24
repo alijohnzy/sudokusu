@@ -10,9 +10,7 @@ const paused = (page: Page) => page.getByRole('heading', { name: 'Game Paused' }
 const numbersOnBoard = (page: Page) =>
 	page
 		.locator('[data-cell]')
-		.evaluateAll((cells) =>
-			cells.map((cell) => cell.querySelector('input')!.value + cell.textContent!.trim()).join('')
-		);
+		.evaluateAll((cells) => cells.map((cell) => cell.textContent!.trim()).join(''));
 
 /** What the browser tells the page when the player switches to another tab or app. */
 async function switchToAnotherApp(page: Page) {
@@ -61,7 +59,7 @@ test('a long game loses no time to rounding', async ({ page }) => {
 
 	for (let i = 0; i < 5; i++) {
 		await page.clock.runFor(50_000);
-		await page.locator('[data-cell] input').first().click();
+		await page.locator('[data-cell]').first().click();
 	}
 	await expect(clock(page)).toHaveText('Time: 4:11');
 });
@@ -70,7 +68,7 @@ test('the game pauses after a minute without input', async ({ page }) => {
 	await startGame(page);
 
 	await page.clock.runFor(50_000);
-	await page.locator('[data-cell] input').first().click();
+	await page.locator('[data-cell]').first().click();
 	await page.clock.runFor(50_000);
 	await expect(clock(page)).toHaveText('Time: 1:40');
 	await expect(paused(page)).toBeHidden();
@@ -131,7 +129,7 @@ test('closing the game while playing loses no time', async ({ page }) => {
 test('the board is hidden whenever the clock is stopped', async ({ page }) => {
 	await startGame(page);
 	await page.getByRole('button', { name: '﹖' }).click();
-	await page.locator('[data-cell][data-empty] input').first().click();
+	await page.locator('[data-cell][data-empty]').first().click();
 	await page.keyboard.press('1');
 	const board = await numbersOnBoard(page);
 	expect(board).toMatch(/^[1-4]{6,}$/);
@@ -155,17 +153,16 @@ test('the board is hidden whenever the clock is stopped', async ({ page }) => {
 
 /** Tries every number in every empty cell, until the game is won. */
 async function finishGame(page: Page) {
-	for (const cell of await page.locator('[data-cell] input[data-fixed="false"]').all()) {
-		await cell.evaluate((input) => input.setAttribute('data-try', ''));
-	}
-	const cells = page.locator('input[data-try]');
-	for (let i = 0; i < (await cells.count()); i++) {
-		await cells.nth(i).click();
+	const empty = page.locator('[data-cell][data-empty]');
+	for (const position of await empty.evaluateAll((all) => all.map((e) => e.dataset.cell))) {
+		const cell = page.locator(`[data-cell="${position}"]`);
+		await cell.click();
 		for (const number of ['1', '2', '3', '4']) {
-			if ((await cells.nth(i).getAttribute('data-fixed')) === 'true') break;
 			await page.keyboard.press(number);
+			if (!(await cell.getAttribute('aria-invalid'))) break;
 		}
 	}
+	await page.clock.runFor(2000);
 	await expect(page.getByRole('heading', { name: 'Congratulations!' })).toBeVisible();
 }
 
