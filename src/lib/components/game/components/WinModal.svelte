@@ -1,9 +1,11 @@
 <script lang="ts">
+	import { account } from '#lib/account.svelte.ts';
 	import { starsFor } from '#lib/rules/stars.ts';
 	import { getPlayer, getSudokusuContent } from '../ts';
 	import type { Size } from '#lib/rules/board.ts';
 	import { formatTime } from '../utils/formatTime';
 	import Dialog from './Dialog.svelte';
+	import Leaderboard from './Leaderboard.svelte';
 	import ResultNote from './ResultNote.svelte';
 	import ShareButton from './ShareButton.svelte';
 	import Stars from './Stars.svelte';
@@ -94,7 +96,7 @@
 				Your Result stays <strong>{formatTime(result.time, { tenths: true })}</strong>
 				<Stars stars={starsFor(result.mistakes)} />
 			</p>
-		{:else}
+		{:else if !account || !game.path}
 			<!-- Mode Progress -->
 			<div
 				class="rounded-lg border border-gray-200 bg-gray-100 p-4 dark:border-gray-700 dark:bg-gray-800/50"
@@ -111,6 +113,10 @@
 					</div>
 				</div>
 			</div>
+		{/if}
+
+		{#if account && game.path}
+			<Leaderboard path={game.path} {account} top={5} arrives={!isReplay} />
 		{/if}
 	</div>
 

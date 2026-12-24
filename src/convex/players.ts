@@ -12,6 +12,7 @@ import {
 	type QueryCtx
 } from './_generated/server';
 import { hasBlockedWord } from './blockedWords';
+import { followNickname, removeResult } from './leaderboards';
 import { limits } from './limits';
 
 const vNickname = v.union(v.string(), v.null());
@@ -105,11 +106,17 @@ export const findByNickname = (ctx: QueryCtx, nickname: string) =>
 		.unique();
 
 /** Whoever calls this has checked that the Nickname is free */
-export const saveNickname = (ctx: MutationCtx, player: Id<'players'>, nickname: string | null) =>
-	ctx.db.patch('players', player, {
+export async function saveNickname(
+	ctx: MutationCtx,
+	player: Id<'players'>,
+	nickname: string | null
+): Promise<void> {
+	await ctx.db.patch('players', player, {
 		nickname,
 		nicknameKey: nickname === null ? undefined : nicknameKey(nickname)
 	});
+	await followNickname(ctx, player);
+}
 
 /** Ends every sign-in at once. When there is very much to remove, the rest follows within moments. */
 export async function deletePlayer(ctx: MutationCtx, player: Id<'players'>): Promise<void> {
@@ -135,13 +142,13 @@ export const deleteMoreGames = internalMutation({
 });
 
 async function deleteGames(ctx: MutationCtx, player: Id<'players'>): Promise<void> {
-	const BATCH = 1000;
+	const BATCH = 100;
 	const { db } = ctx;
-	const rows = [
-		...(await db
-			.query('results')
-			.withIndex('by_player', (q) => q.eq('player', player))
-			.take(BATCH)),
+	const results = await db
+		.query('results')
+		.withIndex('by_player', (q) => q.eq('player', player))
+		.take(BATCH);
+	const others = [
 		...(await db
 			.query('startedLevels')
 			.withIndex('by_player_level', (q) => q.eq('player', player))
@@ -151,8 +158,9 @@ async function deleteGames(ctx: MutationCtx, player: Id<'players'>): Promise<voi
 			.withIndex('by_player_device', (q) => q.eq('player', player))
 			.take(BATCH))
 	];
-	for (const { _id } of rows) await db.delete(_id);
-	if (rows.length >= BATCH) {
+	for (const result of results) await removeResult(ctx, result);
+	for (const { _id } of others) await db.delete(_id);
+	if (results.length + others.length >= BATCH) {
 		await ctx.scheduler.runAfter(0, internal.players.deleteMoreGames, { player });
 	}
 }

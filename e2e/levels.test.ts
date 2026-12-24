@@ -6,6 +6,7 @@ import {
 	finishScreen,
 	hideTab,
 	knowsTutorial,
+	leaderboard,
 	paused,
 	showTab,
 	startGame,
@@ -65,6 +66,8 @@ test('a friend gets the original board, also when it was shared halfway', async 
 	await other.goto(link);
 	await expect(other.getByRole('heading', { name: '4×4 Level' })).toBeVisible();
 	await expect(cells(other)).toHaveCount(0);
+	// There is one only with a backend
+	await expect(leaderboard(other)).toHaveCount(0);
 	await startLevel(other);
 	await expect.poll(() => board(other)).toBe(original);
 });

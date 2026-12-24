@@ -10,6 +10,7 @@
 
 import type * as auth from "../auth.js";
 import type * as blockedWords from "../blockedWords.js";
+import type * as leaderboards from "../leaderboards.js";
 import type * as limits from "../limits.js";
 import type * as owner from "../owner.js";
 import type * as players from "../players.js";
@@ -25,6 +26,7 @@ import type {
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
   blockedWords: typeof blockedWords;
+  leaderboards: typeof leaderboards;
   limits: typeof limits;
   owner: typeof owner;
   players: typeof players;
@@ -61,5 +63,6 @@ export declare const internal: FilterApi<
 export declare const components: {
   auth: import("@convex-dev/auth/_generated/component.js").ComponentApi<"auth">;
   rateLimiter: import("@convex-dev/rate-limiter/_generated/component.js").ComponentApi<"rateLimiter">;
+  aggregate: import("@convex-dev/aggregate/_generated/component.js").ComponentApi<"aggregate">;
   authGoogle: import("@convex-dev/auth/components/google/_generated/component.js").ComponentApi<"authGoogle">;
 };

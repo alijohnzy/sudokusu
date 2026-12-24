@@ -6,6 +6,7 @@ import { levelAt } from '../lib/rules/level.ts';
 import { cutToTenths, shortestTime } from '../lib/rules/result.ts';
 import type { Id } from './_generated/dataModel';
 import { mutation, query, type MutationCtx, type QueryCtx } from './_generated/server';
+import { addResult, findResult } from './leaderboards';
 import { limits } from './limits';
 import { signedInPlayer } from './players';
 import { vPlace, vResult, vStatistics } from './schema';
@@ -155,7 +156,7 @@ async function saveResult(
 	if (place) await ctx.db.delete('startedLevels', place._id);
 	const time = Math.max(result.time, cutToTenths(place?.time ?? 0));
 	const mistakes = Math.max(result.mistakes, place?.mistakes ?? 0);
-	await ctx.db.insert('results', { player, level, time, mistakes });
+	await addResult(ctx, { player, level, time, mistakes });
 	const isHigher = time > result.time || mistakes > result.mistakes;
 	return { level, time, mistakes, ...(isHigher && { note: 'SAVED_PLACE' }) };
 }
@@ -187,12 +188,6 @@ function isPlace({ level, numbers, pencilMarks, time, mistakes }: Place): boolea
 		)
 	);
 }
-
-const findResult = (ctx: QueryCtx, player: Id<'players'>, level: string) =>
-	ctx.db
-		.query('results')
-		.withIndex('by_player_level', (q) => q.eq('player', player).eq('level', level))
-		.unique();
 
 const findPlace = (ctx: QueryCtx, player: Id<'players'>, level: string) =>
 	ctx.db

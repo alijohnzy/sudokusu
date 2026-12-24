@@ -2,6 +2,7 @@
 import { ConvexError, v } from 'convex/values';
 import { nicknameProblem, tidyNickname } from '../lib/rules/nickname.ts';
 import { internalMutation, type QueryCtx } from './_generated/server';
+import { findResult, removeResult as remove } from './leaderboards';
 import * as players from './players';
 
 export const rename = internalMutation({
@@ -35,6 +36,19 @@ export const deletePlayer = internalMutation({
 	returns: v.null(),
 	handler: async (ctx, { nickname }) => {
 		await players.deletePlayer(ctx, await find(ctx, nickname));
+		return null;
+	}
+});
+
+/** For one that cannot be real. `link` is the link of the Level. */
+export const removeResult = internalMutation({
+	args: { nickname: v.string(), link: v.string() },
+	returns: v.null(),
+	handler: async (ctx, { nickname, link }) => {
+		const level = link.replace(/^https?:\/\/[^/]+/, '');
+		const result = await findResult(ctx, await find(ctx, nickname), level);
+		if (!result) throw new ConvexError('NO_SUCH_RESULT');
+		await remove(ctx, result);
 		return null;
 	}
 });

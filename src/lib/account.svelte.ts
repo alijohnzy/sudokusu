@@ -116,6 +116,30 @@ export class Account {
 	isDeleted = (player: string): Promise<boolean> =>
 		this.#call((http, api) => http.query(api.players.isDeleted, { player })).catch(() => false);
 
+	/**
+	 * Asks the backend something that stays up to date. Visitors get a connection too, only for this.
+	 * For an effect, which calls it again when the sign-in changes.
+	 */
+	follow(ask: (connection: Connection) => () => void, onFail: () => void): (() => void) | void {
+		if (this.connection) return ask(this.connection);
+		if (!this.isSignedOut) return;
+		let isOver = false;
+		let stop = () => {};
+		loadBackend(onFail).then(({ ConvexClient, api }) => {
+			if (isOver) return;
+			const client = new ConvexClient(this.url);
+			const stopAsking = ask({ client, api });
+			stop = () => {
+				stopAsking();
+				client.close();
+			};
+		});
+		return () => {
+			isOver = true;
+			stop();
+		};
+	}
+
 	async #finishSignIn({ code, state, problem }: AnswerOfGoogle): Promise<void> {
 		// The player pressed Cancel
 		if (problem === 'access_denied') return;
@@ -172,7 +196,7 @@ export class Account {
 	/** Stays connected while signed in, to notice what the player does on another device. */
 	async #connect(): Promise<void> {
 		if (this.isSignedIn === !!this.connection) return;
-		const { ConvexClient, api } = await import('./backend.ts');
+		const { ConvexClient, api } = await loadBackend();
 		if (this.isSignedIn && !this.connection) {
 			const client = new ConvexClient(this.url, { initialAuthTokenReuse: true });
 			client.setAuth(this.#fetchToken);
@@ -205,6 +229,19 @@ function savedNickname(): string | null | undefined {
 }
 
 type Backend = typeof import('./backend.ts');
+
+/** Keeps trying, because a page that opens without a connection may not have this part yet. */
+async function loadBackend(onFail = () => {}): Promise<Backend> {
+	for (let wait = 1000; ; wait = Math.min(2 * wait, 30_000)) {
+		try {
+			return await import('./backend.ts');
+		} catch {
+			onFail();
+			await onlineOrAfter(wait);
+		}
+	}
+}
+
 export interface Connection {
 	client: ConvexClient;
 	api: Backend['api'];

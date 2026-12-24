@@ -3,6 +3,7 @@
 Signing in, the Nickname, signing out and deleting the account.
 -->
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { PUBLIC_TEST_PLAYERS } from '$app/env/public';
 	import type { Account } from '#lib/account.svelte.ts';
@@ -12,9 +13,20 @@ Signing in, the Nickname, signing out and deleting the account.
 	import NicknameForm from './NicknameForm.svelte';
 	import Problem from './Problem.svelte';
 
-	let { account, onClose }: { account: Account; onClose: () => void } = $props();
+	let {
+		account,
+		onlyNickname = false,
+		onClose
+	}: {
+		account: Account;
+		/** Opens on the Nickname, and closes after it */
+		onlyNickname?: boolean;
+		onClose: () => void;
+	} = $props();
 
-	let isNaming = $state(false);
+	// Picking one changes the prop, and the window has to remember why it opened
+	const closesAfterNaming = untrack(() => onlyNickname);
+	let isNaming = $state(closesAfterNaming);
 	const isPicking = $derived(account.isNew || isNaming);
 	let isDeleting = $state(false);
 	let isLeaving = $state(false);
@@ -62,6 +74,7 @@ Signing in, the Nickname, signing out and deleting the account.
 		<NicknameForm
 			{account}
 			onDone={() => {
+				if (closesAfterNaming) return close();
 				account.problem = null;
 				isNaming = false;
 			}}

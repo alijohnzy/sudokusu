@@ -50,9 +50,20 @@ export default defineSchema({
 		'player',
 		'level'
 	]),
-	results: defineTable(vResult.extend({ player: v.id('players') }))
+	/** Only leaderboards.ts writes in here */
+	results: defineTable(
+		vResult.extend({
+			player: v.id('players'),
+			/** What a Leaderboard sorts by, with the lowest first. Each Game Mode has its own numbers. */
+			ranking: v.array(v.number()),
+			/** Whether the player has a Nickname */
+			isPublic: v.boolean()
+		})
+	)
 		.index('by_player', ['player'])
-		.index('by_player_level', ['player', 'level']),
+		.index('by_player_level', ['player', 'level'])
+		.index('by_player_isPublic', ['player', 'isPublic'])
+		.index('by_level_isPublic_ranking', ['level', 'isPublic', 'ranking']),
 	/** Always empty in the live game, see testPlayers.ts */
 	testPlayers: defineTable({ name: v.string(), player: v.id('players') }).index('by_name', ['name'])
 });

@@ -51,7 +51,7 @@ There are three routes for the game, all with `ssr = false`. Everything they sho
 - Change pages with `travel()` (`utils/travel.ts`). It lets the element with `view-transition-name: game` grow or shrink into the one on the other page, and lets taps through meanwhile.
 - The clock starts when a player opens `/play` from the start page, and stays paused after a reload, the Back button, or sharing.
 
-**The rules of the game are plain functions in `src/lib/rules/`**: making and checking boards, the links of Levels, Stars, Nicknames, and what a Result has to be like. They know nothing about screens, storage or Svelte, because the server will use them too. Their tests run in Bun without a browser. The words come from `GLOSSARY.md`.
+**The rules of the game are plain functions in `src/lib/rules/`**: making and checking boards, the links of Levels, Stars, Nicknames, what a Result has to be like, and how Results are ranked. They know nothing about screens, storage or Svelte, because the server will use them too. Their tests run in Bun without a browser. The words come from `GLOSSARY.md`.
 
 **`Player` has everything on the device, `SudokuGame` has one board.** Both are classes in `ts/`, shared through context (`ts/index.ts`).
 
@@ -112,7 +112,7 @@ There are three routes for the game, all with `ssr = false`. Everything they sho
 
 **The backend** (`src/convex/`) runs on Convex. Its versions change fast, so read `node_modules/convex/docs/what-to-use-when.md` before writing for it.
 
-- `bun run backend` runs it on this computer with test players, and needs no account. The data is in `.convex/`, and the address goes to `.env.local`, where `bun run dev` finds it. `src/convex/_generated/` is written by Convex and belongs in git.
+- `bun run backend` runs it on this computer with test players, and needs no account. The data is in `.convex/`, which you can delete when it no longer fits the schema, and the address goes to `.env.local`, where `bun run dev` finds it. `src/convex/_generated/` is written by Convex and belongs in git.
 - **The game has a backend only when `PUBLIC_CONVEX_URL` is set**, which is read when the site is served. The live site does not set it, so nobody can sign in there yet. Before that changes, the privacy page has to say what the backend keeps.
 - `src/convex/convex.config.ts` lists the settings that the backend itself needs.
 - **Test players** (`testPlayers.ts`) sign in with any name and no password. They only work while `TEST_PLAYERS` is `yes`, and the live backend has to be deployed without that file.
@@ -120,7 +120,7 @@ There are three routes for the game, all with `ssr = false`. Everything they sho
 
 **Signing in** (`src/lib/account.svelte.ts`, `AccountWindow.svelte`). `account` is null without a backend and at the old address.
 
-- Playing never waits for it. The Convex client (`src/lib/backend.ts`) is loaded only when somebody signs in or is signed in, so import it nowhere else.
+- Playing never waits for it. The Convex client (`src/lib/backend.ts`) is loaded only by `account`, when somebody signs in, is signed in or looks at a Leaderboard, so import it nowhere else.
 - Google is asked for the account number only. The package would ask for the name, email and photo too.
 - The sign-in is saved in `localStorage` under a fixed name. Changing the name signs everybody out.
 - Without a connection a player stays signed in. Convex gives up for good when renewing fails once, so `#fetchToken` never fails and keeps trying.
@@ -141,6 +141,14 @@ There are three routes for the game, all with `ssr = false`. Everything they sho
 - **The device has one set of games.** Signed-out games join the first account that signs in. Signing out removes them (`Player.clear`), and so does somebody else signing in. A sign-in that ends by itself keeps them, except when the account was deleted (`deletedPlayers`).
 - What arrives from the account is saved with `saveForAccount` and not announced to the other tabs: they get it themselves.
 - Leave rows that are already in the backend readable: devices with an older version of the game keep sending to it.
+
+**Leaderboards** (`Leaderboard.svelte`, `src/convex/leaderboards.ts`) are on the page of a Level and on its finish screen, and only there while there is a backend. They are live for as long as they are on the screen: `account.follow` gives visitors a connection too, which closes afterwards.
+
+- **Only `leaderboards.ts` writes to `results`.** The place of a player and the number of players come from the aggregate component, which has to change in the same step as the Result. Never change or delete a row by hand in the dashboard, and use `owner:removeResult` for one that cannot be real.
+- Each Result stores its `ranking`, a list of numbers with the lowest first. One index sorts by it, so another Game Mode only needs numbers of its own.
+- `isPublic` says whether the player has a Nickname. Hiding, showing and deleting a player go through 100 Results at a time. The list looks up every Nickname, so a hidden player is gone from it at once, and the numbers follow.
+- Hidden and signed-out players see their own row with `nickname: null`, which the game marks as only visible to them. The device sends its own Result along for as long as the account does not have it.
+- It has to say when it cannot be reached, because an empty Leaderboard means that nobody has finished the Level.
 
 **About and Privacy** (`src/routes/about`, `src/routes/privacy`, `TextPage.svelte`) are prerendered and work without JavaScript. Links from the game to them need `data-sveltekit-reload`. The privacy page makes promises: a change to what is saved, sent or loaded from elsewhere must change its text and date too. `e2e/pages.test.ts` fails when the game sends something or contacts another server.
 

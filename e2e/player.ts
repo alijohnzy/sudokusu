@@ -83,13 +83,17 @@ export async function startLevel(page: Page) {
 	await cells(page).first().click({ trial: true });
 }
 
+export const leaderboard = (page: Page) => page.getByRole('region', { name: 'Leaderboard' });
+/** The row of the player who is looking */
+export const ownRow = (page: Page) => leaderboard(page).locator('[aria-current]');
+
 /** Enters the solution of the Level, after as many Mistakes as asked for. */
-export async function solve(page: Page, { mistakes = 0 } = {}) {
+export async function solve(page: Page, { mistakes = 0, solution = SOLUTION } = {}) {
 	for (const position of await emptyCells(page).evaluateAll((cells) =>
 		cells.map((cell) => (cell as HTMLElement).dataset.cell!)
 	)) {
 		const [x, y] = position.split('-').map(Number);
-		const right = Number(SOLUTION[4 * (y - 1) + x - 1]);
+		const right = Number(solution[4 * (y - 1) + x - 1]);
 		await page.locator(`[data-cell="${position}"]`).click();
 		for (; mistakes > 0; mistakes--)
 			await page.keyboard.press(String(((right + mistakes) % 4) + 1));
@@ -120,4 +124,35 @@ export async function signUp(page: Page, name?: string) {
 	await signIn(page, name);
 	await press(page, 'Stay hidden');
 	await expect(accountButton(page)).toContainText('Hidden');
+}
+
+/** Only these letters, because others could make a blocked word by chance */
+export const newNickname = () =>
+	`Ada ${Array.from({ length: 12 }, () => 'lmrvwxyz'[Math.floor(Math.random() * 8)]).join('')}`;
+
+export const nicknameField = (page: Page) => page.getByRole('textbox', { name: 'Nickname' });
+
+export async function pick(page: Page, nickname: string) {
+	await nicknameField(page).fill(nickname);
+	await press(page, 'Use this name');
+}
+
+/** Returns a function that says what has moved since then. Call this before the page opens. */
+export async function watchMovement(page: Page) {
+	await page.addInitScript(() => {
+		const moving = new Set<string>();
+		const look = () => {
+			for (const animation of document.getAnimations()) {
+				const frames = (animation.effect as KeyframeEffect).getKeyframes();
+				for (const property of frames.flatMap((frame) => Object.keys(frame))) {
+					if (/transform|scale|height|width|top|left/.test(property)) moving.add(property);
+				}
+			}
+			requestAnimationFrame(look);
+		};
+		look();
+		Object.assign(window, { moving });
+	});
+	return () =>
+		page.evaluate(() => [...(window as unknown as { moving: Set<string> }).moving].sort());
 }

@@ -5,12 +5,14 @@ was started before opens on its paused board.
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { account } from '#lib/account.svelte.ts';
 	import type { Level } from '#lib/rules/level.ts';
 	import { starsFor } from '#lib/rules/stars.ts';
 	import { getPlayer, setSudokusuContent } from '../ts';
 	import Sudoku from '../Sudoku.svelte';
 	import { formatTime } from '../utils/formatTime';
 	import { change, travel } from '../utils/travel';
+	import Leaderboard from './Leaderboard.svelte';
 	import Logo from './Logo.svelte';
 	import ResultNote from './ResultNote.svelte';
 	import ShareButton from './ShareButton.svelte';
@@ -78,19 +80,28 @@ was started before opens on its paused board.
 				<ResultNote {path} />
 			{/if}
 
-			<button
-				class="{wide} mt-8 bg-blue-600 text-lg font-bold text-white hover:bg-blue-700"
-				onclick={start}
-			>
-				{result ? 'Replay' : 'Start'}
-			</button>
-			<p class="mt-2 text-sm text-gray-600 dark:text-gray-400">
-				{result
-					? 'Just for fun. Your Result and your statistics stay as they are.'
-					: 'Your first finish is the one that counts. You can pause, but not start over.'}
-			</p>
+			{#if account}
+				<div class="mt-8"><Leaderboard {path} {account} /></div>
+			{/if}
 
-			<div class="mt-8 flex flex-col gap-3">
+			<!-- Always in reach, however long the Leaderboard is -->
+			<div
+				class="sticky bottom-0 z-20 -mx-4 bg-linear-to-t from-yellow-50 from-80% p-4 pt-8 dark:from-gray-900"
+			>
+				<button
+					class="{wide} bg-blue-600 text-lg font-bold text-white hover:bg-blue-700"
+					onclick={start}
+				>
+					{result ? 'Replay' : 'Start'}
+				</button>
+				<p class="mt-2 text-sm text-gray-600 dark:text-gray-400">
+					{result
+						? 'Just for fun. Your Result and your statistics stay as they are.'
+						: 'Your first finish is the one that counts. You can pause, but not start over.'}
+				</p>
+			</div>
+
+			<div class="mt-4 flex flex-col gap-3">
 				<ShareButton class={outlined} />
 				<button class={outlined} onclick={() => travel('/')}>Home</button>
 			</div>

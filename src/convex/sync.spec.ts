@@ -2,7 +2,7 @@ import { expect, test, vi } from 'vitest';
 import { makeBoard } from '../lib/rules/board.ts';
 import { levelPath } from '../lib/rules/level.ts';
 import { api } from './_generated/api';
-import { signIn as signInDevice, startBackend, type Backend } from './spec.setup';
+import { finishMany, signIn as signInDevice, startBackend, type Backend } from './spec.setup';
 
 /** A 4×4 with 11 empty cells */
 const LEVEL = '/classic/4x4/10439xb0';
@@ -216,11 +216,11 @@ test('deleting an account removes everything of the player', async () => {
 		await player.save({ startedLevels: [place(9, 0, newLevel())] });
 	}
 	// More than fits into one step
-	await backend.run(async (ctx) => {
-		const player = ctx.db.normalizeId('players', ada.id)!;
-		for (let i = 0; i < 1200; i++)
-			await ctx.db.insert('results', { player, level: `/old/${i}`, time: 1, mistakes: 0 });
-	});
+	await finishMany(
+		backend,
+		ada.id,
+		Array.from({ length: 1200 }, (_, i) => `/old/${i}`)
+	);
 
 	await ada.mutation(api.players.deleteAccount);
 	await backend.finishAllScheduledFunctions(vi.runAllTimers);
