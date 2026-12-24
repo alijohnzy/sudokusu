@@ -1,7 +1,9 @@
 import { untrack } from 'svelte';
 import type { FunctionReturnType } from 'convex/server';
 import type { Account, Connection } from '#lib/account.svelte.ts';
+import { readDaily } from '#lib/rules/daily.ts';
 import type { LevelPath } from '#lib/rules/level.ts';
+import { findLevel } from './daily.svelte';
 import { claimAccount, saveForAccount, type Entry } from './indexedDB';
 import type { Player } from './player.svelte';
 import { addStatistics } from './statistics';
@@ -40,6 +42,7 @@ export class Sync {
 	});
 
 	private connection: Connection | null = null;
+	private signedIn: Account | null = null;
 	/** What came from the account and is not on this device yet */
 	private changes: Changes | null = null;
 	/** Asks the account for everything new, from now on */
@@ -52,6 +55,7 @@ export class Sync {
 	follow(account: Account): (() => void) | void {
 		const { connection, isSignedOut } = account;
 		return untrack(() => {
+			this.signedIn = account;
 			if (connection) return this.connect(connection);
 			if (isSignedOut) this.checkIfDeleted(account);
 		});
@@ -124,7 +128,10 @@ export class Sync {
 			if (known?.time === time && known.mistakes === mistakes) continue;
 			entries.push(...this.player.setResult(level as LevelPath, { time, mistakes, isSent: true }));
 		}
-		for (const place of changes.startedLevels) entries.push(...this.player.takePlace(place));
+		for (const place of changes.startedLevels) {
+			const level = await findLevel(place.level, this.signedIn).catch(() => null);
+			if (level) entries.push(...this.player.takePlace(place, level));
+		}
 		const { statistics, resultsUntil, hasMore } = changes;
 		await this.remember(
 			{ statistics: statistics as Record<string, Statistics>, resultsUntil },
@@ -145,8 +152,10 @@ export class Sync {
 		this.account = await claimAccount({ player: id, device, statistics: {}, resultsUntil: 0 });
 	}
 
+	/** Daily Levels first, because they are the only ones that can be too late */
 	private get unsentResults() {
-		return [...this.player.results].filter(([, { isSent }]) => !isSent);
+		const unsent = [...this.player.results].filter(([, { isSent }]) => !isSent);
+		return unsent.sort(([a], [b]) => Number(!!readDaily(b)) - Number(!!readDaily(a)));
 	}
 
 	/** Everything that is not in the account the way it is here, or null */

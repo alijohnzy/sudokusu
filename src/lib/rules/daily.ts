@@ -39,5 +39,5 @@ export function continueStreak(streak: Streak | undefined, day: string): Streak 
 }
 
 /** How long the streak is today. It ends once a whole day went by without a Daily Level. */
-export const currentDays = (streak: Streak | undefined, today: string) =>
+export const currentDays = (streak: Streak | null, today: string) =>
 	streak && streak.last >= addDays(today, -1) ? streak.days : 0;

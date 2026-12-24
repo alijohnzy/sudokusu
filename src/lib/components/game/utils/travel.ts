@@ -1,12 +1,10 @@
 import { tick } from 'svelte';
 import { prefersReducedMotion } from 'svelte/motion';
-import { goto, preloadCode } from '$app/navigation';
+import { goto, preloadData } from '$app/navigation';
 import { resolve } from '$app/paths';
 import type { LevelPath } from '#lib/rules/level.ts';
 
 export type GamePath = '/play' | LevelPath;
-
-const LEVEL = '/classic/[size]/[board]';
 
 /**
  * Opens another page of the game. The element with the name "game" on one page grows or shrinks into
@@ -14,17 +12,23 @@ const LEVEL = '/classic/[size]/[board]';
  */
 export async function travel(to: '/' | GamePath, prepare?: () => void): Promise<void> {
 	// Loaded first, because the old page stands still while the new one opens
-	await preloadCode(to === '/' || to === '/play' ? to : LEVEL);
+	await preloadData(address(to));
 	await change(async () => {
 		prepare?.();
 		await open(to);
 	});
 }
 
-export function open(path: '/' | GamePath, options?: { replaceState: boolean }): Promise<void> {
-	if (path === '/' || path === '/play') return goto(resolve(path), options);
-	const [, , size, board] = path.split('/');
-	return goto(resolve(LEVEL, { size, board }), options);
+export const open = (path: '/' | GamePath, options?: { replaceState: boolean }): Promise<void> =>
+	// eslint-disable-next-line svelte/no-navigation-without-resolve -- address() does that
+	goto(address(path), options);
+
+function address(path: '/' | GamePath) {
+	if (path === '/' || path === '/play') return resolve(path);
+	const [, mode, first, second] = path.split('/');
+	return mode === 'daily'
+		? resolve('/daily/[day]/[size]', { day: first, size: second })
+		: resolve('/classic/[size]/[board]', { size: first, board: second });
 }
 
 /** Turns the page smoothly into what it looks like after `update`. */

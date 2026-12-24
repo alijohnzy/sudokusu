@@ -60,7 +60,7 @@ export interface Result {
 	/** The account has given its answer. Missing for as long as the Result has to be sent. */
 	isSent?: boolean;
 	/** Why this is not what the player played, see src/convex/sync.ts */
-	note?: 'KNOWN' | 'SAVED_PLACE' | 'TOO_FAST' | 'BROKEN';
+	note?: 'KNOWN' | 'SAVED_PLACE' | 'TOO_FAST' | 'TOO_LATE' | 'BROKEN';
 }
 
 /** Where a player stopped in a started Level, for their other devices */

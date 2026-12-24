@@ -29,5 +29,5 @@ it('ends a streak once a whole day went by', () => {
 	expect(currentDays(streak, '2026-12-24')).toBe(5);
 	expect(currentDays(streak, '2026-12-25')).toBe(5);
 	expect(currentDays(streak, '2026-12-26')).toBe(0);
-	expect(currentDays(undefined, '2026-12-24')).toBe(0);
+	expect(currentDays(null, '2026-12-24')).toBe(0);
 });

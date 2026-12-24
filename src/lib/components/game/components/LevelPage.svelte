@@ -6,10 +6,12 @@ was started before opens on its paused board.
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { account } from '#lib/account.svelte.ts';
+	import { readDaily } from '#lib/rules/daily.ts';
 	import type { Level } from '#lib/rules/level.ts';
 	import { starsFor } from '#lib/rules/stars.ts';
 	import { getPlayer, setSudokusuContent } from '../ts';
 	import Sudoku from '../Sudoku.svelte';
+	import { dayName, timeLeft } from '../utils/day.svelte.ts';
 	import { formatTime } from '../utils/formatTime';
 	import { change, travel } from '../utils/travel';
 	import Leaderboard from './Leaderboard.svelte';
@@ -24,6 +26,11 @@ was started before opens on its paused board.
 	// Another Level gets a page of its own
 	const { path, size } = untrack(() => level);
 	const game = setSudokusuContent(player.levelGame(path, size));
+	const daily = readDaily(path);
+	const left = $derived(daily && timeLeft(daily.day));
+	// Somebody who came by a link gets to know the other ones too
+	if (daily && account && !player.daily.today) player.daily.update(account);
+	const isOver = $derived(daily !== null && !left);
 	const result = $derived(player.results.get(path));
 	let isBoardOpen = $state(player.startedLevels.has(path));
 
@@ -55,9 +62,15 @@ was started before opens on its paused board.
 	>
 		<main class="mx-auto max-w-xl text-center">
 			<Logo />
-			<h1 class="mt-8 text-3xl font-bold">{size}×{size} Level</h1>
+			<h1 class="mt-8 text-3xl font-bold">{size}×{size} {daily ? 'Daily Level' : 'Level'}</h1>
 			<p class="mt-2 text-gray-600 dark:text-gray-400">
-				Everyone who opens this link gets the same board.
+				{#if !daily}
+					Everyone who opens this link gets the same board.
+				{:else if left}
+					Everyone gets this board today. It counts for another {left}.
+				{:else}
+					{dayName(daily.day)}. This day has ended, and its Leaderboard is final.
+				{/if}
 			</p>
 
 			{#if result}
@@ -92,11 +105,11 @@ was started before opens on its paused board.
 					class="{wide} bg-blue-600 text-lg font-bold text-white hover:bg-blue-700"
 					onclick={start}
 				>
-					{result ? 'Replay' : 'Start'}
+					{result ? 'Replay' : isOver ? 'Play for fun' : 'Start'}
 				</button>
 				<p class="mt-2 text-sm text-gray-600 dark:text-gray-400">
-					{result
-						? 'Just for fun. Your Result and your statistics stay as they are.'
+					{result || isOver
+						? 'Just for fun. The Leaderboard and your statistics stay as they are.'
 						: 'Your first finish is the one that counts. You can pause, but not start over.'}
 				</p>
 			</div>

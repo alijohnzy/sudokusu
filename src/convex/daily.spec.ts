@@ -144,18 +144,19 @@ test('each Level says how many finished it and how fast, without the hidden play
 	await ada.finish(path, 90.4, 0);
 	await grace.finish(path, 30.2, 3);
 	await hidden.finish(path, 9, 0);
+	await (await join(backend, 'Kathleen')).finish(path, 60, 1);
 	expect((await today(backend)).levels[0]).toMatchObject({
-		players: 2,
+		players: 3,
 		perfect: 1,
 		fastest: 30.2,
-		average: expect.closeTo(60.3),
+		average: expect.closeTo(60.2),
 		place: null
 	});
-	expect((await today(grace)).levels[0].place).toBe(2);
+	expect((await today(grace)).levels[0].place).toBe(3);
 	expect((await today(hidden)).levels[0].place).toBeNull();
 
 	await wait(backend, '2026-12-25T00:00:00Z');
-	expect((await today(grace)).yesterday.map(({ place }) => place)).toEqual([2, null, null, null]);
+	expect((await today(grace)).yesterday.map(({ place }) => place)).toEqual([3, null, null, null]);
 	expect((await today(grace)).levels[0]).toMatchObject({ players: 0, place: null });
 });
 
@@ -195,6 +196,20 @@ test('a started Daily Level goes away after 30 days, and a shared one stays', as
 	// A device that still has it does not bring it back
 	await ada.leave(daily, 30);
 	expect(await places()).toEqual([shared]);
+});
+
+test('also when more players started one than fit in one step', async () => {
+	vi.useFakeTimers();
+	vi.setSystemTime(NOON);
+	const backend = await start();
+	const players = await Promise.all(
+		Array.from({ length: 101 }, (_, i) => join(backend, `Ada ${i}`, null))
+	);
+	for (const { leave } of players) await leave(level('2026-12-24'), 20);
+
+	await wait(backend, '2027-01-24T00:00:00Z');
+	await backend.finishAllScheduledFunctions(vi.runAllTimers);
+	for (const { places } of players) expect(await places()).toEqual([]);
 });
 
 test('without the backend for a while, the next day still has its boards', async () => {

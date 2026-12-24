@@ -8,12 +8,15 @@ sees their own row anyway, marked as only theirs.
 	import { cubicOut } from 'svelte/easing';
 	import type { ConnectionState } from 'convex/browser';
 	import type { FunctionReturnType } from 'convex/server';
-	import type { Account, Connection } from '#lib/account.svelte.ts';
+	import { isUp, type Account, type Connection } from '#lib/account.svelte.ts';
+	import { readDaily } from '#lib/rules/daily.ts';
 	import type { LevelPath } from '#lib/rules/level.ts';
 	import { starsFor } from '#lib/rules/stars.ts';
 	import { getPlayer } from '../ts';
 	import { formatTime } from '../utils/formatTime';
+	import { timeLeft } from '../utils/day.svelte.ts';
 	import { moveTime, rise } from '../utils/motion';
+	import { ordinal } from '../utils/ordinal';
 	import AccountWindow from './AccountWindow.svelte';
 	import Stars from './Stars.svelte';
 
@@ -35,24 +38,28 @@ sees their own row anyway, marked as only theirs.
 
 	const player = getPlayer();
 	let list: List | undefined = $state.raw();
-	// Not from navigator.onLine, which is sometimes wrong
 	let isReachable = $state(true);
 	let hasArrived = $derived(!arrives);
 	let showAccount = $state(false);
 
-	/** What this device knows, for as long as the account does not have it */
+	/** How long a Result still counts. Always, except on a Daily Level. */
+	const left = $derived.by(() => {
+		const daily = readDaily(path);
+		return daily ? timeLeft(daily.day) : undefined;
+	});
+
+	/** What this device knows, for as long as the account can still get it */
 	const onDevice = $derived.by(() => {
 		const { time, mistakes, note } = player.results.get(path) ?? {};
-		if (time === undefined || mistakes === undefined) return undefined;
-		return note === 'TOO_FAST' || note === 'BROKEN' ? undefined : { time, mistakes };
+		if (time === undefined || mistakes === undefined || left === null) return undefined;
+		return note && note !== 'KNOWN' && note !== 'SAVED_PLACE' ? undefined : { time, mistakes };
 	});
 
 	$effect(() => {
 		const question = { level: path, mine: onDevice };
 		const fail = () => (isReachable = false);
 		return account.follow(({ client, api }) => {
-			const look = ({ isWebSocketConnected, connectionRetries }: ConnectionState) =>
-				(isReachable = isWebSocketConnected || !connectionRetries);
+			const look = (state: ConnectionState) => (isReachable = isUp(state));
 			look(client.connectionState());
 			const stops = [
 				client.onUpdate(
@@ -90,15 +97,14 @@ sees their own row anyway, marked as only theirs.
 		];
 	});
 
-	const ordinals = new Intl.PluralRules('en', { type: 'ordinal' });
-	const endings: Record<string, string> = { one: 'st', two: 'nd', few: 'rd', other: 'th' };
 	const summary = $derived.by(() => {
 		if (!list) return isReachable ? 'Loading…' : '';
 		const { players } = list;
-		if (!mine && !players) return 'Nobody is here yet. Be the first!';
+		if (!mine && !players)
+			return left === null ? 'Nobody finished in time.' : 'Nobody is here yet. Be the first!';
 		const all = players === 1 ? '1 player' : `${players} players`;
 		if (!mine) return `${all} finished this Level.`;
-		const place = mine.place + endings[ordinals.select(mine.place)];
+		const place = ordinal(mine.place);
 		return mine.nickname ? `You are ${place} of ${all}.` : `You would be ${place}.`;
 	});
 
@@ -159,7 +165,7 @@ sees their own row anyway, marked as only theirs.
 
 	{#if mine?.nickname === null && account.isSignedOut}
 		<p class="mt-3 px-2 text-center text-sm">
-			Sign in to take your place.
+			Sign in {left ? `within ${left} ` : ''}to take your place.
 			<button class="block w-full {button}" onclick={() => (showAccount = true)}>Sign in</button>
 		</p>
 	{:else if mine?.nickname === null && account.nickname === null}

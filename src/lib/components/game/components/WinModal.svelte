@@ -3,7 +3,9 @@
 	import { starsFor } from '#lib/rules/stars.ts';
 	import { getPlayer, getSudokusuContent } from '../ts';
 	import type { Size } from '#lib/rules/board.ts';
+	import { readDaily } from '#lib/rules/daily.ts';
 	import { formatTime } from '../utils/formatTime';
+	import { travel } from '../utils/travel';
 	import Dialog from './Dialog.svelte';
 	import Leaderboard from './Leaderboard.svelte';
 	import ResultNote from './ResultNote.svelte';
@@ -33,6 +35,8 @@
 	const stars = starsFor(game.mistakes.current);
 	const { isReplay } = game;
 	const result = isReplay && player.results.get(game.path!);
+	const daily = game.path && readDaily(game.path);
+	const next = daily && player.nextDaily;
 	const modeStats = player.totals.modes[game.size as Size];
 	const isNewRecord = !isReplay && modeStats.fastestWin === game.timeElapsed;
 
@@ -53,8 +57,8 @@
 
 	<div class="mb-6 space-y-4">
 		<p class="text-lg">
-			{#if isReplay}Replay, just for fun{:else}{size}×{size}
-				{game.path ? 'Level' : 'puzzle'} completed!{/if}
+			{#if isReplay}{result ? 'Replay, just' : 'Just'} for fun{:else}{size}×{size}
+				{game.path ? (daily ? 'Daily Level' : 'Level') : 'puzzle'} completed!{/if}
 		</p>
 
 		<!-- Time Stats -->
@@ -121,6 +125,14 @@
 	</div>
 
 	<div class="flex flex-col gap-3">
+		{#if next}
+			<button
+				class="rounded bg-green-600 px-4 py-2 text-white hover:bg-green-700"
+				onclick={() => travel(next)}
+			>
+				Next: today's {readDaily(next)?.size}×{readDaily(next)?.size}
+			</button>
+		{/if}
 		<button
 			class="rounded bg-blue-500 px-4 py-2 text-white hover:bg-blue-600"
 			onclick={onReplay ?? (() => onNewGame(size))}
