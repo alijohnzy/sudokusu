@@ -100,10 +100,13 @@ function solve(size: Size, board: Cells, limit: number, random = false): Cells[]
 	return steps > MAX_STEPS ? [] : solutions;
 }
 
-/** Also false for a board that takes too long to check. */
-export function hasOneSolution(size: Size, cells: Cells): boolean {
-	return solve(size, cells, 2).length === 1;
+/** The only solution, or null when there are none, several, or it takes too long to find out. */
+export function findSolution(size: Size, cells: Cells): Cells | null {
+	const solutions = solve(size, cells, 2);
+	return solutions.length === 1 ? solutions[0] : null;
 }
+
+export const hasOneSolution = (size: Size, cells: Cells) => findSolution(size, cells) !== null;
 
 /** Makes a random board with exactly one solution. */
 export function makeBoard(size: Size): { givens: Cells; solution: Cells } {
