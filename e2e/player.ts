@@ -52,3 +52,15 @@ export async function finishGame(page: Page) {
 	}
 	await expect(emptyCells(page)).toHaveCount(0);
 }
+
+/** What the browser tells the page when the player leaves its tab for another tab or app. */
+export const hideTab = (page: Page) => setVisibility(page, 'hidden');
+export const showTab = (page: Page) => setVisibility(page, 'visible');
+
+const setVisibility = (page: Page, state: DocumentVisibilityState) =>
+	page.evaluate((state) => {
+		const configurable = true;
+		Object.defineProperty(document, 'hidden', { value: state === 'hidden', configurable });
+		Object.defineProperty(document, 'visibilityState', { value: state, configurable });
+		document.dispatchEvent(new Event('visibilitychange'));
+	}, state);

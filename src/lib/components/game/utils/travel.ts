@@ -2,22 +2,40 @@ import { tick } from 'svelte';
 import { prefersReducedMotion } from 'svelte/motion';
 import { goto, preloadCode } from '$app/navigation';
 import { resolve } from '$app/paths';
+import type { LevelPath } from '#lib/rules/level.ts';
+
+export type GamePath = '/play' | LevelPath;
+
+const LEVEL = '/classic/[size]/[board]';
 
 /**
  * Opens another page of the game. The element with the name "game" on one page grows or shrinks into
  * the one on the other. `prepare` runs when the old page can no longer be seen changing.
  */
-export async function travel(to: '/' | '/play', prepare?: () => void): Promise<void> {
-	const open = async () => {
-		prepare?.();
-		await goto(resolve(to));
-	};
+export async function travel(to: '/' | GamePath, prepare?: () => void): Promise<void> {
 	// Loaded first, because the old page stands still while the new one opens
-	await preloadCode(to);
-	await tick();
-	if (prefersReducedMotion.current || !document.startViewTransition) return open();
+	await preloadCode(to === '/' || to === '/play' ? to : LEVEL);
+	await change(async () => {
+		prepare?.();
+		await open(to);
+	});
+}
 
-	const transition = document.startViewTransition(open);
+export function open(path: '/' | GamePath, options?: { replaceState: boolean }): Promise<void> {
+	if (path === '/' || path === '/play') return goto(resolve(path), options);
+	const [, , size, board] = path.split('/');
+	return goto(resolve(LEVEL, { size, board }), options);
+}
+
+/** Turns the page smoothly into what it looks like after `update`. */
+export async function change(update: () => void | Promise<void>): Promise<void> {
+	await tick();
+	if (prefersReducedMotion.current || !document.startViewTransition) return update();
+
+	const transition = document.startViewTransition(async () => {
+		await update();
+		await tick();
+	});
 	transition.ready.catch(() => {}); // Skipped by a tap, or because the page is hidden
 	skipOnTap(transition);
 	await transition.updateCallbackDone;

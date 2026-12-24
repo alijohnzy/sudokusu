@@ -1,36 +1,37 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { hasOneSolution } from '#lib/rules/board.ts';
 import { clearIndexedDB } from './indexedDB';
-import { SudokuGame } from './sudoku.svelte';
+import { Player } from './player.svelte';
+import type { SudokuGame } from './sudoku.svelte';
 import type { SudokuCell } from './types';
 
 beforeEach(clearIndexedDB);
 
 async function openGame() {
-	const game = new SudokuGame();
-	await expect.poll(() => game.isLoading).toBe(false);
-	return game;
+	const player = new Player();
+	await expect.poll(() => player.isLoading).toBe(false);
+	return { player, game: player.normalGame };
 }
 
 /** Starts a new 4×4 and picks an empty cell with two different wrong numbers for it. */
 async function startGame() {
-	const game = await openGame();
+	const { player, game } = await openGame();
 	game.newGame(4);
 	const [id, cell] = [...game.sudoku].find(([, cell]) => !cell.isFixed)!;
 	const [wrong, otherWrong] = [1, 2, 3, 4].filter((number) => number !== cell.solution);
-	return { game, id, right: cell.solution, wrong, otherWrong };
+	return { player, game, id, right: cell.solution, wrong, otherWrong };
 }
 
 describe('SudokuGame statistics', () => {
 	it('counts a mistake once when the game is won', async () => {
-		const { game, id, wrong } = await startGame();
+		const { player, game, id, wrong } = await startGame();
 
 		game.enterNumber(id, wrong);
 		await game.handleGameWon();
 
-		expect(game.statistics.modes[4].gamesWon).toBe(1);
-		expect(game.statistics.modes[4].mistakes).toBe(1);
-		expect(game.statistics.totalMistakes).toBe(1);
+		expect(player.statistics.modes[4].gamesWon).toBe(1);
+		expect(player.statistics.modes[4].mistakes).toBe(1);
+		expect(player.statistics.totalMistakes).toBe(1);
 	});
 });
 
@@ -111,7 +112,7 @@ describe('a new board', () => {
 		[...game.sudoku.values()].map((cell) => (cell.isGiven ? cell.val : 0));
 
 	it('has exactly one solution', async () => {
-		const game = await openGame();
+		const { game } = await openGame();
 		game.newGame(9);
 
 		expect(hasOneSolution(9, givens(game))).toBe(true);
@@ -122,8 +123,8 @@ describe('a new board', () => {
 		const before = givens(game);
 
 		game.enterNumber(id, right);
-		await game.saveGame();
-		const reopened = await openGame();
+		await game.save();
+		const { game: reopened } = await openGame();
 
 		expect(reopened.sudoku.get(id)).toMatchObject({ val: right, isFixed: true });
 		expect(givens(reopened)).toEqual(before);

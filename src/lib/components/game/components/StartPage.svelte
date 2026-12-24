@@ -8,27 +8,35 @@ Where the game opens: the unfinished game, and a new one for every Size.
 	import { hasNews } from '#lib/news.ts';
 	import { SIZES, type Size } from '#lib/rules/board.ts';
 	import { starsFor } from '#lib/rules/stars.ts';
-	import { getSudokusuContent } from '../ts';
+	import { getPlayer } from '../ts';
 	import { fetchFromIndexedDB } from '../ts/indexedDB';
 	import { formatTime } from '../utils/formatTime';
-	import { travel } from '../utils/travel';
+	import { travel, type GamePath } from '../utils/travel';
 	import Dialog from './Dialog.svelte';
+	import Logo from './Logo.svelte';
 	import MovedWindow from './MovedWindow.svelte';
 	import Stars from './Stars.svelte';
 	import StatisticView from './StatisticView.svelte';
 	import WhatsNew from './WhatsNew.svelte';
 
-	const game = getSudokusuContent();
+	const player = getPlayer();
 	const isFirstPage = !navigating.type;
-	// Read only once, so that this page keeps still while a new game opens
-	const unfinished = game.isUnfinished && {
-		size: game.size,
-		stars: starsFor(game.mistakes.current),
-		time: formatTime(game.time.timeElapsed)
-	};
+	// Read only once, so that this page keeps still while a game opens
+	const isNew = !player.statistics.totalGamesWon && !player.totalTime;
+	const levels = [...player.startedLevels.values()].sort((a, b) => b.playedAt - a.playedAt);
+	const unfinished = [player.normalGame, ...levels]
+		.filter((game) => game.path || game.isUnfinished)
+		.map((game) => ({
+			address: (game.path ?? '/play') as GamePath,
+			title: game.path ? `${game.size}×${game.size} Level` : `Your ${game.size}×${game.size} game`,
+			stars: starsFor(game.mistakes.current),
+			time: formatTime(game.timeElapsed)
+		}));
 
 	/** The button that the board grows out of, or shrinks back into */
-	let shared = $state<Size | 'unfinished' | null>(isFirstPage ? null : 'unfinished');
+	let shared = $state<Size | string | undefined>(
+		isFirstPage ? undefined : navigating.from?.url.pathname
+	);
 	let isLeaving = false;
 
 	/** Moving needs a connection, so without one the old game just opens */
@@ -39,26 +47,18 @@ Where the game opens: the unfinished game, and a new one for every Size.
 	let statisticsOf = $state<Size | null>(null);
 	let isNothingToPaste = $state(false);
 
-	async function play(button: Size | 'unfinished') {
+	async function open(button: Size | GamePath, address: GamePath, prepare?: () => void) {
 		if (isLeaving) return;
 		isLeaving = true;
 		shared = button;
-		await travel('/play', () => {
-			if (button !== 'unfinished') game.newGame(button);
-		});
+		await travel(address, prepare);
 	}
 
 	const card = 'rounded-xl border border-gray-300 bg-white dark:border-gray-700 dark:bg-gray-800';
 </script>
 
 <main class="mx-auto max-w-xl dark:text-white" class:first={isFirstPage}>
-	<h1 class="text-3xl font-bold" aria-label="SudokuSu">
-		<span class="text-[#38b6ff]">Su</span><span class="text-[#ff5757]">do</span><span
-			class="text-[#22b8c0] dark:text-[#5ce1e6]"
-		>
-			ku
-		</span><span class="text-[#38b6ff]">Su</span>
-	</h1>
+	<h1><Logo /></h1>
 
 	{#if hasArrived}
 		<p
@@ -68,20 +68,22 @@ Where the game opens: the unfinished game, and a new one for every Size.
 		</p>
 	{/if}
 
-	{#if unfinished}
+	{#if unfinished.length}
 		<section class="mt-8">
 			<h2 class="text-lg font-bold">Continue</h2>
-			<button
-				class="{card} mt-2 flex w-full items-center justify-between p-4"
-				style:view-transition-name={shared === 'unfinished' ? 'game' : null}
-				onclick={() => play('unfinished')}
-			>
-				<span class="font-bold">Your {unfinished.size}×{unfinished.size} game</span>
-				<span class="flex items-center gap-3 text-gray-600 dark:text-gray-400">
-					<Stars stars={unfinished.stars} />
-					<span class="tabular-nums">{unfinished.time}</span>
-				</span>
-			</button>
+			{#each unfinished as { address, title, stars, time } (address)}
+				<button
+					class="{card} mt-2 flex w-full items-center justify-between p-4"
+					style:view-transition-name={shared === address ? 'game' : null}
+					onclick={() => open(address, address)}
+				>
+					<span class="font-bold">{title}</span>
+					<span class="flex items-center gap-3 text-gray-600 dark:text-gray-400">
+						<Stars {stars} />
+						<span class="tabular-nums">{time}</span>
+					</span>
+				</button>
+			{/each}
 		</section>
 	{/if}
 
@@ -89,16 +91,14 @@ Where the game opens: the unfinished game, and a new one for every Size.
 		<h2 class="text-lg font-bold">New game</h2>
 		<p class="text-sm text-gray-600 dark:text-gray-400">
 			A fresh board, just for you.
-			{#if !unfinished && !game.statistics.totalGamesWon}
-				New here? Start with 2×2.
-			{/if}
+			{isNew ? 'New here? Start with 2×2.' : 'You can share it at any time.'}
 		</p>
 		<div class="mt-2 grid grid-cols-5 gap-2">
 			{#each SIZES as size (size)}
 				<button
 					class="rounded-lg bg-blue-600 py-3 font-bold text-white hover:bg-blue-700"
 					style:view-transition-name={shared === size ? 'game' : null}
-					onclick={() => play(size)}
+					onclick={() => open(size, '/play', () => player.normalGame.newGame(size))}
 				>
 					{size}×{size}
 				</button>

@@ -1,3 +1,7 @@
+<!--
+@component
+The board of the game that the page chose, with everything around it. `level` is there when it is one.
+-->
 <script lang="ts">
 	import { navigating } from '$app/state';
 	import { getSudokusuContent, type SudokuCell } from './ts';
@@ -11,31 +15,34 @@
 
 	import { handleKeyboardInput, type KeyboardHandlers } from './utils/keyboardControls';
 	import { SIZES, type Size } from '#lib/rules/board.ts';
+	import type { Level } from '#lib/rules/level.ts';
 	import type { Glow } from './ts/types';
 	import { moveTime } from './utils/motion';
 	import { travel } from './utils/travel';
 	import { onNavigate } from '$app/navigation';
 
-	let { isGuess = $bindable(false) }: { isGuess?: boolean } = $props();
+	let { level }: { level?: Level } = $props();
 
 	const game = getSudokusuContent();
 	const size = $derived(game.size as Size);
 
+	let isGuess = $state(false);
 	let isWon = $state(game.isPuzzleComplete());
 	/** Runs while the board celebrates, before the finish screen opens */
 	let celebration = $state.raw<ReturnType<typeof setTimeout>>();
 	let glow = $state.raw<Glow | null>(null);
+	// Not on a Level, where reading it would cost time that counts
 	let showTutorial = $state(
-		game.time.timeElapsed === 0 && localStorage.getItem('tutorial-completed') !== 'true'
+		!game.path && !game.timeElapsed && localStorage.getItem('tutorial-completed') !== 'true'
 	);
 
 	const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
 		navigator.userAgent
 	);
 
-	// Whoever picked a game on the start page wants to play. After reopening the game or going back
-	// with the browser, the paused board waits.
-	if (navigating.type === 'goto') game.resume();
+	// Whoever picked a game on the start page wants to play. After reopening the game, going back with
+	// the browser or sharing the board, it waits.
+	if (navigating.type === 'goto' && navigating.from?.route.id === '/') game.resume();
 	onNavigate(() => game.pause());
 
 	function closeTutorial() {
@@ -49,14 +56,16 @@
 		selectedCell ? game.getUsedNumbersInBox(selectedCell.x, selectedCell.y) : new Set<number>()
 	);
 
-	function handleNewGame(size: Size) {
-		game.newGame(size);
+	function startOver(setUp: () => void) {
+		setUp();
 		selectedCell = null;
 		highlightedNumber = null;
 		glow = null;
 		isWon = false;
 		game.resume();
 	}
+
+	const handleNewGame = (size: Size) => startOver(() => game.newGame(size));
 
 	/** Lights up cells one after the other, starting at the last entry. Returns how long that takes. */
 	function lightUp(from: SudokuCell, cells: SudokuCell[]): number {
@@ -138,7 +147,7 @@
 			isWon = true;
 		}
 
-		game.saveGame();
+		game.save();
 	}
 
 	function isNumberDisabled(num: number): boolean {
@@ -154,54 +163,62 @@
 <!-- A tap or key skips the rest of the celebration -->
 <svelte:window onpointerdowncapture={endCelebration} onkeydowncapture={endCelebration} />
 
-{#if showTutorial && !game.isPaused}
-	<Tutorial onComplete={closeTutorial} onSkip={closeTutorial} />
-{/if}
+<div
+	class="min-h-screen p-4 transition-colors duration-500 {isGuess
+		? 'bg-green-50 dark:bg-[#08130b]'
+		: 'bg-yellow-50 dark:bg-gray-900'}"
+	style:view-transition-name="game"
+>
+	{#if showTutorial && !game.isPaused}
+		<Tutorial onComplete={closeTutorial} onSkip={closeTutorial} />
+	{/if}
 
-<GameHeader />
+	<GameHeader />
 
-<RemainingNumbers {highlightedNumber} />
+	<RemainingNumbers {highlightedNumber} />
 
-<!-- Add a win message with reset option -->
-{#if isWon && !celebration}
-	<WinModal
+	<!-- Add a win message with reset option -->
+	{#if isWon && !celebration}
+		<WinModal
+			{size}
+			nextSize={SIZES[SIZES.indexOf(size) + 1]}
+			onNewGame={handleNewGame}
+			onReplay={level && (() => startOver(() => game.startLevel(level)))}
+			onHome={() => travel('/')}
+		/>
+	{/if}
+
+	<!-- Sudoku grid -->
+	<SudokuGrid
+		{isGuess}
+		{selectedCell}
+		{highlightedNumber}
+		{glow}
+		onKeydown={handleKeydown}
+		onCellClick={handleCellClick}
+		onToggleGuess={toggleGuessMode}
+	/>
+
+	<!-- Pause Overlay -->
+	{#if game.isPaused && !isWon}
+		<PauseModal
+			onReset={level ? undefined : () => handleNewGame(size)}
+			onHome={() => travel('/')}
+			onResume={() => game.resume()}
+			onEnableTutorial={() => {
+				showTutorial = true;
+			}}
+		/>
+	{/if}
+
+	<!-- Number pad -->
+	<NumberPad
 		{size}
-		nextSize={SIZES[SIZES.indexOf(size) + 1]}
-		onNewGame={handleNewGame}
-		onHome={() => travel('/')}
+		bind:isGuess
+		{isMobile}
+		bind:highlightedNumber
+		{isNumberDisabled}
+		onNumberSelect={handleNumberSelect}
+		onToggleGuess={toggleGuessMode}
 	/>
-{/if}
-
-<!-- Sudoku grid -->
-<SudokuGrid
-	{isGuess}
-	{selectedCell}
-	{highlightedNumber}
-	{glow}
-	onKeydown={handleKeydown}
-	onCellClick={handleCellClick}
-	onToggleGuess={toggleGuessMode}
-/>
-
-<!-- Pause Overlay -->
-{#if game.isPaused && !isWon}
-	<PauseModal
-		onReset={() => handleNewGame(size)}
-		onHome={() => travel('/')}
-		onResume={() => game.resume()}
-		onEnableTutorial={() => {
-			showTutorial = true;
-		}}
-	/>
-{/if}
-
-<!-- Number pad -->
-<NumberPad
-	{size}
-	bind:isGuess
-	{isMobile}
-	bind:highlightedNumber
-	{isNumberDisabled}
-	onNumberSelect={handleNumberSelect}
-	onToggleGuess={toggleGuessMode}
-/>
+</div>

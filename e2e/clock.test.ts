@@ -4,6 +4,7 @@ import {
 	emptyCells,
 	finishGame,
 	finishScreen,
+	hideTab,
 	knowsTutorial,
 	paused,
 	startGame,
@@ -15,15 +16,6 @@ const NOON = new Date('2026-12-23T12:00:00Z');
 const LATER = new Date('2026-12-23T13:00:00Z');
 
 const clock = (page: Page) => page.getByText(/^Time: /);
-
-/** What the browser tells the page when the player switches to another tab or app. */
-async function switchToAnotherApp(page: Page) {
-	await page.evaluate(() => {
-		Object.defineProperty(document, 'hidden', { value: true });
-		Object.defineProperty(document, 'visibilityState', { value: 'hidden' });
-		document.dispatchEvent(new Event('visibilitychange'));
-	});
-}
 
 /** Starts a game. From here on, time only passes when a test moves it. */
 async function startTimedGame(page: Page) {
@@ -109,7 +101,7 @@ test('switching to another app pauses the game and saves the time at once', asyn
 	await startTimedGame(page);
 	await page.clock.runFor(3900);
 
-	await switchToAnotherApp(page);
+	await hideTab(page);
 	await expect(paused(page)).toBeVisible();
 	await page.clock.runFor(30_000);
 	await expect(clock(page)).toHaveText('Time: 0:03');

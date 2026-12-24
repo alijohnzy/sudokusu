@@ -1,9 +1,10 @@
 <script lang="ts">
-	import { getSudokusuContent } from '../ts';
+	import { getPlayer, getSudokusuContent } from '../ts';
 	import type { Size } from '#lib/rules/board.ts';
 	import { theme } from '#lib/theme.svelte.ts';
 	import { formatTime } from '../utils/formatTime';
 	import Dialog from './Dialog.svelte';
+	import ShareButton from './ShareButton.svelte';
 	import StatisticsView from './StatisticView.svelte';
 
 	let {
@@ -13,31 +14,31 @@
 		onEnableTutorial
 	}: {
 		onResume: () => void;
-		onReset: () => void;
+		/** Not on a Level, because nobody can start over there */
+		onReset?: () => void;
 		onHome: () => void;
 		onEnableTutorial: () => void;
 	} = $props();
 
+	const player = getPlayer();
 	const game = getSudokusuContent();
 
 	let showStats = $state(false);
 	let currentMode: Size | null = $state(null);
-	let autoPauseEnabled = $derived(game.autoPause > 0);
+	let autoPauseEnabled = $derived(player.autoPause > 0);
 
-	$effect(() => {
-		if (!showStats) {
-			currentMode = null;
-		}
-		game.saveGame();
-	});
+	function closeStats() {
+		showStats = false;
+		currentMode = null;
+	}
 </script>
 
 <Dialog label="Game Paused">
 	{#if !showStats}
 		<h2 class="mb-4 text-xl font-bold dark:text-white">Game Paused</h2>
 		<div class="mb-4 text-sm dark:text-gray-300">
-			<p>Current Game: {formatTime(game.time.timeElapsed)}</p>
-			<p>Total Playtime: {formatTime(game.time.totalTime)}</p>
+			<p>Current Game: {formatTime(game.timeElapsed)}</p>
+			<p>Total Playtime: {formatTime(player.totalTime)}</p>
 			<p class="mt-2">Current Mistakes: {game.mistakes.current}</p>
 		</div>
 
@@ -49,7 +50,10 @@
 					type="checkbox"
 					class="h-4 w-4 rounded accent-blue-500"
 					checked={autoPauseEnabled}
-					onclick={() => (game.autoPause = game.autoPause === 0 ? 30 : 0)}
+					onclick={() => {
+						player.autoPause = player.autoPause === 0 ? 30 : 0;
+						player.saveSettings();
+					}}
 				/>
 				{#if autoPauseEnabled}
 					<input
@@ -59,10 +63,11 @@
 						step="5"
 						max="300"
 						class="w-24 rounded border px-2 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white"
-						bind:value={game.autoPause}
+						bind:value={player.autoPause}
+						onchange={() => player.saveSettings()}
 					/>
 					<div class="flex items-center gap-2">
-						<span class="px-2 text-sm dark:text-gray-300">{game.autoPause} seconds</span>
+						<span class="px-2 text-sm dark:text-gray-300">{player.autoPause} seconds</span>
 					</div>
 				{/if}
 			</label>
@@ -94,16 +99,19 @@
 				'Statistics',
 				'rounded bg-green-600 px-4 py-2 text-white hover:bg-green-700'
 			)}
+			<ShareButton class="rounded bg-blue-600 px-4 py-2 text-white hover:bg-blue-700" />
 			{@render menuButton(
 				onHome,
 				'Home',
 				'rounded bg-yellow-600 px-4 py-2 text-white hover:bg-yellow-700'
 			)}
-			{@render menuButton(
-				onReset,
-				'Reset Game',
-				'rounded bg-red-600 px-4 py-2 text-white hover:bg-red-700'
-			)}
+			{#if onReset}
+				{@render menuButton(
+					onReset,
+					'Reset Game',
+					'rounded bg-red-600 px-4 py-2 text-white hover:bg-red-700'
+				)}
+			{/if}
 		</div>
 	{:else}
 		<div class="mb-6 flex items-center justify-between">
@@ -112,7 +120,7 @@
 				class="flex h-8 w-8 items-center
                            justify-center rounded-full text-gray-600 hover:bg-gray-200 hover:text-gray-800
                            dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
-				onclick={() => (showStats = false)}
+				onclick={closeStats}
 			>
 				✕
 			</button>
@@ -123,7 +131,7 @@
 		<button
 			class="mt-6 px-4 py-2 text-sm text-gray-600 hover:text-gray-800
                        dark:text-gray-400 dark:hover:text-gray-200"
-			onclick={() => (showStats = false)}
+			onclick={closeStats}
 		>
 			Back to Game
 		</button>

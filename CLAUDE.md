@@ -40,15 +40,29 @@ Browser tests need `bunx playwright install chromium` once per Playwright versio
 
 ## Architecture
 
-There are two routes, both with `ssr = false`: `/` renders `StartPage.svelte`, `/play` renders `Sudoku.svelte`. Everything else lives in `src/lib/components/game/`, except the rules.
+There are three routes, all with `ssr = false`. Everything they show lives in `src/lib/components/game/`, except the rules.
 
-- `/play` shows the game that is loaded, and goes to `/` when there is none.
+- `/` renders `StartPage.svelte`.
+- `/play` renders `Sudoku.svelte` with the normal game, and goes to `/` when there is none.
+- `/classic/[size]/[board]` is a Level. It renders `LevelPage.svelte`, and `Sudoku.svelte` once the Attempt is started.
 - Change pages with `travel()` (`utils/travel.ts`). It lets the element with `view-transition-name: game` grow or shrink into the one on the other page, and lets taps through meanwhile.
-- The clock starts when a player opens `/play` from the start page, and stays paused after a reload or the Back button.
+- The clock starts when a player opens `/play` from the start page, and stays paused after a reload, the Back button, or sharing.
 
-**The rules of the game are plain functions in `src/lib/rules/`**: making and checking boards, and Stars. They know nothing about screens, storage or Svelte, because the server will use them too. Their tests run in Bun without a browser. The words come from `GLOSSARY.md`.
+**The rules of the game are plain functions in `src/lib/rules/`**: making and checking boards, the links of Levels, and Stars. They know nothing about screens, storage or Svelte, because the server will use them too. Their tests run in Bun without a browser. The words come from `GLOSSARY.md`.
 
-**Game state is one class instance shared through context.** `SudokuGame` (`ts/sudoku.svelte.ts`) holds the board, mistakes, time, statistics and remaining counts, and does entering numbers and persistence. `+layout.svelte` calls `setSudokusuContent()`, so every page shows the same game; components call `getSudokusuContent()` (`ts/index.ts`) and read the instance directly. While `game.isLoading` is true, the saved game is not there yet. `game.size` is 0 when there is no game, and only `game.newGame(size)` makes a new board.
+**`Player` has everything on the device, `SudokuGame` has one board.** Both are classes in `ts/`, shared through context (`ts/index.ts`).
+
+- `Player` (`ts/player.svelte.ts`) has the normal game, the started Levels, the Results, statistics, playing time and settings. `+layout.svelte` makes the only one. While `player.isLoading` is true, nothing is known yet.
+- `SudokuGame` (`ts/sudoku.svelte.ts`) has the board, Mistakes, time and clock, and enters numbers. Each page chooses its game with `setSudokusuContent()`, and the components read it with `getSudokusuContent()`. `game.size` is 0 when there is no game, and `game.path` is null for a normal game.
+- `player.save(game)` saves a game with everything that counts over all games, and tells the other tabs. They load again before a player can go on in them, because saving their old copy would undo what happened here.
+
+**Levels** (`src/lib/rules/level.ts`, `e2e/levels.test.ts`)
+
+- The link holds the whole board, so nothing is stored on a server and the same board is always the same Level. **Links never change their format**: old messages have to open forever. A new format gets a new version number next to the old one.
+- Anyone can write a link, so `readLevel` refuses damaged and unfair ones.
+- Sharing turns a normal game into a started Level (`player.share`), or adds a Result when it is finished. Without that, opening the own link would give a second Attempt.
+- The first Result stays for good. A Replay (`game.isReplay`) is never saved and changes no statistics.
+- `src/hooks.server.ts` adds the preview for chats, with a picture per Size from `static/preview/`. It never shows the board.
 
 **The game owns the clock**, and it runs exactly while `game.isPaused` is false. Only `resume()`, `pause()` and `togglePause()` change that.
 
@@ -65,11 +79,11 @@ There are two routes, both with `ssr = false`: `/` renders `StartPage.svelte`, `
 - `cell.isFixed` is true for the given numbers and also for correct entries by the player, so solved cells cannot be edited. `cell.isGiven` is true only for the Givens, and missing in games saved before December 2026.
 - Every new board has exactly one solution, so an entry is simply compared with the stored `cell.solution`. Entering the number already showing is not another Mistake.
 - The puzzle is won when every count in `remainingNumbers` is 0.
-- Sizes are 2, 4, 6, 8 and 9. Adding a size means updating `Size`, `SIZES`, `BOX` and `GIVENS` in `src/lib/rules/board.ts` and `DEFAULT_STATISTICS` in `ts/types.ts`.
+- Sizes are 2, 4, 6, 8 and 9. Adding a size means updating `Size`, `SIZES`, `BOX` and `GIVENS` in `src/lib/rules/board.ts` and `DEFAULT_STATISTICS` in `ts/types.ts`, and a picture in `static/preview/`.
 
 **Persistence** is in the browser only:
 
-- IndexedDB `sudokusuDB` (`ts/indexedDB.ts`): the game is stored under key `gameState` and the statistics under key `statistics`, both in the `gameState` store. Time is in `timeState`. `changeSaved` changes all of them in one step. The `statsState` store is unused. One connection stays open, and every save commits at once: a save made while the page closes is lost if it has to open the database first. Values go through `JSON.stringify`, so the `guess` sets are converted to arrays on save and rebuilt as `SvelteSet` in `loadGame`. New object stores need a `DB_VERSION` bump.
+- IndexedDB `sudokusuDB` (`ts/indexedDB.ts`): the game is stored under key `gameState` and the statistics under key `statistics`, both in the `gameState` store. Its time is in `timeState`, together with the playing time of all games. Started Levels are under `started:<path>`, with their time, and Results under `result:<path>`. `changeSaved` changes everything except Levels in one step. The `statsState` store is unused. One connection stays open, and every save commits at once: a save made while the page closes is lost if it has to open the database first. For the same reason, save what belongs together with one call of `save`, because a closing page may lose the second one. Values go through `JSON.stringify`, so the `guess` sets are converted to arrays on save and rebuilt as `SvelteSet` in `load`. A new object store needs a higher `DB_VERSION`, and then older versions of the game cannot open the database any more.
 - `localStorage`: `gamemode-size`, `tutorial-completed`, `whats-new`, and `theme` only when the player picked other colours than the device. `sudoku-dark-mode` from older versions means nothing, because the button never worked then.
 
 **Service worker** (`src/service-worker/index.ts`) makes the game open without a connection after one visit.
@@ -86,6 +100,7 @@ There are two routes, both with `ssr = false`: `/` renders `StartPage.svelte`, `
 - Every device has a fixed id at the old address (`move-id` in `localStorage`). The new address remembers what each id already sent (key `received` in the `gameState` store) and only adds the difference, so opening the old address again is harmless.
 - A game installed from the old address shows `MovedWindow.svelte`. Apple keeps the data of installed games apart from the browser, so there the player copies the link and pastes it in the new one.
 - Links come from anywhere, so `unpack` must refuse what the game cannot open.
+- Levels do not move, so nothing can be shared at the old address.
 - Keep `static/reachable.svg`: the old address loads it to see whether the new one works. Its name must not be one that older versions had, because their service worker answers those from its own cache.
 - `gamemode-size` has to match the size of the saved game. Versions from before the start page, which a device may still have in its cache, replace the board when it differs. This version only uses it to recognise a returning player.
 

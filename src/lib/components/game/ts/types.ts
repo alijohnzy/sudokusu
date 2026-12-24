@@ -44,6 +44,19 @@ export interface SavedGame {
 	mistakes: MistakeCount;
 }
 
+/** A Level that was started and not finished */
+export interface SavedLevel extends SavedGame {
+	timeElapsed: number;
+	playedAt: number;
+}
+
+/** How a player finished a Level the first time */
+export interface Result {
+	mistakes: number;
+	/** In seconds, cut to tenths */
+	time: number;
+}
+
 export interface ModeStats {
 	gamesWon: number;
 	fastestWin: number | null;
