@@ -32,6 +32,14 @@ _Avoid_: Size, Level, Match, Symbols, difficulty
 A game in which 2 to 8 players take turns on one shared board.
 _Avoid_: Multiplayer game, room, lobby, party
 
+**Creator**:
+The player who made a Match. They choose its settings and start it, and have no advantage in it.
+_Avoid_: Host, owner, admin
+
+**Invite**:
+The link or code through which players join a Match before it starts.
+_Avoid_: Invitation, lobby, request
+
 **Survival**:
 The kind of Match in which players without Lives are out. The last one left wins, or the highest Score among those still in when the board is full.
 _Avoid_: Elimination, battle royale
