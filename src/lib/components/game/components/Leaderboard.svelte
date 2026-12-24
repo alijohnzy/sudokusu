@@ -102,7 +102,7 @@ sees their own row anyway, marked as only theirs.
 
 <section
 	aria-label="Leaderboard"
-	class="rounded-lg border border-gray-300 bg-white p-3 text-left dark:border-gray-700 dark:bg-gray-800"
+	class="rounded-lg border border-gray-300 bg-white p-2 text-left sm:p-3 dark:border-gray-700 dark:bg-gray-800"
 >
 	<div class="flex flex-wrap items-baseline justify-between gap-x-4 px-2">
 		<h2 class="font-bold">Leaderboard</h2>
@@ -118,7 +118,9 @@ sees their own row anyway, marked as only theirs.
 	{/if}
 
 	{#if rows.length}
-		<ol class="mt-2 grid grid-cols-[auto_minmax(0,1fr)_auto_auto] gap-x-3 text-sm tabular-nums">
+		<ol
+			class="mt-2 grid grid-cols-[auto_minmax(0,1fr)_auto_auto] gap-x-2 text-sm tabular-nums sm:gap-x-3"
+		>
 			{#each rows as { key, isMine, place, nickname, time, mistakes }, i (key)}
 				{@const isHidden = nickname === null}
 				<li
@@ -137,13 +139,13 @@ sees their own row anyway, marked as only theirs.
 					]}
 				>
 					<span class="text-right">{isHidden ? `(${place})` : place}</span>
-					<span class="truncate">
+					<span class={{ truncate: !isHidden }}>
 						{nickname ?? 'You'}
 						{#if isHidden}
 							<span class="block text-xs font-normal">Only visible to you</span>
 						{/if}
 					</span>
-					<span class="text-xs"><Stars stars={starsFor(mistakes)} /></span>
+					<span class="text-xs"><Stars stars={starsFor(mistakes)} tight /></span>
 					<span class="text-right">{formatTime(time, { tenths: true })}</span>
 				</li>
 			{/each}

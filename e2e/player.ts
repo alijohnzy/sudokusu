@@ -83,6 +83,10 @@ export async function startLevel(page: Page) {
 	await cells(page).first().click({ trial: true });
 }
 
+export const leaderboard = (page: Page) => page.getByRole('region', { name: 'Leaderboard' });
+/** The row of the player who is looking */
+export const ownRow = (page: Page) => leaderboard(page).locator('[aria-current]');
+
 /** Enters the solution of the Level, after as many Mistakes as asked for. */
 export async function solve(page: Page, { mistakes = 0, solution = SOLUTION } = {}) {
 	for (const position of await emptyCells(page).evaluateAll((cells) =>

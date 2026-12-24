@@ -75,7 +75,7 @@ export const list = query({
 			mine: counts
 				? {
 						place: await findPlace(ctx, level, ranking(counts)),
-						nickname: own?.isPublic ? await findNickname(ctx, own.player) : null,
+						nickname: own && (await findNickname(ctx, own.player)),
 						time: counts.time,
 						mistakes: counts.mistakes
 					}

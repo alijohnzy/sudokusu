@@ -6,8 +6,10 @@ import {
 	cells,
 	finishScreen,
 	knowsTutorial,
+	leaderboard,
 	newNickname,
 	nicknameField,
+	ownRow,
 	pick,
 	press,
 	signIn,
@@ -18,9 +20,7 @@ import {
 	watchMovement
 } from '../player';
 
-const leaderboard = (page: Page) => page.getByRole('region', { name: 'Leaderboard' });
 const rows = (page: Page) => leaderboard(page).getByRole('listitem');
-const ownRow = (page: Page) => leaderboard(page).locator('[aria-current]');
 
 /** One that nobody has played */
 function newLevel() {
