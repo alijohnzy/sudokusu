@@ -5,7 +5,7 @@ A small sudoku game played in the browser, where players can compete on the same
 ## Language
 
 **Level**:
-One fixed board with exactly one solution, in one Game Mode, that anyone can open through its own link. Every player of a Level gets the same Givens.
+One fixed board with exactly one solution, in one Game Mode, that anyone can open through its own link. Every player of a Level gets the same Givens, in the same Symbols if it does not use numbers.
 _Avoid_: Puzzle, map, difficulty
 
 **Daily Level**:
@@ -53,7 +53,7 @@ The playback of what happened in a Match since the player last looked.
 _Avoid_: Replay, history
 
 **Symbols**:
-What a board shows in place of the numbers, such as letters, colours, shapes or holiday pictures. They never change the rules.
+What a board shows in place of the numbers, such as letters, colours, shapes or holiday pictures. They never change the rules, and everyone on a Level or in a Match sees the same ones.
 _Avoid_: Theme, skin, design, Game Mode
 
 **Attempt**:
