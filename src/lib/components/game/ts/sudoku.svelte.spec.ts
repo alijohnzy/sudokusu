@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { hasOneSolution } from '#lib/rules/board.ts';
 import { clearIndexedDB } from './indexedDB';
 import { SudokuGame } from './sudoku.svelte';
+import type { SudokuCell } from './types';
 
 beforeEach(clearIndexedDB);
 
@@ -76,6 +77,32 @@ describe('entering a number', () => {
 		expect(game.mistakes.current).toBe(0);
 		expect(game.sudoku.get(id)).toMatchObject({ val: right, isFixed: true });
 		expect(game.remainingNumbers.get(right)).toBe(left - 1);
+	});
+});
+
+describe('a correct number', () => {
+	/** Enters every solution except the last, and returns which cells each entry finished. */
+	it('finishes a row, column, box or number with its last cell', async () => {
+		const { game } = await startGame();
+		const cells = [...game.sudoku.values()];
+		const place = (cell: SudokuCell) => {
+			game.enterNumber(game.cellID(cell.x, cell.y), cell.solution);
+			return new Set(game.finishedBy(cell));
+		};
+
+		for (const cell of cells) {
+			const wasEmpty = !cell.isFixed;
+			const finished = place(cell);
+			if (!wasEmpty) continue;
+
+			const isDone = (group: SudokuCell[]) => group.every((other) => other.isFixed);
+			const row = cells.filter((other) => other.y === cell.y);
+			const sameNumber = cells.filter((other) => other.solution === cell.solution);
+			expect(row.every((other) => finished.has(other))).toBe(isDone(row));
+			expect(sameNumber.every((other) => finished.has(other))).toBe(isDone(sameNumber));
+			expect([...finished].every((other) => other.isFixed)).toBe(true);
+		}
+		expect(game.isPuzzleComplete()).toBe(true);
 	});
 });
 

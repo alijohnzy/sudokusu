@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 const cells = (page: Page) => page.locator('[data-cell]');
-const emptyCell = (page: Page) => cells(page).filter({ has: page.locator('[data-fixed="false"]') });
+const emptyCell = (page: Page) => page.locator('[data-cell][data-empty]');
 
 async function startGame(page: Page, { tutorial = false } = {}) {
 	if (!tutorial) {
@@ -14,7 +14,7 @@ async function startGame(page: Page, { tutorial = false } = {}) {
 }
 
 async function expectHighlighted(page: Page, target: Locator) {
-	const highlight = page.locator('.animate-pulse');
+	const highlight = page.locator('[data-highlight]');
 	// The highlight animates to its target, so wait for it to settle
 	await expect(async () => {
 		const [actual, expected] = [await highlight.boundingBox(), await target.boundingBox()];
@@ -44,13 +44,12 @@ test('tutorial highlights an empty cell, the number pad and the guess button', a
 
 test('clicking a cell focuses the grid and keeps keyboard input working', async ({ page }) => {
 	await startGame(page);
-	const cell = emptyCell(page).first();
-	const position = await cell.getAttribute('data-cell');
-	const input = page.locator(`[data-cell="${position}"] input`);
+	const position = await emptyCell(page).first().getAttribute('data-cell');
+	const cell = page.locator(`[data-cell="${position}"]`);
 
-	await input.click();
-	await expect(page.locator('[role="button"]', { has: cells(page) })).toBeFocused();
+	await cell.click();
+	await expect(page.getByRole('grid')).toBeFocused();
 
 	await page.keyboard.press('1');
-	await expect(input).toHaveValue('1');
+	await expect(cell).toHaveText('1');
 });

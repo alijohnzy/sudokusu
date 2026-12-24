@@ -4,7 +4,6 @@
 	import { onMount } from 'svelte';
 
 	let size: 2 | 4 | 6 | 8 | 9 = $state(2);
-	let darkMode = $state(false);
 	let isGuess = $state(false);
 
 	onMount(() => {
@@ -17,24 +16,14 @@
 	$effect(() => {
 		if (browser) {
 			localStorage.setItem('gamemode-size', String(size));
-			localStorage.setItem('sudoku-dark-mode', String(darkMode));
 		}
 	});
 </script>
 
-<div class="min-h-screen transition-colors" class:dark={darkMode}>
-	<div
-		class="mx-auto min-h-screen p-4 {isGuess
-			? 'bg-green-50 dark:bg-[#08130b]'
-			: 'bg-yellow-50 dark:bg-gray-900'}"
-	>
-		<Sudoku bind:size bind:darkMode bind:isGuess />
-	</div>
+<div
+	class="min-h-screen p-4 transition-colors duration-500 {isGuess
+		? 'bg-green-50 dark:bg-[#08130b]'
+		: 'bg-yellow-50 dark:bg-gray-900'}"
+>
+	<Sudoku bind:size bind:isGuess />
 </div>
-
-<style>
-	/* Add smooth transitions */
-	div {
-		transition: all 500ms ease-in-out;
-	}
-</style>

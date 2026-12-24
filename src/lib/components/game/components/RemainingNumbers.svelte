@@ -24,14 +24,30 @@
 				>
 					{number}
 				</span>
-				<span
-					class="text-sm dark:text-gray-300"
-					class:text-green-500={count === 0}
-					class:dark:text-green-400={count === 0}
-				>
-					{count}
-				</span>
+				{#key count}
+					<span
+						class="count text-sm dark:text-gray-300"
+						class:text-green-500={count === 0}
+						class:dark:text-green-400={count === 0}
+					>
+						{count}
+					</span>
+				{/key}
 			</div>
 		{/each}
 	{/if}
 </div>
+
+<style>
+	@media (prefers-reduced-motion: no-preference) {
+		.count {
+			animation: tick 220ms var(--pop);
+		}
+	}
+	@keyframes tick {
+		from {
+			opacity: 0;
+			transform: translateY(-40%);
+		}
+	}
+</style>

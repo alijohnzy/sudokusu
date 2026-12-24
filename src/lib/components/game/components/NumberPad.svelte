@@ -14,7 +14,7 @@
 	{#each Array.from({ length: size }, (_, i) => i + 1) as number (number)}
 		<button
 			data-numpad={number}
-			class="relative grid aspect-square place-items-center rounded-md border border-gray-500 text-xl font-bold dark:border-gray-600 dark:text-white
+			class="relative grid aspect-square touch-manipulation place-items-center rounded-md border border-gray-500 text-xl font-bold dark:border-gray-600 dark:text-white
             {highlightedNumber === number
 				? 'bg-yellow-100 dark:bg-yellow-900'
 				: ' bg-white dark:bg-gray-800'}
@@ -45,7 +45,7 @@
 		</button>
 	{/each}
 	<button
-		class="grid aspect-square place-items-center rounded-md border border-gray-300 bg-white text-xl font-bold hover:bg-gray-100 dark:border-gray-600 dark:bg-gray-800 dark:text-white dark:hover:bg-gray-700"
+		class="grid aspect-square touch-manipulation place-items-center rounded-md border border-gray-300 bg-white text-xl font-bold hover:bg-gray-100 dark:border-gray-600 dark:bg-gray-800 dark:text-white dark:hover:bg-gray-700"
 		onclick={() => onNumberSelect(0)}
 	>
 		<div class="flex h-4 flex-col items-center justify-start">
@@ -56,7 +56,7 @@
 		</div>
 	</button>
 	<button
-		class="grid aspect-square place-items-center rounded-md border border-gray-300 bg-white text-xl font-bold dark:border-gray-600 dark:bg-gray-800 dark:text-white {isGuess
+		class="grid aspect-square touch-manipulation place-items-center rounded-md border border-gray-300 bg-white text-xl font-bold dark:border-gray-600 dark:bg-gray-800 dark:text-white {isGuess
 			? 'border-green-600 bg-green-200 dark:border-green-600'
 			: ''}"
 		data-tutorial="guess-mode"

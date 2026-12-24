@@ -40,14 +40,13 @@
 <div class="fixed bottom-1 left-1/2 z-[100] w-[70%] max-w-sm -translate-x-1/2">
 	<div
 		class="transform rounded-lg border border-gray-200
-                bg-white p-4 shadow-xl transition-all
-                duration-300 dark:border-gray-600 dark:bg-gray-800"
+                bg-white p-4 shadow-xl dark:border-gray-600 dark:bg-gray-800"
 	>
 		<!-- Progress bar -->
 		<div class="absolute -top-2 right-0 left-0 flex justify-center">
 			<div class="h-1 w-32 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
 				<div
-					class="h-full bg-blue-500 transition-all duration-300"
+					class="h-full bg-blue-500 motion-safe:transition-all motion-safe:duration-300"
 					style="width: {((currentStep + 1) / TUTORIAL_STEPS.length) * 100}%"
 				></div>
 			</div>

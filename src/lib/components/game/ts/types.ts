@@ -5,6 +5,17 @@ export interface BoxSize {
 	width: number;
 	height: number;
 }
+/** A place on the board, counted from 1 */
+export interface Position {
+	x: number;
+	y: number;
+}
+/** Cells that light up one after the other. A new `id` starts it again. */
+export interface Glow {
+	id: number;
+	/** How far away each cell is from where it starts, by cell id */
+	cells: Map<number, number>;
+}
 export interface MistakeCount {
 	current: number;
 	total: number;
@@ -14,9 +25,7 @@ export interface TimeCount {
 	totalTime: number;
 }
 
-export interface SudokuCell {
-	x: number;
-	y: number;
+export interface SudokuCell extends Position {
 	guess: SvelteSet<number>;
 	val: number;
 	isFixed: boolean;
