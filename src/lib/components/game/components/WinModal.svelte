@@ -1,36 +1,45 @@
 <script lang="ts">
 	import { starsFor } from '#lib/rules/stars.ts';
-	import { getSudokusuContent } from '../ts';
+	import { getPlayer, getSudokusuContent } from '../ts';
 	import type { Size } from '#lib/rules/board.ts';
 	import { formatTime } from '../utils/formatTime';
 	import Dialog from './Dialog.svelte';
+	import ShareButton from './ShareButton.svelte';
 	import Stars from './Stars.svelte';
 
 	let {
 		size,
 		nextSize,
 		onNewGame,
+		onReplay,
 		onHome
 	}: {
 		size: Size;
 		/** Undefined after the largest one */
 		nextSize?: Size;
 		onNewGame: (size: Size) => void;
+		/** Only on a Level, where it takes the place of a new game */
+		onReplay?: () => void;
 		onHome: () => void;
 	} = $props();
 
+	const player = getPlayer();
 	const game = getSudokusuContent();
 
 	// Everything here belongs to the finished board, so it stays the same while the window closes
 	const stars = starsFor(game.mistakes.current);
-	const modeStats = game.statistics.modes[game.size as Size];
-	const isNewRecord = modeStats.fastestWin === game.time.timeElapsed;
+	const { isReplay } = game;
+	const result = isReplay && player.results.get(game.path!);
+	const modeStats = player.statistics.modes[game.size as Size];
+	const isNewRecord = !isReplay && modeStats.fastestWin === game.timeElapsed;
 
 	// Calculate improvement over average time
 	const previousWins = modeStats.gamesWon - 1; // Excluding current win
 	const averageTime =
-		previousWins > 0 ? (modeStats.totalPlayTime - game.time.timeElapsed) / previousWins : null;
-	const timeImprovement = averageTime ? averageTime - game.time.timeElapsed : null;
+		previousWins > 0 && !isReplay
+			? (modeStats.totalPlayTime - game.timeElapsed) / previousWins
+			: null;
+	const timeImprovement = averageTime ? averageTime - game.timeElapsed : null;
 </script>
 
 <Dialog label="Congratulations!">
@@ -41,7 +50,8 @@
 
 	<div class="mb-6 space-y-4">
 		<p class="text-lg">
-			{size}×{size} puzzle completed!
+			{#if isReplay}Replay, just for fun{:else}{size}×{size}
+				{game.path ? 'Level' : 'puzzle'} completed!{/if}
 		</p>
 
 		<!-- Time Stats -->
@@ -52,7 +62,7 @@
 				<div>
 					<p class="text-sm text-gray-600 dark:text-gray-400">Your Time</p>
 					<p class="text-lg font-bold {isNewRecord ? 'text-green-500 dark:text-green-400' : ''}">
-						{formatTime(game.time.timeElapsed, { tenths: true })}
+						{formatTime(game.timeElapsed, { tenths: true })}
 						{#if isNewRecord}
 							<span class="ml-1 text-xs">New Record!</span>
 						{/if}
@@ -76,33 +86,42 @@
 			</div>
 		</div>
 
-		<!-- Mode Progress -->
-		<div
-			class="rounded-lg border border-gray-200 bg-gray-100 p-4 dark:border-gray-700 dark:bg-gray-800/50"
-		>
-			<h3 class="mb-2 text-sm font-bold text-gray-600 dark:text-gray-400">Mode Progress</h3>
-			<div class="grid grid-cols-2 gap-4 text-sm">
-				<div>
-					<p class="text-gray-600 dark:text-gray-400">Games Won</p>
-					<p class="font-bold">{modeStats.gamesWon}</p>
-				</div>
-				<div>
-					<p class="text-gray-600 dark:text-gray-400">Perfect Games</p>
-					<p class="font-bold text-yellow-500">{modeStats.perfectGames}</p>
+		{#if result}
+			<p>
+				Your Result stays <strong>{formatTime(result.time, { tenths: true })}</strong>
+				<Stars stars={starsFor(result.mistakes)} />
+			</p>
+		{:else}
+			<!-- Mode Progress -->
+			<div
+				class="rounded-lg border border-gray-200 bg-gray-100 p-4 dark:border-gray-700 dark:bg-gray-800/50"
+			>
+				<h3 class="mb-2 text-sm font-bold text-gray-600 dark:text-gray-400">Mode Progress</h3>
+				<div class="grid grid-cols-2 gap-4 text-sm">
+					<div>
+						<p class="text-gray-600 dark:text-gray-400">Games Won</p>
+						<p class="font-bold">{modeStats.gamesWon}</p>
+					</div>
+					<div>
+						<p class="text-gray-600 dark:text-gray-400">Perfect Games</p>
+						<p class="font-bold text-yellow-500">{modeStats.perfectGames}</p>
+					</div>
 				</div>
 			</div>
-		</div>
+		{/if}
 	</div>
 
 	<div class="flex flex-col gap-3">
 		<button
 			class="rounded bg-blue-500 px-4 py-2 text-white hover:bg-blue-600"
-			onclick={() => onNewGame(size)}
+			onclick={onReplay ?? (() => onNewGame(size))}
 		>
-			Play Again
+			{onReplay ? 'Replay' : 'Play Again'}
 		</button>
 
-		{#if nextSize}
+		<ShareButton class="rounded bg-violet-600 px-4 py-2 text-white hover:bg-violet-700" />
+
+		{#if nextSize && !onReplay}
 			<button
 				class="rounded bg-green-500 px-4 py-2 text-white hover:bg-green-600"
 				onclick={() => onNewGame(nextSize)}

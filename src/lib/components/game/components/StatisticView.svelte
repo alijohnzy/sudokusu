@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { getSudokusuContent } from '../ts';
+	import { getPlayer } from '../ts';
 	import { SIZES, type Size } from '#lib/rules/board.ts';
 	import { formatTime } from '../utils/formatTime';
 
@@ -9,10 +9,10 @@
 		currentMode: Size | null;
 	} = $props();
 
-	const game = getSudokusuContent();
+	const player = getPlayer();
 
 	function getStarDistribution(mode: Size) {
-		const stats = game.statistics.modes[mode];
+		const stats = player.statistics.modes[mode];
 		return [
 			{ stars: 4, count: stats.perfectGames },
 			{ stars: 3, count: stats.threeStarGames },
@@ -22,12 +22,12 @@
 	}
 
 	function totalTime(currentMode: Size) {
-		return formatTime(game.statistics.modes[currentMode].totalPlayTime) || '00:00';
+		return formatTime(player.statistics.modes[currentMode].totalPlayTime) || '00:00';
 	}
 
 	function bestTime(currentMode: Size) {
-		return game.statistics.modes[currentMode].fastestWin
-			? formatTime(game.statistics.modes[currentMode].fastestWin, { tenths: true })
+		return player.statistics.modes[currentMode].fastestWin
+			? formatTime(player.statistics.modes[currentMode].fastestWin, { tenths: true })
 			: '--:--';
 	}
 </script>
@@ -49,7 +49,7 @@
 	</div>
 
 	<svelte:boundary>
-		{@const stat = game.statistics}
+		{@const stat = player.statistics}
 		<!-- Overall Stats -->
 		{#if !currentMode}
 			<div class="grid grid-cols-2 gap-4">

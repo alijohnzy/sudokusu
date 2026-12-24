@@ -1,18 +1,9 @@
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
-import { browser } from '$app/env';
-import { BOX, makeBoard, type Size } from '#lib/rules/board.ts';
-import { starsFor } from '#lib/rules/stars.ts';
-import {
-	type BoxSize,
-	type MistakeCount,
-	type Position,
-	type SudokuCell,
-	type TimeCount,
-	type Statistics,
-	type SavedGame,
-	DEFAULT_STATISTICS
-} from './types';
-import { storeInIndexedDB, fetchFromIndexedDB, saveTime, loadTime, GAME_STORE } from './indexedDB';
+import { BOX, makeBoard, type Cells, type Size } from '#lib/rules/board.ts';
+import type { Level, LevelPath } from '#lib/rules/level.ts';
+import { gameEntry, levelEntry, save, type Entry } from './indexedDB';
+import type { Player } from './player.svelte';
+import type { BoxSize, MistakeCount, Position, SavedGame, SudokuCell } from './types';
 
 /** How often the clock is updated, in milliseconds */
 const TICK = 100;
@@ -28,54 +19,76 @@ const now = () => Math.round(performance.now());
 /** Adds whole milliseconds to seconds, without the tiny errors that decimals pick up. */
 const addMs = (seconds: number, ms: number) => Math.round(seconds * 1000 + ms) / 1000;
 
+/** One board and its clock. What counts over all games is in the `Player`. */
 export class SudokuGame {
 	sudoku: SvelteMap<number, SudokuCell> = new SvelteMap();
 	mistakes: MistakeCount = $state({ current: 0, total: 0 });
-	statistics: Statistics = $state(DEFAULT_STATISTICS);
-	autoPause: number = $state(60);
 	/** 0 until there is a game */
 	size: Size | 0 = $state(0);
-	/** While the saved game is on its way, nothing else is known yet */
-	isLoading = $state(true);
+	/** The address of a Level, or null for a normal game */
+	path: LevelPath | null = $state(null);
+	/** A Replay changes neither the Result nor the statistics, and is not saved */
+	isReplay = $state(false);
 	/** In seconds */
-	time: TimeCount = $state({ timeElapsed: 0, totalTime: 0 });
+	timeElapsed = $state(0);
 	/** The clock runs only while the game is not paused */
 	isPaused = $state(true);
 	remainingNumbers = new SvelteMap<number, number>();
 	boxSize = $derived(this.getBoxSize());
+	/** When it was last saved, by the device's date. Only good for putting games in order. */
+	playedAt = 0;
 	private countedUntil = 0;
 	private lastInput = 0;
 	private timer?: ReturnType<typeof setInterval>;
 
-	constructor() {
-		if (browser) {
-			Promise.all([this.loadGame(), this.loadTime(), this.loadStatistics()])
-				.catch(console.error)
-				.finally(() => (this.isLoading = false));
-		}
+	constructor(
+		private player: Player,
+		path: LevelPath | null = null,
+		size: Size | 0 = 0
+	) {
+		this.path = path;
+		this.size = size;
 	}
 
-	/** Replaces the board with a new one. The clock waits for `resume()`. */
+	/** Replaces the normal game with a new one. The clock waits for `resume()`. */
 	newGame(size: Size) {
-		this.size = size;
-		this.generateSudoku();
-		this.mistakes.current = 0;
-		this.time.timeElapsed = 0;
-		this.calculateRemainingNumbers();
+		const { givens, solution } = makeBoard(size);
+		this.setBoard(size, givens, solution);
 		// Older versions, which may still open offline, replace the board when this is another size
 		localStorage.setItem('gamemode-size', String(size));
-		Promise.all([this.saveTime(), this.saveGame()]).catch(console.error);
+		this.player.save(this);
+	}
+
+	/** Starts the Attempt, or a Replay when the player already has a Result. */
+	startLevel({ path, size, givens, solution }: Level) {
+		this.isReplay = this.player.results.has(path);
+		this.setBoard(size, givens, solution);
+		if (this.isReplay) return;
+		this.player.startedLevels.set(path, this);
+		this.player.save(this);
 	}
 
 	/** True for a board that somebody started and did not finish */
 	get isUnfinished(): boolean {
-		return this.size !== 0 && this.time.timeElapsed > 0 && !this.isPuzzleComplete();
+		return this.size !== 0 && this.timeElapsed > 0 && !this.isPuzzleComplete();
+	}
+
+	/** The original board, before anybody entered a number */
+	get givens(): Cells {
+		return [...this.sudoku.values()].map((cell) => (cell.isGiven ? cell.solution : 0));
+	}
+
+	/** Games saved before December 2026 do not know their Givens, and a 2×2 is never a Level. */
+	get canBeShared(): boolean {
+		if (this.path) return true;
+		return this.size > 2 && [...this.sudoku.values()].every((cell) => cell.isGiven !== undefined);
 	}
 
 	/** Starts the clock, except on a finished board */
 	resume() {
 		if (!this.isPaused || this.isPuzzleComplete()) return;
 		this.isPaused = false;
+		this.player.runningGame = this;
 		this.countedUntil = this.lastInput = now();
 		this.timer = setInterval(() => this.countTime(), TICK);
 	}
@@ -95,39 +108,35 @@ export class SudokuGame {
 	private stopClock() {
 		this.isPaused = true;
 		clearInterval(this.timer);
-		Promise.all([this.saveTime(), this.saveGame(), this.saveStatistics()]).catch(console.error);
+		this.player.runningGame = null;
+		this.player.save(this);
 	}
 
 	/** Adds the real time since the last call, and pauses the game when nobody is playing. */
 	private countTime() {
 		const time = now();
-		const autoPauseAt = this.autoPause ? this.lastInput + this.autoPause * 1000 : Infinity;
+		const { autoPause } = this.player;
+		const autoPauseAt = autoPause ? this.lastInput + autoPause * 1000 : Infinity;
 		const wasAsleep = time - this.countedUntil > ASLEEP;
 		const passed = wasAsleep ? 0 : Math.min(time, autoPauseAt) - this.countedUntil;
 		this.countedUntil = time;
 
-		const secondBefore = Math.floor(this.time.timeElapsed);
-		const modeStats = this.statistics.modes[this.size as Size];
-		this.time.timeElapsed = addMs(this.time.timeElapsed, passed);
-		this.time.totalTime = addMs(this.time.totalTime, passed);
-		modeStats.totalPlayTime = addMs(modeStats.totalPlayTime, passed);
+		const secondBefore = Math.floor(this.timeElapsed);
+		this.timeElapsed = addMs(this.timeElapsed, passed);
+		if (!this.isReplay) {
+			const modeStats = this.player.statistics.modes[this.size as Size];
+			this.player.totalTime = addMs(this.player.totalTime, passed);
+			modeStats.totalPlayTime = addMs(modeStats.totalPlayTime, passed);
+		}
 
-		if (Math.floor(this.time.timeElapsed) !== secondBefore) {
-			this.saveTime().catch(console.error);
+		if (Math.floor(this.timeElapsed) !== secondBefore) {
+			this.player.saveTime(this);
 		}
 		if (wasAsleep || time >= autoPauseAt) this.stopClock();
 	}
 
 	updateInteraction() {
 		this.lastInput = now();
-	}
-
-	async loadTime(): Promise<void> {
-		const loadedTime = await loadTime();
-		this.time = {
-			timeElapsed: loadedTime.timeElapsed ?? 0,
-			totalTime: loadedTime.totalTime ?? 0
-		};
 	}
 
 	getBoxSize(): BoxSize {
@@ -156,66 +165,20 @@ export class SudokuGame {
 		}
 	}
 
-	private async loadStatistics(): Promise<void> {
-		const stats = (await fetchFromIndexedDB('statistics')) as Statistics;
-		if (stats) {
-			this.statistics = stats;
-		}
-	}
-
-	private async saveStatistics(): Promise<void> {
-		await storeInIndexedDB('statistics', this.statistics);
-	}
-
 	async handleGameWon() {
 		this.pause();
 		// A finished time counts in tenths of a second
-		this.time.timeElapsed = Math.floor(this.time.timeElapsed * 10) / 10;
-
-		const mode = this.size as Size;
-		const modeStats = this.statistics.modes[mode];
-
-		// Mistakes are already added to the statistics as they happen, in countMistake()
-		modeStats.gamesWon++;
-
-		switch (starsFor(this.mistakes.current)) {
-			case 4:
-				modeStats.perfectGames++;
-				break;
-			case 3:
-				modeStats.threeStarGames++;
-				break;
-			case 2:
-				modeStats.twoStarGames++;
-				break;
-			case 1:
-				modeStats.oneStarGames++;
-				break;
-		}
-
-		if (!modeStats.fastestWin || this.time.timeElapsed < modeStats.fastestWin) {
-			modeStats.fastestWin = this.time.timeElapsed;
-		}
-		if (!modeStats.longestWin || this.time.timeElapsed > modeStats.longestWin) {
-			modeStats.longestWin = this.time.timeElapsed;
-		}
-
-		this.statistics.totalGamesWon++;
-
-		await this.saveStatistics();
+		this.timeElapsed = Math.floor(this.timeElapsed * 10) / 10;
+		if (!this.isReplay) await this.player.countWin(this);
 	}
 
-	generateSudoku(): void {
+	private setBoard(size: Size, givens: Cells, solution: Cells) {
+		this.size = size;
 		this.sudoku.clear();
-		if (this.size === 0) return; // No size chosen yet
-
-		const { givens, solution } = makeBoard(this.size);
 		for (const [i, val] of givens.entries()) {
-			const x = (i % this.size) + 1;
-			const y = Math.floor(i / this.size) + 1;
 			this.addCell({
-				x,
-				y,
+				x: (i % size) + 1,
+				y: Math.floor(i / size) + 1,
 				val,
 				isFixed: val !== 0,
 				isGiven: val !== 0,
@@ -224,6 +187,9 @@ export class SudokuGame {
 				guess: new SvelteSet()
 			});
 		}
+		this.mistakes.current = 0;
+		this.timeElapsed = 0;
+		this.calculateRemainingNumbers();
 	}
 
 	/** The map only notices cells that come and go, so each cell has to be state itself */
@@ -272,10 +238,7 @@ export class SudokuGame {
 		this.mistakes.current++;
 		this.mistakes.total++;
 
-		const mode = this.size as Size;
-		this.statistics.modes[mode].mistakes++;
-		this.statistics.totalMistakes++;
-		this.saveStatistics();
+		if (!this.isReplay) this.player.countMistake(this.size as Size);
 	}
 
 	getUsedNumbersInBox(x: number, y: number): Set<number> {
@@ -344,11 +307,16 @@ export class SudokuGame {
 		return complete;
 	}
 
-	async saveGame(): Promise<void> {
-		const gameState: SavedGame = {
+	async save(): Promise<void> {
+		await save(this.toEntries());
+	}
+
+	/** What there is to save of this game */
+	toEntries(): Entry[] {
+		const saved: SavedGame = {
 			size: this.size,
 			mistakes: this.mistakes,
-			autoPause: this.autoPause,
+			autoPause: this.player.autoPause,
 			sudoku: Array.from(this.sudoku.entries()).map(([id, cell]) => [
 				id,
 				{
@@ -359,23 +327,20 @@ export class SudokuGame {
 			]),
 			remainingNumbers: Array.from(this.remainingNumbers.entries())
 		};
+		if (!this.path) return [gameEntry(saved)];
 
-		await storeInIndexedDB(GAME_STORE, gameState);
+		// Not before Start, and not after the finish
+		if (this.player.startedLevels.get(this.path) !== this) return [];
+		this.playedAt = Date.now();
+		const { path, timeElapsed, playedAt } = this;
+		return [levelEntry(path, { ...saved, timeElapsed, playedAt })];
 	}
 
-	async loadGame(): Promise<void> {
+	/** Returns false when the saved game is damaged. */
+	load(saved: SavedGame, timeElapsed: number): boolean {
 		try {
-			const gameState = (await fetchFromIndexedDB(GAME_STORE)) as SavedGame;
-			if (!gameState) return;
-			this.size = gameState.size as Size;
-			this.mistakes = gameState.mistakes;
-			this.autoPause = gameState.autoPause ?? this.autoPause;
-			// Clear existing maps
-			this.sudoku.clear();
-			this.remainingNumbers.clear();
-
-			// Properly load sudoku entries into existing SvelteMap
-			for (const [, cell] of gameState.sudoku) {
+			this.size = saved.size as Size | 0;
+			for (const [, cell] of saved.sudoku) {
 				this.addCell({
 					x: cell.x,
 					y: cell.y,
@@ -387,20 +352,18 @@ export class SudokuGame {
 					guess: new SvelteSet(cell.guess)
 				});
 			}
-
-			// Load remaining numbers into existing SvelteMap
-			for (const [num, count] of gameState.remainingNumbers) {
+			for (const [num, count] of saved.remainingNumbers) {
 				this.remainingNumbers.set(Number(num), count);
 			}
+			this.mistakes = saved.mistakes;
+			this.timeElapsed = timeElapsed;
+			return true;
 		} catch (error) {
 			console.error('Error loading game:', error);
 			this.size = 0;
 			this.sudoku.clear();
 			this.remainingNumbers.clear();
+			return false;
 		}
-	}
-
-	async saveTime(): Promise<void> {
-		await saveTime(this.time);
 	}
 }

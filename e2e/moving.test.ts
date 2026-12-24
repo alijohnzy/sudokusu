@@ -249,6 +249,11 @@ test('an installed game shows how to move', async ({ context, page }) => {
 	await expect(movedWindow(page)).toBeHidden();
 	await start(page, 4);
 	await expect(page).toHaveURL(`${OLD}/play`);
+
+	// Levels do not move along, so nobody can start one here
+	await page.getByRole('button', { name: 'Pause', exact: true }).click();
+	await expect(page.getByRole('button', { name: 'Resume' }).last()).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Share this board' })).toBeHidden();
 });
 
 test('an installed game on an iPhone moves with copy and paste', async ({ context, page }) => {

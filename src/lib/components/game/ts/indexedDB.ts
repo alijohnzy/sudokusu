@@ -1,4 +1,5 @@
-import type { Saved, SavedGame, Statistics, TimeCount } from './types';
+import type { LevelPath } from '#lib/rules/level.ts';
+import type { Result, Saved, SavedGame, SavedLevel, Statistics, TimeCount } from './types';
 import { browser } from '$app/env';
 const DB_NAME = 'sudokusuDB';
 export const GAME_STORE = 'gameState';
@@ -6,6 +7,11 @@ const TIME_STORE = 'timeState';
 // Not used, but part of the database on every device
 const STATS_STORE = 'statsState';
 const DB_VERSION = 2;
+
+// Levels are saved next to the normal game, under one of these words and their path. A store of their
+// own would need a new version of the database, which older versions of the game cannot open.
+const STARTED = 'started:';
+const RESULT = 'result:';
 
 let connection: Promise<IDBDatabase> | null = null;
 
@@ -55,21 +61,50 @@ async function run<T>(
 	action: (store: IDBObjectStore) => IDBRequest<T>
 ): Promise<T> {
 	const transaction = await openTransaction(store, mode);
+	const request = action(transaction.objectStore(store));
+	await finish(transaction);
+	return request.result;
+}
+
+function finish(transaction: IDBTransaction): Promise<void> {
 	return new Promise((resolve, reject) => {
-		const request = action(transaction.objectStore(store));
-		transaction.oncomplete = () => resolve(request.result);
+		transaction.oncomplete = () => resolve();
 		transaction.onabort = () => reject(transaction.error);
 		// Without this the browser waits for the page to answer, which a closing page never does
 		transaction.commit();
 	});
 }
 
-export async function saveTime(time: TimeCount): Promise<void> {
+/** Something to save. Without a `store` it goes to the games. */
+export interface Entry {
+	store?: typeof TIME_STORE;
+	key: string;
+	value: SavedGame | SavedLevel | Statistics | TimeCount;
+}
+
+export const gameEntry = (value: SavedGame): Entry => ({ key: GAME_STORE, value });
+export const levelEntry = (path: LevelPath, value: SavedLevel): Entry => ({
+	key: STARTED + path,
+	value
+});
+export const statisticsEntry = (value: Statistics): Entry => ({ key: 'statistics', value });
+export const timeEntry = (value: TimeCount): Entry => ({
+	store: TIME_STORE,
+	key: 'timeCount',
+	value
+});
+
+/** Saves everything in one step. A page that is closing has no time for a second one. */
+export async function save(entries: Entry[]): Promise<void> {
 	try {
-		const plainTime = JSON.parse(JSON.stringify(time));
-		await run(TIME_STORE, 'readwrite', (store) => store.put(plainTime, 'timeCount'));
+		const plain: Entry[] = JSON.parse(JSON.stringify(entries));
+		const transaction = await openTransaction([GAME_STORE, TIME_STORE], 'readwrite');
+		for (const { store = GAME_STORE, key, value } of plain) {
+			transaction.objectStore(store).put(value, key);
+		}
+		await finish(transaction);
 	} catch (error) {
-		console.error('Error saving time:', error);
+		console.error('Error saving the game:', error);
 	}
 }
 
@@ -83,16 +118,6 @@ export async function loadTime(): Promise<TimeCount> {
 	}
 }
 
-export async function storeInIndexedDB(key: string, value: SavedGame | Statistics): Promise<void> {
-	if (!browser) return;
-	try {
-		const plainValue = JSON.parse(JSON.stringify(value));
-		await run(GAME_STORE, 'readwrite', (store) => store.put(plainValue, key));
-	} catch (error) {
-		console.error('Error storing game state:', error);
-	}
-}
-
 export async function fetchFromIndexedDB(key: string): Promise<unknown> {
 	if (!browser) return null;
 	try {
@@ -100,6 +125,36 @@ export async function fetchFromIndexedDB(key: string): Promise<unknown> {
 	} catch (error) {
 		console.error('Error fetching data from IndexedDB:', error);
 		throw error;
+	}
+}
+
+async function loadAll<T>(word: string): Promise<[LevelPath, T][]> {
+	const range = IDBKeyRange.bound(word, `${word}\uffff`);
+	let keys: IDBRequest<IDBValidKey[]>;
+	const values = await run(GAME_STORE, 'readonly', (store) => {
+		keys = store.getAllKeys(range);
+		return store.getAll(range);
+	});
+	return keys!.result.map((key, i) => [String(key).slice(word.length) as LevelPath, values[i]]);
+}
+
+export async function loadLevels() {
+	const [started, results] = await Promise.all([
+		loadAll<SavedLevel>(STARTED),
+		loadAll<Result>(RESULT)
+	]);
+	return { started, results };
+}
+
+/** Replaces the started Level. When another tab finished it before, that Result stays. */
+export async function saveResult(path: LevelPath, result: Result): Promise<void> {
+	try {
+		await run(GAME_STORE, 'readwrite', (store) => {
+			store.add(result, RESULT + path).onerror = (event) => event.preventDefault();
+			return store.delete(STARTED + path);
+		});
+	} catch (error) {
+		console.error('Error storing a Result:', error);
 	}
 }
 

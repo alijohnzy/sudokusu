@@ -63,6 +63,18 @@ for (const state of ['gone', 'server error', 'no answer'] as const) {
 	});
 }
 
+test('a Level that was never opened before starts without a connection', async ({
+	page,
+	connection
+}) => {
+	await visitOnce(page, connection);
+
+	connection.state = 'gone';
+	await page.goto(`${connection.url}/classic/4x4/10439xb0`);
+	await page.getByRole('button', { name: 'Start', exact: true }).click();
+	await expect(page.locator('[data-cell]')).toHaveCount(16);
+});
+
 test('an unknown link leads to the start page, also offline', async ({ page, connection }) => {
 	await visitOnce(page, connection);
 

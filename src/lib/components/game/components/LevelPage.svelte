@@ -1,0 +1,93 @@
+<!--
+@component
+A Level before its Attempt and after its Result. The board stays hidden until Start, and a Level that
+was started before opens on its paused board.
+-->
+<script lang="ts">
+	import { untrack } from 'svelte';
+	import type { Level } from '#lib/rules/level.ts';
+	import { starsFor } from '#lib/rules/stars.ts';
+	import { getPlayer, setSudokusuContent, SudokuGame } from '../ts';
+	import Sudoku from '../Sudoku.svelte';
+	import { formatTime } from '../utils/formatTime';
+	import { change, travel } from '../utils/travel';
+	import Logo from './Logo.svelte';
+	import ShareButton from './ShareButton.svelte';
+	import Stars from './Stars.svelte';
+
+	let { level }: { level: Level } = $props();
+
+	const player = getPlayer();
+	// Another Level gets a page of its own
+	const { path, size } = untrack(() => level);
+	const game = setSudokusuContent(
+		player.startedLevels.get(path) ?? new SudokuGame(player, path, size)
+	);
+	const result = $derived(player.results.get(path));
+	let isBoardOpen = $state(player.startedLevels.has(path));
+
+	function start() {
+		if (isBoardOpen) return;
+		change(() => {
+			game.startLevel(level);
+			isBoardOpen = true;
+			game.resume();
+		});
+	}
+
+	const wide = 'w-full rounded-lg px-6 py-3';
+	const outlined = `${wide} border border-gray-300 bg-white dark:border-gray-700 dark:bg-gray-800`;
+</script>
+
+{#if isBoardOpen}
+	<Sudoku {level} />
+{:else}
+	<div
+		class="min-h-screen bg-yellow-50 p-4 dark:bg-gray-900 dark:text-white"
+		style:view-transition-name="game"
+	>
+		<main class="mx-auto max-w-xl text-center">
+			<Logo />
+			<h1 class="mt-8 text-3xl font-bold">{size}×{size} Level</h1>
+			<p class="mt-2 text-gray-600 dark:text-gray-400">
+				Everyone who opens this link gets the same board.
+			</p>
+
+			{#if result}
+				<section
+					aria-label="Your Result"
+					class="{outlined} mt-8 flex items-center justify-between text-left"
+				>
+					<div>
+						<h2 class="font-bold">Your Result</h2>
+						<p class="text-sm text-gray-600 dark:text-gray-400">
+							{result.mistakes}
+							{result.mistakes === 1 ? 'Mistake' : 'Mistakes'}
+						</p>
+					</div>
+					<div class="text-right">
+						<Stars stars={starsFor(result.mistakes)} />
+						<p class="font-bold tabular-nums">{formatTime(result.time, { tenths: true })}</p>
+					</div>
+				</section>
+			{/if}
+
+			<button
+				class="{wide} mt-8 bg-blue-600 text-lg font-bold text-white hover:bg-blue-700"
+				onclick={start}
+			>
+				{result ? 'Replay' : 'Start'}
+			</button>
+			<p class="mt-2 text-sm text-gray-600 dark:text-gray-400">
+				{result
+					? 'Just for fun. Your Result and your statistics stay as they are.'
+					: 'Your first finish is the one that counts. You can pause, but not start over.'}
+			</p>
+
+			<div class="mt-8 flex flex-col gap-3">
+				<ShareButton class={outlined} />
+				<button class={outlined} onclick={() => travel('/')}>Home</button>
+			</div>
+		</main>
+	</div>
+{/if}
