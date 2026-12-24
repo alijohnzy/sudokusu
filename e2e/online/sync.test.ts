@@ -10,7 +10,6 @@ import {
 	leaderboard,
 	LINK,
 	newName,
-	ownRow,
 	paused,
 	press,
 	result,
@@ -255,8 +254,7 @@ test('a Result that is too fast does not count', async ({ page }) => {
 	await page.clock.resume();
 	await expect(finishScreen(page)).toBeVisible();
 	await expect(note(page)).toContainText('nobody can be that fast');
-	await expect(leaderboard(page)).not.toContainText('Loading…');
-	await expect(ownRow(page)).toHaveCount(0);
+	await expect(leaderboard(page)).not.toContainText(/Loading|You/);
 	await home(page);
 	await expect(accountButton(page)).toContainText('Synced');
 	expect(await gamesWon(page)).toBe(1);

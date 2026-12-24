@@ -84,6 +84,7 @@ test('visitors see who is best before the board, and new Results arrive by thems
 	// The one who was first sees it too, on their finish screen
 	await expect(slow.page.getByText('You are 2nd of 2 players.')).toBeVisible();
 	await expect(ownRow(slow.page)).toHaveText(new RegExp(`^2 ${slow.nickname}`));
+	await expect(rows(slow.page)).toHaveCount(2);
 });
 
 test('signing in after the finish takes the place that only the player saw', async ({
