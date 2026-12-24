@@ -33,23 +33,27 @@ A game in which 2 to 8 players take turns on one shared board.
 _Avoid_: Multiplayer game, room, lobby, party
 
 **Survival**:
-The kind of Match that the last player with Lives left wins.
+The kind of Match in which players without Lives are out. The last one left wins, or the highest Score among those still in when the board is full.
 _Avoid_: Elimination, battle royale
 
 **Score Match**:
-The kind of Match that the player with the highest Score wins. Nobody runs out of Lives in it.
+The kind of Match that the player with the highest Score wins when the board is full. It has no Lives.
 _Avoid_: Points match, race
 
 **Turn**:
 One player's move in a Match: entering one number, or writing Open Pencil Marks in one cell.
 _Avoid_: Round, go
 
+**Round**:
+One Turn for every player still in the Match, in an order that is new each time.
+_Avoid_: Turn, lap
+
 **Lives**:
 How many more Mistakes a player can make in Survival before they are out.
 _Avoid_: Health, hearts, Stars
 
 **Score**:
-What a player collects in a Match with correct numbers. It ends with the Match and is never added to Points.
+What a player collects in a Match: 1 for every correct number, also those a Combo opens, and 1 less for every Mistake. It ends with the Match and is never added to Points.
 _Avoid_: Points, Stars
 
 **Combo**:
