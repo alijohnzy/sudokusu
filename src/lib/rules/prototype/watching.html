@@ -1,0 +1,1289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sudoku Match: watching and Recap</title>
+<meta name="claude:search" content="A playable prototype of what players see in a turn-based sudoku Match while others play. Pick a situation, such as coming back after a day, eight players or the end of a Match, and switch between three ways to show the players and three ways to show the Recap of missed Turns. A sudoku board with player list, number pad and prototype switches.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- PROTOTYPE, never merge. The question: what do players see while others play, and what does the Recap show?
+Three looks for the players (Line, Seats, Headline) and three Recaps (Film, At a glance, Step by step), free to combine.
+The first script holds the rules, the second one only shows them. -->
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fefce8,#111827);--bgmark:light-dark(#f0fdf4,#08130b);--ink:light-dark(#111827,#f3f4f6);--soft:light-dark(#4b5563,#a3acba);
+--line:light-dark(#d1d5db,#4b5563);--thick:light-dark(#111827,#854d0e);--cell:light-dark(#fff,#1f2937);
+--given:light-dark(#e5e7eb,#374151);--panel:light-dark(#fff,#1f2937);--same:light-dark(#fef08a,#713f12);--near:light-dark(#edf5ff,#223150);--neargiven:light-dark(#d9e2ee,#3a4a68);
+--guess:light-dark(#15803d,#4ade80);--guessbg:light-dark(#bbf7d0,#14532d);--blue:light-dark(#2563eb,#60a5fa);--onblue:light-dark(#fff,#0b1220);--red:light-dark(#dc2626,#f87171);
+--p0:light-dark(#1d4ed8,#93c5fd);--p1:light-dark(#c2410c,#fdba74);--p2:light-dark(#7e22ce,#d8b4fe);--p3:light-dark(#0f766e,#5eead4);
+--p4:light-dark(#be185d,#f9a8d4);--p5:light-dark(#854d0e,#fde047);--p6:light-dark(#3f6212,#bef264);--p7:light-dark(#0891b2,#67e8f9);
+--pop:cubic-bezier(.2,.8,.2,1);--glide:cubic-bezier(.2,.75,.15,1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 ui-sans-serif,system-ui,sans-serif;overflow-x:clip;transition:background .4s}
+body.marking{background:var(--bgmark)}
+p{margin:0}
+button,select{font:inherit;color:inherit;background:var(--cell);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:6px 12px;cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.35;cursor:not-allowed}
+button.main{background:var(--blue);border-color:var(--blue);color:var(--onblue);font-weight:600}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+
+/* The prototype's own controls: dark, so that nobody takes them for the game */
+#proto{background:#1e1b4b;color:#e0e7ff;padding:8px 12px;font-size:14px;display:grid;gap:7px}
+#proto select,#proto button{background:#312e81;border-color:#4f46e5;color:#fff;min-height:36px;padding:3px 9px;font-size:14px}
+#proto button[aria-pressed=true]{background:#fde047;border-color:#fde047;color:#1e1b4b;font-weight:700}
+#proto .set{display:flex;gap:5px;align-items:center;flex-wrap:wrap}#proto .set>span{flex:none;width:58px}
+#proto .set button{flex:1 1 auto}
+#proto summary{cursor:pointer;min-height:30px;display:flex;align-items:center;gap:6px}#proto summary::before{content:'▸'}#proto details[open] summary::before{content:'▾'}
+#proto details .set{margin-top:6px}#proto details .set>span{width:100%}
+#proto #scene{width:100%;font-weight:600}
+@media(min-width:900px){.all{display:grid;grid-template-columns:440px minmax(300px,420px);gap:48px;justify-content:center;padding:20px}.all #game{order:-1}#proto{border-radius:12px;padding:16px;align-self:start;gap:12px;font-size:15px}#proto .set>span{width:100%}}
+
+#game{width:100%;max-width:440px;margin-inline:auto;padding:4px 10px 24px;position:relative}
+#top{display:flex;align-items:center;gap:4px;height:38px}#top b{flex:1;text-align:center;font-size:15px}
+#top button{border:0;background:none;width:44px;min-height:38px;padding:0;font-size:22px;line-height:1}
+
+/* Players, in three looks */
+#who{position:relative;margin-bottom:4px}
+.face{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--c);color:var(--bg);font-weight:800;font-size:12px;line-height:1;flex:none}
+.face.you{border-radius:8px}
+.lives{color:var(--red);letter-spacing:-1px;font-size:12px}
+.tag{white-space:nowrap;font-size:12px;font-weight:600;color:var(--soft)}
+.time{font-variant-numeric:tabular-nums}
+.bar{display:block;height:4px;border-radius:2px;background:color-mix(in srgb,var(--c) 25%,transparent);overflow:hidden}.bar i{display:block;height:100%;background:var(--c);width:100%;transform-origin:left}
+.isout{opacity:.42;filter:grayscale(1)}
+:where(#who) button{all:unset;box-sizing:border-box;cursor:pointer;touch-action:manipulation}
+#who button:focus-visible{outline:3px solid var(--blue);border-radius:8px}
+#who [aria-pressed=true]{background:color-mix(in srgb,var(--c) 22%,transparent)!important}
+
+.queue{display:flex;gap:3px;align-items:stretch;height:62px}
+.queue button{width:36px;display:grid!important;justify-items:center;align-content:center;gap:1px;border-radius:9px;flex:none;line-height:1.15}
+.queue.few button{width:62px}
+.queue button .name,.queue button .time,.queue button .bar{display:none}.queue.few button .name{display:block;font-size:12px;max-width:58px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.queue button b{font-size:15px;font-variant-numeric:tabular-nums}
+.queue button.now{flex:1;width:auto;background:var(--panel);border:2px solid var(--c);grid-template-columns:auto minmax(0,1fr) auto;column-gap:7px;padding:3px 8px;justify-items:start;align-items:center}
+.queue button.now .name{display:block;font-weight:700;font-size:15px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.queue button.now .time{display:block;font-size:14px;grid-column:2;grid-row:2;color:var(--soft)}.queue button.now .bar{display:block;grid-column:1/-1;width:100%}
+.queue button.now .face{grid-row:1/3;width:34px;height:34px;font-size:14px}.queue button.now .points{grid-row:1/3;grid-column:3;text-align:center}.queue button.now b{font-size:20px}
+.queue .points{display:grid;justify-items:center;line-height:1.05}
+.queue:not(.few) button{width:33px}.queue:not(.few) button.now{width:auto;column-gap:5px;padding:3px 5px;grid-template-columns:auto minmax(0,1fr)}
+.queue:not(.few) .now .name{display:none}.queue:not(.few) .now .points{grid-row:1;grid-column:2;display:flex;gap:4px;align-items:center}.queue:not(.few) .now .face{width:28px;height:28px;font-size:12px}
+.queue .done{opacity:.5}.queue .gap{flex:none;width:15px;display:grid;place-items:center;color:var(--soft);font-size:15px}
+
+.seats{display:grid;gap:4px;position:relative}
+.seats button{background:var(--panel)!important;border-radius:8px;padding:3px 6px 4px;border:2px solid transparent;position:relative;line-height:1.2}
+.seats .name{display:block;font-size:13px;font-weight:700;color:var(--c);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:20px}
+.seats .points{display:flex;gap:4px;align-items:baseline}.seats b{font-size:16px;font-variant-numeric:tabular-nums}
+.seats .tag{font-size:11px}.seats .turn{position:absolute;right:4px;top:3px;font-size:12px;font-weight:800;min-width:17px;height:17px;border-radius:9px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 18%,transparent)}
+.seats .now .turn{background:var(--c);color:var(--bg);padding-inline:5px}.seats .done{opacity:.6}
+.seats .time{font-size:12px;margin-left:auto}.seats .bar{position:absolute;left:6px;right:6px;bottom:1px;height:3px}
+#ring{position:absolute;left:0;top:0;border:2px solid;border-radius:8px;pointer-events:none}
+
+.head{display:grid;gap:4px}.head .first{display:flex!important;align-items:center;gap:9px;width:100%;border-radius:8px}
+.head .first .face{width:36px;height:36px;font-size:14px}.head .first strong{font-size:20px;line-height:1.1;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.head .first .time{font-size:17px;font-weight:600}
+.head .next{display:flex;align-items:center;gap:3px;font-size:14px;color:var(--soft)}.head .next .face{width:23px;height:23px;font-size:10px}
+.head .mine{margin-left:auto;padding:2px 9px;border-radius:14px;background:var(--panel)!important;border:1px solid var(--line)!important;color:var(--ink);font-weight:600;min-height:28px;display:grid!important;place-items:center;white-space:nowrap}
+
+#news{display:flex;align-items:center;gap:6px;min-height:32px;font-size:14px;line-height:1.2}#news p{flex:1}#news b{color:var(--c)}
+#news button{min-height:30px;padding:0 9px;font-size:13px;flex:none}#news.warn p{color:var(--red);font-weight:700}
+
+#stage{position:relative}#sky{position:absolute;inset:0;pointer-events:none;z-index:3}
+#sky span{position:absolute;left:0;top:0;white-space:nowrap;font-weight:900;line-height:1;paint-order:stroke;-webkit-text-stroke:7px var(--bg)}
+#board{display:grid;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+#board *{pointer-events:none}#board button{all:unset;pointer-events:auto!important;box-sizing:border-box;position:relative;aspect-ratio:1;display:grid;place-items:center;font-weight:700;font-size:clamp(17px,5.2vw,23px);background:var(--cell);border:1px solid var(--line);cursor:pointer;touch-action:manipulation}
+#board .given{background:var(--given)}#board .near{background:var(--near)}#board .near.given{background:var(--neargiven)}
+#board .right{border-right:3px solid var(--thick)}#board .bottom{border-bottom:3px solid var(--thick)}
+#board .same{background:var(--same)}
+#board .fresh{background:color-mix(in srgb,var(--c) 24%,var(--cell))}
+#board .last{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c) 55%,transparent)}#board .origin{box-shadow:inset 0 0 0 3.5px var(--c)}
+#board .picked{box-shadow:inset 0 0 0 3px var(--blue)}#board.marking .picked{box-shadow:inset 0 0 0 3px var(--guess)}
+#board .draft{color:var(--soft);font-style:italic}#board .oops{color:var(--red)}
+#board .second{outline:3px dashed var(--c);outline-offset:-5px}#board.declaring button:not(.full){cursor:cell;outline:2px dashed var(--p2);outline-offset:-4px}
+#board .peek{outline:3px dotted var(--c);outline-offset:-4px}#board .peek .guest{color:var(--c);opacity:.65;font-style:italic}
+#board .dim>span{opacity:.18}#board .dim .marks{opacity:.18}#board .theirs{background:color-mix(in srgb,var(--c) 26%,var(--cell))}
+#board .mark-by{position:absolute;right:2px;bottom:1px;font-size:9px;font-weight:700;line-height:1;opacity:.85}
+#board .no{position:absolute;left:2px;top:1px;font-size:10px;font-weight:700;line-height:1}
+#board .marks{position:absolute;inset:2px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);place-items:center;font-size:clamp(9px,2.5vw,11.5px);line-height:1;font-weight:600}
+#board .marks s{color:var(--red);text-decoration-thickness:1.5px}
+#board.hide button>*{visibility:hidden}
+#cover{position:absolute;inset:0;z-index:4;display:grid;place-content:center;justify-items:center;text-align:center;gap:8px;pointer-events:none;font-weight:600}
+#cover strong{font-size:84px;line-height:1}#cover div{background:var(--panel);border-radius:10px;padding:8px 14px}
+
+#below{margin-top:8px;min-height:158px}
+#pad{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+#pad button{font-size:20px;font-weight:700;min-height:47px;padding:2px;line-height:1.05}#pad small{display:block;font-size:12px;font-weight:500;color:var(--soft)}
+#pad .shown{background:var(--same)}#pad .gone{opacity:.2}#keys{position:relative}
+#tools{display:flex;gap:6px;margin-top:6px}#tools button{min-height:48px;padding:2px 6px;line-height:1.15;font-weight:600}
+#guess{flex:0 0 60px;font-size:14px}#guess[aria-pressed=true]{background:var(--guessbg);border-color:var(--guess);color:var(--guess)}
+#power{flex:0 0 94px;font-size:14px;white-space:nowrap}#power small{display:block;font-weight:400;font-size:12px}#power:not(:disabled){border:2px solid var(--p2);color:var(--p2)}#power[aria-pressed=true]{background:var(--p2);color:var(--bg)}
+#enter{flex:1;font-size:16px}#enter:not(:disabled){background:var(--blue);border-color:var(--blue);color:var(--onblue)}#enter:disabled{opacity:1;color:var(--soft);font-weight:500;background:var(--panel);font-size:15px}
+#shine{position:absolute;inset:0;pointer-events:none;overflow:hidden;opacity:0;border-radius:6px;--light:light-dark(rgb(37 99 235/.4),rgb(191 219 254/.5))}#shine i{position:absolute;left:0;top:50%;width:34%;height:320%;background:linear-gradient(90deg,transparent,var(--light) 45%,var(--light) 55%,transparent)}
+
+.card{background:var(--panel);border-radius:10px;padding:10px 12px;display:grid;gap:8px}
+.card h2{margin:0;font-size:17px;line-height:1.2}
+.card .goes{height:5px;border-radius:3px;background:var(--given);overflow:hidden}.card .goes i{display:block;height:100%;background:var(--blue);transition:width .2s}
+.tally{display:flex;flex-wrap:wrap;gap:5px 12px;font-size:14px;list-style:none;margin:0;padding:0}.tally li{display:flex;gap:5px;align-items:center}.tally .face{width:22px;height:22px;font-size:10px}.tally b{font-variant-numeric:tabular-nums}
+.buttons{display:flex;gap:7px}.buttons button{flex:1}.buttons .slim{flex:0 0 52px;font-size:18px}
+input[type=range]{width:100%;height:32px;accent-color:var(--blue);margin:0}
+.turns{list-style:none;margin:0;padding:0;font-size:14px;display:grid;gap:3px;max-height:128px;overflow:auto}.turns b{color:var(--c)}
+.ranks{list-style:none;margin:0;padding:0;display:grid;gap:2px;font-variant-numeric:tabular-nums}
+.ranks button{width:100%;display:grid;grid-template-columns:20px 28px minmax(0,1fr) auto 38px;gap:8px;align-items:center;text-align:left;border:0;min-height:40px;padding:2px 6px;background:none}
+.ranks button[aria-pressed=true]{background:color-mix(in srgb,var(--c) 22%,transparent)}
+.ranks .you button{font-weight:700}.ranks .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.15}.ranks small{display:block;font-weight:400;font-size:12px;color:var(--soft)}.ranks b{text-align:right;font-size:18px}
+.ranks .combo{font-size:13px;color:var(--soft);text-align:right;line-height:1.1}
+.ask{background:var(--near);border-radius:8px;padding:9px 11px;display:grid;gap:7px}
+
+.over{position:absolute;inset:0;z-index:6;background:light-dark(rgb(255 255 255/.72),rgb(0 0 0/.6));display:grid;align-content:start;padding:92px 16px 16px;border-radius:8px}
+.over .card{box-shadow:0 10px 30px rgb(0 0 0/.25);border:1px solid var(--line)}
+#intro .card{background:#1e1b4b;color:#e0e7ff;border-color:#4f46e5}#intro button{background:#fde047;border-color:#fde047;color:#1e1b4b;font-weight:700}
+#confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9}
+#game.moves .new{animation:land .24s var(--pop) backwards}#game.moves .oops{animation:shake .32s}#game.still .new,#game.still .oops{animation:fade .25s backwards}
+#game.moves #ring.slides{transition:transform .38s var(--glide),width .38s,height .38s,border-color .3s}
+@media(max-width:899px){#game{padding-bottom:140px}}
+@keyframes land{from{opacity:0;transform:scale(.5)}}@keyframes shake{25%{transform:translateX(-14%)}60%{transform:translateX(10%)}}@keyframes fade{from{opacity:0}}
+</style>
+</head>
+<body>
+<canvas id="confetti" aria-hidden="true"></canvas>
+<div class="all">
+<aside id="proto" aria-label="Prototype controls">
+<select id="scene" aria-label="Situation"></select>
+<div class="set" id="looks"><span>Players</span></div>
+<div class="set" id="recaps"><span>Recap</span></div>
+<details id="more"><summary>More to try</summary><div id="options"></div></details>
+</aside>
+<main id="game">
+<div id="top"><button id="back" aria-label="Back to the start page">‹</button><b id="title"></b><button id="menu" aria-label="Menu">⋯</button></div>
+<div id="who"></div>
+<div id="news" role="status"></div>
+<div id="stage"><div id="board" role="grid" aria-label="Board" tabindex="0"></div><div id="sky" aria-hidden="true"></div><div id="cover" hidden></div></div>
+<div id="below">
+<div id="keys"><div id="pad"></div><div id="tools"><button id="guess">Marks</button><button id="power">Extra Move<small></small></button><button id="enter"></button></div><div id="shine" aria-hidden="true"><i></i></div></div>
+<div id="card" class="card" hidden></div>
+</div>
+<div id="intro" class="over"></div>
+<div id="sheet" class="over" hidden></div>
+</main>
+</div>
+<script id="engine">
+// PROTOTYPE, never merge. The agreed rules of a Match, and simulated players. No page, no storage.
+const Engine = (() => {
+	const BOX = { 6: [3, 2], 8: [4, 2], 9: [3, 3] };
+	const GIVENS = { 6: 11, 8: 26, 9: 32 };
+	let random = Math.random;
+	/** The same seed always gives the same Match, so that a situation looks the same every time. */
+	function seed(a) {
+		random = () => {
+			a = (a + 0x6d2b79f5) | 0;
+			let t = Math.imul(a ^ (a >>> 15), 1 | a);
+			t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+			return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+		};
+	}
+	const pick = (items) => items[Math.floor(random() * items.length)];
+	function shuffle(items) {
+		for (let i = items.length - 1; i > 0; i--) {
+			const j = Math.floor(random() * (i + 1));
+			[items[i], items[j]] = [items[j], items[i]];
+		}
+		return items;
+	}
+	const bits = (mask) => {
+		let count = 0;
+		for (; mask; mask &= mask - 1) count++;
+		return count;
+	};
+	const numbersIn = (mask) => {
+		const numbers = [];
+		for (let n = 1; mask >> n; n++) if (mask & (1 << n)) numbers.push(n);
+		return numbers;
+	};
+
+	const shapes = {};
+	function shape(size) {
+		if (shapes[size]) return shapes[size];
+		const [width, height] = BOX[size];
+		const units = Array.from({ length: size * 3 }, () => []);
+		const unitsOf = [];
+		for (let i = 0; i < size * size; i++) {
+			const row = Math.floor(i / size);
+			const column = i % size;
+			const box = Math.floor(row / height) * (size / width) + Math.floor(column / width);
+			unitsOf.push([row, size + column, size * 2 + box]);
+			for (const u of unitsOf[i]) units[u].push(i);
+		}
+		return (shapes[size] = { units, unitsOf, all: (1 << (size + 1)) - 2 });
+	}
+	function optionsOf(size, cells, wrong) {
+		const { units, unitsOf, all } = shape(size);
+		const used = units.map((unit) => unit.reduce((mask, i) => mask | (1 << cells[i]), 0));
+		return cells.map((number, i) => (number ? 0 : all & ~(used[unitsOf[i][0]] | used[unitsOf[i][1]] | used[unitsOf[i][2]]) & ~(wrong?.[i] ?? 0)));
+	}
+	function solve(size, board, limit, isRandom) {
+		const { unitsOf, units, all } = shape(size);
+		const cells = [...board];
+		const used = units.map((unit) => unit.reduce((mask, i) => mask | (1 << cells[i]), 0));
+		const solutions = [];
+		let steps = 0;
+		(function search() {
+			if (++steps > 100000) return true;
+			let best = -1, fewest = 99, options = 0;
+			for (let i = 0; i < cells.length && fewest > 1; i++) {
+				if (cells[i]) continue;
+				const [a, b, c] = unitsOf[i];
+				const mask = all & ~(used[a] | used[b] | used[c]);
+				const count = bits(mask) + (isRandom ? random() / 2 : 0);
+				if (count < fewest) [best, fewest, options] = [i, count, mask];
+			}
+			if (best < 0) return solutions.push([...cells]) === limit;
+			const numbers = numbersIn(options);
+			if (isRandom) shuffle(numbers);
+			for (const number of numbers) {
+				cells[best] = number;
+				for (const u of unitsOf[best]) used[u] ^= 1 << number;
+				const stop = search();
+				for (const u of unitsOf[best]) used[u] ^= 1 << number;
+				if (stop) return true;
+			}
+			cells[best] = 0;
+			return false;
+		})();
+		return steps > 100000 ? [] : solutions;
+	}
+	function makeBoard(size) {
+		const [solution] = solve(size, new Array(size * size).fill(0), 1, true);
+		const givens = [...solution];
+		let left = givens.length;
+		for (const i of shuffle([...givens.keys()])) {
+			if (left === GIVENS[size]) break;
+			givens[i] = 0;
+			if (solve(size, givens, 2).length === 1) left--;
+			else givens[i] = solution[i];
+		}
+		return { givens, solution };
+	}
+
+	// ---------- The Match ----------
+
+	/** rules: kind 'survival' | 'score', size, lives, marks 'open' | 'secret', seconds */
+	function newMatch(rules, names) {
+		const { givens, solution } = makeBoard(rules.size);
+		const match = {
+			rules, givens, solution,
+			players: names.map((name) => ({ name, score: 0, best: 0, mistakes: 0, lives: rules.kind === 'survival' ? rules.lives : null, out: null, outAt: null, missed: 0, owes: false, charge: 0 })),
+			cells: [...givens],
+			by: givens.map(() => null),
+			/** Which Turn filled a cell */
+			filled: givens.map(() => 0),
+			wrong: givens.map(() => 0),
+			marks: givens.map(() => ({})),
+			round: 0, order: [], at: 0, turn: null, turns: 0,
+			/** The cell of the second number, once the first one was correct */
+			second: null,
+			events: [], frames: [], winners: null
+		};
+		newRound(match);
+		match.frames.push(snapshot(match));
+		return match;
+	}
+	const isIn = (match) => (i) => !match.players[i].out;
+	const alive = (match) => [...match.players.keys()].filter(isIn(match));
+	/** Everything the page shows, as it was at one moment. The Recap and looking back read these. */
+	const snapshot = ({ players, cells, by, filled, wrong, marks, round, order, at, turn, turns, second, winners }) => structuredClone({ players, cells, by, filled, wrong, marks, round, order, at, turn, turns, second, winners });
+
+	function newRound(match) {
+		const last = match.turn;
+		const all = alive(match);
+		do shuffle(all);
+		while (all.length > 1 && all[0] === last);
+		match.round++;
+		match.order = all;
+		match.at = 0;
+		match.turn = all[0];
+	}
+	function nextTurn(match) {
+		match.second = null;
+		match.turns++;
+		if (match.winners) return;
+		do match.at++;
+		while (match.at < match.order.length && match.players[match.order[match.at]].out);
+		if (match.at >= match.order.length) newRound(match);
+		else match.turn = match.order[match.at];
+	}
+	function goOut(match, i, why) {
+		const player = match.players[i];
+		player.out = why;
+		player.outAt = match.turns;
+		const left = alive(match);
+		if (left.length !== 1) return;
+		// Nobody wins when the last one has stopped playing too
+		match.winners = why === 'missed' && match.players[left[0]].missed ? [] : left;
+	}
+	/** Fills a cell and every last empty cell that follows. Changes `cells`. */
+	function openFrom(size, cells, solution, cell) {
+		const { units, unitsOf } = shape(size);
+		const opened = [];
+		const waiting = [cell];
+		while (waiting.length) {
+			const i = waiting.shift();
+			if (cells[i]) continue;
+			cells[i] = solution[i];
+			opened.push({ cell: i, number: solution[i] });
+			for (const u of unitsOf[i]) {
+				const empty = units[u].filter((j) => !cells[j]);
+				if (empty.length === 1) waiting.push(empty[0]);
+			}
+		}
+		return opened;
+	}
+	const worth = (match, cell) => openFrom(match.rules.size, [...match.cells], match.solution, cell).length;
+	/** Everyone, from first to last */
+	function ranking({ players }) {
+		const rows = [...players.keys()].sort((a, b) => {
+			const [p, q] = [players[a], players[b]];
+			if (!p.out !== !q.out) return p.out ? 1 : -1;
+			if (p.out) return q.outAt - p.outAt;
+			return q.score - p.score || q.best - p.best;
+		});
+		let place = 0;
+		return rows.map((i, k) => {
+			const before = k && players[rows[k - 1]];
+			const same = before && !before.out && !players[i].out && before.score === players[i].score && before.best === players[i].best;
+			if (!same) place = k + 1;
+			return { i, place };
+		});
+	}
+
+	/** action: { type: 'number', cell, number, second? } | { type: 'marks', cell, numbers } | { type: 'missed' } | { type: 'left', player } */
+	function play(match, action) {
+		const { size, kind } = match.rules;
+		const { units, unitsOf } = shape(size);
+		const who = action.player ?? match.turn;
+		const player = match.players[who];
+		const event = { ...action, player: who, turn: match.turns + 1, round: match.round };
+		match.events.push(event);
+		if (action.type === 'left') {
+			const isTheirs = who === match.turn;
+			goOut(match, who, 'left');
+			if (isTheirs) nextTurn(match);
+		} else if (action.type === 'missed') {
+			if (++player.missed === 2) goOut(match, who, 'missed');
+			event.out = Boolean(player.out);
+			nextTurn(match);
+		} else if (action.type === 'marks') {
+			player.missed = 0;
+			player.owes = true;
+			for (const number of Object.keys(match.marks[action.cell])) if (!action.numbers.includes(+number)) delete match.marks[action.cell][number];
+			for (const number of action.numbers) match.marks[action.cell][number] ??= who;
+			nextTurn(match);
+		} else if (action.number === match.solution[action.cell]) {
+			player.missed = 0;
+			player.owes = false;
+			const isSecond = match.second !== null;
+			const [, ...opened] = openFrom(size, match.cells, match.solution, action.cell);
+			Object.assign(event, { correct: true, opened, isSecond, earned: opened.length + 1 });
+			player.score += event.earned;
+			player.best = Math.max(player.best, event.earned);
+			for (const { cell, number } of [action, ...opened]) {
+				match.by[cell] = who;
+				match.filled[cell] = event.turn;
+				match.marks[cell] = {};
+				for (const u of unitsOf[cell]) for (const i of units[u]) delete match.marks[i][number];
+			}
+			if (match.cells.every(Boolean)) {
+				const rows = ranking(match);
+				match.winners = rows.filter((row) => row.place === 1).map((row) => row.i);
+			}
+			if (!isSecond && action.second != null && !match.cells[action.second]) {
+				match.second = action.second;
+				player.charge = 0;
+			} else {
+				if (!isSecond && action.second == null) player.charge = Math.min(2, player.charge + 1);
+				nextTurn(match);
+			}
+		} else {
+			player.missed = 0;
+			player.owes = false;
+			player.mistakes++;
+			player.score--;
+			if (action.second != null) player.charge = 0;
+			event.earned = -1;
+			match.wrong[action.cell] |= 1 << action.number;
+			if (kind === 'survival' && --player.lives === 0) {
+				goOut(match, who, 'lives');
+				event.out = true;
+			}
+			nextTurn(match);
+		}
+		match.frames.push(snapshot(match));
+		return event;
+	}
+
+	// ---------- Simulated players ----------
+
+	/** Every number that is certain now */
+	function certain(match) {
+		const { size } = match.rules;
+		const { units } = shape(size);
+		const options = optionsOf(size, match.cells, match.wrong);
+		const found = new Set();
+		for (const [i, mask] of options.entries()) if (mask && !(mask & (mask - 1))) found.add(i);
+		for (const unit of units) {
+			const empty = unit.filter((i) => !match.cells[i]);
+			for (let n = 1; n <= size; n++) {
+				const places = empty.filter((i) => options[i] & (1 << n));
+				if (places.length === 1) found.add(places[0]);
+			}
+		}
+		return [...found];
+	}
+	const wrongFor = (match, cell) => numbersIn(optionsOf(match.rules.size, match.cells, match.wrong)[cell]).filter((n) => n !== match.solution[cell]);
+	/** What a simulated player does next */
+	function think(match, slip = 0.07) {
+		const player = match.players[match.turn];
+		const number = (cell) => {
+			const others = wrongFor(match, cell);
+			return others.length && random() < slip ? pick(others) : match.solution[cell];
+		};
+		if (match.second !== null) return { type: 'number', cell: match.second, number: number(match.second) };
+		const options = optionsOf(match.rules.size, match.cells, match.wrong);
+		const empty = [...options.keys()].filter((i) => !match.cells[i]);
+		const finds = shuffle(certain(match));
+		if (match.rules.marks === 'open' && !player.owes && random() < 0.3) {
+			const free = empty.filter((i) => !Object.keys(match.marks[i]).length && bits(options[i]) > 1);
+			if (free.length) {
+				const cell = pick(free);
+				return { type: 'marks', cell, numbers: numbersIn(options[cell]) };
+			}
+		}
+		const from = finds.length ? finds : [empty.sort((a, b) => bits(options[a]) - bits(options[b]))[0]];
+		const cell = random() < 0.6 ? from.reduce((a, b) => (worth(match, b) > worth(match, a) ? b : a)) : from[0];
+		const action = { type: 'number', cell, number: number(cell) };
+		if (player.charge >= 2) {
+			const cells = [...match.cells];
+			openFrom(match.rules.size, cells, match.solution, cell);
+			const second = finds.find((i) => !cells[i]);
+			if (second !== undefined) action.second = second;
+		}
+		return action;
+	}
+	return { BOX, seed, shape, optionsOf, numbersIn, newMatch, play, think, ranking, worth, wrongFor, certain, alive, chance: () => random() };
+})();
+</script>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const NAMES = ['Ada', 'Ben', 'Swift Panda 42', 'Zoe', 'Ivan the 7th', 'Lena', 'Omar'];
+/** Everyone in a Match sees the same colours, so you are not always blue */
+const COLOURS = { Ada: 1, Ben: 0, 'Swift Panda 42': 2, You: 3, Zoe: 4, 'Ivan the 7th': 5, Lena: 7, Omar: 6 };
+const QUICK = 60, DAY = 86400;
+const WHY = { lives: 'No Lives', missed: 'Away', left: 'Left' };
+
+// ---------- What can be tried ----------
+
+const LOOKS = [['A', 'Line'], ['B', 'Seats'], ['C', 'Headline']];
+const RECAPS = [['A', 'Film'], ['B', 'At a glance'], ['C', 'Step by step']];
+const OPTIONS = [
+	['see', 'While someone plays, the others see', [['turn', 'Finished Turns'], ['cell', 'Also the selected cell'], ['number', 'Also the number']]],
+	['between', 'Between your Turns, the board is', [['open', 'Visible'], ['hidden', 'Hidden']]],
+	['sign', 'Who entered a number', [['tap', 'Colour, name on tap'], ['letter', 'Also a letter in the cell']]],
+	['pace', 'The Film shows a Turn for', [[1500, '1.5 s'], [900, '0.9 s'], [500, '0.5 s']]],
+	['motion', 'Movement', [['device', 'As the device'], ['still', 'Reduced']]],
+	['theme', 'Colours', [['', 'As the device'], ['light', 'Light'], ['dark', 'Dark']]]
+];
+const now = { look: 'A', recap: 'A', see: 'turn', between: 'open', sign: 'tap', pace: 900, motion: 'device', theme: '' };
+
+const others = (match) => match.events.at(-1).turn - (match.events.findLast((e) => e.player === you)?.turn ?? 0);
+const SCENES = [
+	{ name: 'Quick Match, 4 players', text: 'A Match with 1 minute per Turn starts. Look at who plays, who comes next and what the others do. The order is new every Round.', rules: { count: 4, seconds: QUICK }, countdown: true },
+	{ name: 'Quick Match, 8 players', text: 'The hardest case for a phone. One player has no Lives left, one left, and one missed a Turn. Switch between the three ways to show the players at the top.', rules: { count: 8, seconds: QUICK, kind: 'survival', lives: 1 }, setup(m) {
+		run(m, 4); hurt(m, (i) => i !== you); run(m, 3); leave(m); run(m, 1); miss(m); run(m, 1);
+	}, ok: (m) => !m.players[you].out && m.turn !== you && m.players.some((p) => p.missed) && m.players.filter((p) => p.out).length === 2 },
+	{ name: 'Back after a day', text: 'You played yesterday. Now it is your Turn again, and the others have moved. Try all three Recaps.', rules: { count: 4, seconds: DAY }, setup(m) { run(m, 9); untilMine(m); }, back: true, ok: (m) => { const e = m.events.slice(m.events.findLastIndex((x) => x.player === you) + 1); return others(m) >= 5 && e.some((x) => x.opened?.length > 1) && e.some((x) => x.earned < 0); } },
+	{ name: 'Back after many Turns', text: 'Eight players, and you were the first in one Round and the last in the next. More than 14 Turns can only pass if you miss one yourself.', rules: { count: 8, seconds: DAY }, setup(m) { run(m, 5); untilMine(m); }, back: true, ok: (m) => others(m) >= 12 },
+	{ name: 'Your time is already running', text: '1 minute per Turn. You looked at a message, 4 Turns passed, and your own Turn has started. The Recap may not cost you time: it takes 3 seconds at most, and your first tap ends it and still counts.', rules: { count: 4, seconds: QUICK }, setup(m) { run(m, 6); untilMine(m); }, back: true, spent: 9, ok: (m) => others(m) >= 4 },
+	{ name: 'The others move during the Recap', text: 'You open a quick Match while the others play on. Their new Turns join the end of the Recap.', rules: { count: 4, seconds: QUICK }, setup(m) { run(m, 14); }, back: true, looked: 8, fast: true, ok: (m) => m.turn !== you && !m.players[you].out && [1, 2].includes(m.order.slice(m.at).indexOf(you)) },
+	{ name: 'Open Pencil Marks', text: 'Everyone sees all marks, in the colour of the writer. You wrote marks last time, so this Turn has to be a number.', rules: { count: 3, size: 6, seconds: QUICK, marks: 'open' }, setup(m) { run(m, 5); if (m.turn === you) mark(m); run(m, 1); untilMine(m); }, ok: (m) => m.players[you].owes && m.marks.filter((c) => Object.keys(c).length > 1).length >= 3 && m.cells.filter((c) => !c).length > 9 },
+	{ name: 'You missed a Turn', text: 'You did not play in time. Everyone can see it, and the next one in a row puts you out.', rules: { count: 4, seconds: DAY }, setup(m) { run(m, 7); untilMine(m); if (m.turn === you) miss(m); untilMine(m); }, back: true, looked: (m) => m.events.findLastIndex((e) => e.type === 'missed'), ok: (m) => m.players[you].missed === 1 && m.turn === you },
+	{ name: 'You are out', text: 'Survival with 1 Life. You made a Mistake some days ago, and you can still watch.', rules: { count: 4, seconds: DAY, kind: 'survival', lives: 1 }, setup(m) { run(m, 3); untilMine(m); if (m.turn === you) hurt(m, () => true); run(m, 12); }, back: true, looked: (m) => m.events.findLastIndex((e) => e.player === you) + 1, ok: (m) => m.players[you].out && !m.winners },
+	{ name: 'The end: your last number', text: 'One number fills the rest of the board. Enter it to see the end of the Match. After a few seconds, Ada wants to play again.', rules: { count: 4, seconds: QUICK }, setup(m) { while (!m.winners && m.cells.filter((c) => !c).length > 4) Engine.play(m, Engine.think(m)); }, last: true, ok: (m) => !m.winners && m.turn === you && m.cells.some((c, i) => !c && Engine.worth(m, i) === m.cells.filter((x) => !x).length) },
+	{ name: 'The end, while you were away', text: 'Survival. The Match ended while the game was closed. The Recap leads to the end.', rules: { count: 5, seconds: DAY, kind: 'survival', lives: 1 }, setup(m) { run(m, 6); leave(m); while (!m.winners) Engine.play(m, Engine.think(m, 0.12)); }, back: true, looked: (m) => m.events.findLastIndex((e) => e.player === you) + 1, ok: (m) => m.events.length - m.events.findLastIndex((e) => e.player === you) > 4 && m.players.filter((p) => p.out).length >= 3 && m.winners.length === 1 },
+	{ name: 'Nobody won', text: 'Everybody stopped playing, so the Match closed by itself.', rules: { count: 3, seconds: QUICK }, setup(m) { run(m, 9); while (!m.winners) miss(m); }, back: true, looked: 9, ok: (m) => !m.winners.length }
+];
+const run = (m, n) => { for (; n-- > 0 && !m.winners; ) Engine.play(m, Engine.think(m, 0.05)); };
+const untilMine = (m) => { while (!m.winners && m.turn !== you && !m.players[you].out) run(m, 1); };
+const miss = (m) => !m.winners && Engine.play(m, { type: 'missed' });
+const leave = (m) => { const i = m.order.find((j) => j !== you && !m.players[j].out && j !== m.turn); if (i !== undefined && !m.winners) Engine.play(m, { type: 'left', player: i }); };
+function hurt(m, who) {
+	while (!m.winners && !who(m.turn)) run(m, 1);
+	const cell = m.cells.findIndex((c, i) => !c && Engine.wrongFor(m, i).length);
+	if (cell >= 0 && !m.winners) Engine.play(m, { type: 'number', cell, number: Engine.wrongFor(m, cell)[0] });
+}
+function mark(m) {
+	const options = Engine.optionsOf(m.rules.size, m.cells, m.wrong);
+	const cell = options.findIndex((o, i) => !m.cells[i] && Engine.numbersIn(o).length > 1 && !Object.keys(m.marks[i]).length);
+	if (cell >= 0) Engine.play(m, { type: 'marks', cell, numbers: Engine.numbersIn(options[cell]) });
+}
+
+let asked = null, asking, sceneAt = 0, scene, match, you, colours, view, mode, selected, draft, marking, declaring, declared, shown, person, secret, peek, recap, fresh, looked, deadline, saw, timers = [], ticking, againFrom, backAt;
+const last = () => match.frames.length - 1;
+const frame = () => match.frames[view];
+const isMine = () => mode === 'live' && !match.winners && match.turn === you;
+const isQuick = () => match.rules.seconds <= 300;
+const colour = (i) => `var(--p${colours[i]})`;
+const later = (ms, go) => { const id = setTimeout(go, ms); timers.push(id); return id; };
+const stopTimers = () => { timers.forEach(clearTimeout); timers = []; };
+const face = (i) => `<span class="face${i === you ? ' you' : ''}" style="--c:${colour(i)}">${i === you ? 'You' : match.players[i].name.slice(0, 2)}</span>`;
+const nameOf = (i) => (i === you ? 'You' : match.players[i].name);
+const placeOf = (i) => `row ${Math.floor(i / match.rules.size) + 1}, column ${(i % match.rules.size) + 1}`;
+const ordinal = (n) => n + (['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] ?? 'th');
+const signed = (n) => (n < 0 ? '−' : '+') + Math.abs(n);
+const isStill = () => now.motion === 'still' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function openScene(index) {
+	stopTimers();
+	clearInterval(ticking);
+	sceneAt = index;
+	asked = null;
+	clearTimeout(asking);
+	scene = SCENES[index];
+	const rules = { kind: 'score', size: 9, lives: 1, marks: 'secret', count: 4, ...scene.rules };
+	for (let s = 1; s < 4000; s++) {
+		Engine.seed(s * 7919 + index);
+		you = Math.floor(Engine.chance() * rules.count);
+		const names = NAMES.slice(0, rules.count - 1);
+		match = Engine.newMatch(rules, [...names.slice(0, you), 'You', ...names.slice(you)]);
+		colours = match.players.map((p) => COLOURS[p.name]);
+		scene.setup?.(match);
+		if (!scene.ok || scene.ok(match)) break;
+	}
+	Engine.seed(Date.now());
+	const mineLast = match.events.findLastIndex((e) => e.player === you) + 1;
+	looked = scene.back ? (typeof scene.looked === 'function' ? scene.looked(match) : (scene.looked ?? mineLast)) : last();
+	view = looked;
+	mode = 'closed';
+	selected = draft = declared = shown = person = peek = recap = null;
+	marking = declaring = false;
+	fresh = againFrom = null;
+	secret = match.cells.map(() => new Set());
+	if (rules.marks === 'secret') {
+		// Some marks of your own, so that the board looks used
+		const options = Engine.optionsOf(rules.size, match.cells, match.wrong);
+		for (const i of options.keys()) if (i % 5 === 1 && Engine.numbersIn(options[i]).length < 4) for (const n of Engine.numbersIn(options[i])) secret[i].add(n);
+	}
+	for (const id of ['sheet', 'cover']) $(id).hidden = true;
+	$('sky').replaceChildren();
+	bits = [];
+	renderControls();
+	intro(scene.name, scene.text, scene.back ? 'Open the Match' : 'Start', enterMatch);
+}
+/** A dark box: it belongs to the prototype, not to the game */
+function intro(title, text, button, go) {
+	$('intro').hidden = false;
+	$('intro').innerHTML = `<div class="card"><h2>${title}</h2><p>${text}</p><button>${button}</button></div>`;
+	$('intro').querySelector('button').onclick = () => { $('intro').hidden = true; toGame(); go(); };
+	render();
+}
+/** On a phone, the prototype's controls scroll away */
+const toGame = () => { if (innerWidth < 900) scrollTo({ top: $('game').offsetTop, behavior: 'instant' }); };
+function enterMatch() {
+	startClock(scene.spent ?? (isQuick() ? 6 : 5 * 3600));
+	if (scene.countdown && !match.events.length) return countdown();
+	if (last() > looked) openRecap(looked);
+	else mode = match.winners ? 'over' : 'live';
+	render();
+	go();
+}
+function countdown() {
+	mode = 'countdown';
+	render();
+	const cover = $('cover');
+	cover.hidden = false;
+	const step = (n) => {
+		if (!n) { cover.hidden = true; mode = 'live'; startClock(); render(); go(); return; }
+		cover.innerHTML = `<strong>${n}</strong><div>${match.order[0] === you ? 'You start' : nameOf(match.order[0]) + ' starts'}</div>`;
+		if (!isStill()) cover.firstChild.animate([{ transform: 'scale(1.5)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: 'ease-out' });
+		later(1000, () => step(n - 1));
+	};
+	step(3);
+}
+
+// ---------- Time ----------
+
+function startClock(spent = 0) {
+	clearInterval(ticking);
+	deadline = Date.now() + (match.rules.seconds - spent) * 1000;
+	ticking = setInterval(tick, 250);
+	tick();
+}
+function timeLeft() {
+	// Shown 2 seconds early, so that a number confirmed at the last moment still counts
+	const s = Math.max(0, Math.ceil((deadline - Date.now()) / 1000) - 2);
+	if (match.rules.seconds < DAY) return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+	return s > 7200 ? `${Math.floor(s / 3600)} h` : `${Math.ceil(s / 60)} min`;
+}
+function until() {
+	const end = new Date(deadline);
+	const days = Math.round((new Date(end).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 864e5);
+	return `${days ? (days === 1 ? 'tomorrow' : end.toLocaleDateString('en', { weekday: 'long' })) : 'today'} at ${end.toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}`;
+}
+function tick() {
+	if (!match || match.winners) return;
+	const part = Math.max(0, Math.min(1, (deadline - 2000 - Date.now()) / 1000 / match.rules.seconds));
+	for (const e of document.querySelectorAll('.time')) e.textContent = timeLeft();
+	for (const e of document.querySelectorAll('.bar i')) e.style.transform = `scaleX(${part})`;
+	if (Date.now() > deadline && ['live', 'recap', 'back'].includes(mode) && match.turn === you) act({ type: 'missed' });
+}
+
+// ---------- The others ----------
+
+/** Lets the others play, or waits for you. */
+function go() {
+	stopTimers();
+	peek = null;
+	if (recap?.kind === 'A') later(isStill() ? 250 : 450, film);
+	if (match.winners || match.turn === you || mode === 'countdown' || mode === 'closed') {
+		if (isMine()) shine();
+		return;
+	}
+	// In a slow Match nothing happens while you watch. The button in the news leads to the next Recap.
+	if (!isQuick()) return;
+	const action = Engine.think(match, match.players[you].out ? 0.03 : 0.07);
+	const takes = match.second !== null ? 900 : scene.fast ? 1500 : 2600 + Math.random() * 2400;
+	if (now.see !== 'turn' && match.second === null) {
+		// Looks at two other cells first
+		const empty = [...match.cells.keys()].filter((i) => !match.cells[i]);
+		const at = () => empty[Math.floor(Math.random() * empty.length)];
+		const look = (ms, cell, number) => later(ms, () => { peek = { player: match.turn, cell, number: now.see === 'number' ? number : null }; render(); });
+		look(takes * 0.15, at());
+		look(takes * 0.4, at());
+		look(takes * 0.65, action.cell, action.type === 'number' ? action.number : null);
+	}
+	later(takes, () => act(action));
+}
+
+function act(action) {
+	const event = Engine.play(match, action);
+	const wasMine = event.player === you;
+	peek = null;
+	if (event.correct) for (const { cell, number } of [event, ...event.opened]) {
+		secret[cell].clear();
+		const { units, unitsOf } = Engine.shape(match.rules.size);
+		for (const u of unitsOf[cell]) for (const i of units[u]) secret[i].delete(number);
+	}
+	if (wasMine) {
+		draft = declared = null;
+		declaring = false;
+		if (event.type !== 'missed') fresh = null;
+		if (match.second !== null) { selected = match.second; marking = false; }
+	}
+	if (match.second === null) startClock();
+	// What you prepared stays, unless somebody filled the cell or used the number
+	if (selected !== null && (match.cells[selected] || (typeof draft === 'number' && !canBe(selected, draft)))) draft = null;
+	if (match.winners) selected = shown = fresh = null;
+	if (mode === 'live') {
+		view = last();
+		if (match.winners) mode = 'over';
+		render();
+		animate(event);
+		if (match.winners) celebrate();
+	} else render();
+	go();
+}
+
+// ---------- Recap and looking back ----------
+
+/** Shows what happened since `from`. In a quick Match it takes 3 seconds at most, otherwise 10. */
+function openRecap(from) {
+	againFrom = from;
+	backAt = null;
+	recap = { from, kind: now.recap, end: Date.now() + (isQuick() ? 3000 : 10000) };
+	mode = 'recap';
+	view = recap.kind === 'B' ? last() : from;
+	fresh = recap.kind === 'B' ? from : null;
+	selected = draft = person = shown = null;
+}
+function film() {
+	if (!recap) return;
+	if (view >= last()) return endRecap();
+	view++;
+	const left = last() - view + 1;
+	const each = Math.max(140, Math.min(now.pace, (recap.end - Date.now()) / left));
+	render();
+	animate(match.events[view - 1], each);
+	later(view >= last() ? Math.max(each, 700) : each, film);
+}
+function endRecap() {
+	if (!recap) return;
+	fresh = match.winners ? null : recap.from;
+	recap = null;
+	view = last();
+	mode = match.winners ? 'over' : 'live';
+	$('sky').replaceChildren();
+	render();
+	if (match.winners) celebrate();
+	if (isMine()) shine();
+}
+function lookBack(at = last()) {
+	if (recap) endRecap();
+	mode = 'back';
+	view = at;
+	person = null;
+	render();
+}
+function step(by) {
+	const to = Math.max(0, Math.min(last(), view + by));
+	if (to === view) return;
+	view = to;
+	render();
+	if (by === 1) animate(match.events[view - 1], 700);
+}
+/** Closes the game. The others go on, and you come back when it is your Turn, or later. */
+function closeGame() {
+	if (mode === 'closed') return;
+	if (recap) endRecap();
+	stopTimers();
+	clearInterval(ticking);
+	const isYourTurn = match.turn === you && !match.winners;
+	looked = last();
+	mode = 'closed';
+	$('sheet').hidden = true;
+	const isOut = match.players[you].out;
+	intro('You closed the game', match.winners ? 'The Match is over.' : isYourTurn ? 'It is your Turn. If you come back too late, it is a Missed Turn.' : 'The others go on without you.', match.winners ? 'Open it again' : isYourTurn ? 'Come back too late' : isOut ? 'Come back 8 Turns later' : 'Come back when it is your Turn', () => {
+		if (isYourTurn) miss(match);
+		if (match.players[you].out) run(match, 8);
+		else untilMine(match);
+		for (const [i, n] of match.cells.entries()) if (n) secret[i].clear();
+		scene = { ...scene, countdown: false, spent: undefined };
+		enterMatch();
+	});
+}
+
+// ---------- Your moves ----------
+
+const usedNear = (i) => { const { units, unitsOf } = Engine.shape(match.rules.size); return new Set(unitsOf[i].flatMap((u) => units[u]).map((j) => match.cells[j]).filter(Boolean)); };
+const isTried = (i, n) => Boolean(match.wrong[i] & (1 << n));
+const canBe = (i, n) => !isTried(i, n) && !usedNear(i).has(n);
+const isSecret = () => match.rules.marks === 'secret';
+
+function choose(i) {
+	if (['closed', 'countdown', 'back'].includes(mode)) return;
+	// The first tap ends the Recap and still counts
+	if (recap) endRecap();
+	person = null;
+	if (declaring) {
+		if (!match.cells[i]) { declared = i; declaring = false; selected = null; }
+		return render();
+	}
+	if (selected !== i) draft = null;
+	selected = i;
+	fresh = null;
+	if (match.cells[i]) shown = match.cells[i];
+	render();
+}
+function press(n) {
+	if (recap) endRecap();
+	if (mode !== 'live' || selected === null || match.cells[selected]) return;
+	fresh = null;
+	shown = n || null;
+	if (marking && isSecret()) {
+		if (!n) secret[selected].clear();
+		else if (!secret[selected].delete(n) && canBe(selected, n)) secret[selected].add(n);
+	} else if (marking) {
+		draft = draft instanceof Set ? draft : new Set(Object.keys(match.marks[selected]).map(Number));
+		if (!n) draft.clear();
+		else if (!draft.delete(n) && canBe(selected, n)) draft.add(n);
+	} else if (!n || draft === n) draft = null;
+	else if (canBe(selected, n)) draft = n;
+	render();
+}
+function blocker() {
+	if (match.players[you].out) return 'You are out, but you can watch';
+	if (declaring) return 'Tap the cell for your second number';
+	if (draft instanceof Set) return isMine() ? '' : 'Ready. Wait for your Turn';
+	if (draft === null || selected === null) return selected === null || match.cells[selected] ? 'Pick a cell' : marking ? (isSecret() ? 'Marks are free' : 'Pick your marks') : 'Pick a number';
+	if (!isMine()) return `${draft} is ready. Wait for your Turn`;
+	if (match.second !== null && selected !== match.second) return 'Play in the dashed cell';
+	if (selected === declared) return 'That cell is for your second number';
+	return '';
+}
+function enter() {
+	if (recap) endRecap();
+	if (blocker()) return;
+	if (draft instanceof Set) act({ type: 'marks', cell: selected, numbers: [...draft] });
+	else act({ type: 'number', cell: selected, number: draft, second: match.second === null ? declared : null });
+}
+const mayMark = () => isSecret() || !match.players[you].owes;
+function toggleMarks() { if (!mayMark()) return; marking = !marking; draft = null; render(); }
+function togglePower() { if (declared !== null) declared = null; else declaring = !declaring; draft = null; render(); }
+
+// ---------- The page ----------
+
+/** Changes only what is different, so that a tap is never lost while the others move. */
+function set(e, key, value) {
+	if (e['_' + key] === value) return;
+	e['_' + key] = value;
+	if (key === 'html') e.innerHTML = value;
+	else if (key === 'text') e.textContent = value;
+	else e.setAttribute(key, value);
+}
+/** Runs a change and lets everything that moved by it glide to its new place. */
+function glide(items, change) {
+	const before = new Map(items.map((e) => [e, e.getBoundingClientRect()]));
+	change();
+	for (const [e, a] of before) {
+		const b = e.getBoundingClientRect();
+		if (!a.width || (Math.abs(a.x - b.x) < 1 && Math.abs(a.y - b.y) < 1)) continue;
+		if (isStill()) e.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: 200 });
+		else e.animate([{ transform: `translate(${a.x - b.x}px,${a.y - b.y}px)` }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.75,.15,1)' });
+	}
+}
+
+function build() {
+	const { size } = match.rules;
+	if ($('board').children.length !== size * size) {
+		$('board').style.gridTemplateColumns = `repeat(${size},minmax(0,1fr))`;
+		$('board').innerHTML = match.cells.map((_, i) => `<button role="gridcell" tabindex="-1" data-i="${i}"></button>`).join('');
+		$('pad').innerHTML = Array.from({ length: size }, (_, k) => `<button data-n="${k + 1}">${k + 1}<small></small></button>`).join('') + '<button data-n="0" aria-label="Erase">⌫<small>erase</small></button>';
+	}
+}
+
+/** Whose Turn it was at the shown moment, who follows in this Round, and who has played in it */
+function orderOf(f) {
+	const playing = f.winners ? null : f.turn;
+	const next = f.winners ? [] : f.order.slice(f.at + 1).filter((i) => !f.players[i].out);
+	const done = [...f.players.keys()].filter((i) => !f.players[i].out && i !== playing && !next.includes(i));
+	const out = [...f.players.keys()].filter((i) => f.players[i].out);
+	return { playing, next, done, out };
+}
+const state = (p) => p.out ? `<span class="tag">${WHY[p.out]}</span>` : `${p.lives ? `<span class="lives" aria-label="${p.lives} Lives">${'♥'.repeat(p.lives)}</span>` : ''}${p.missed ? '<span class="tag" title="Missed the last Turn">missed 1</span>' : ''}`;
+
+const LOOK = {
+	A: {
+		class: 'queue',
+		make: () => match.players.map((_, i) => `<button data-p="${i}" style="--c:${colour(i)}"></button>`).join('') + '<span class="gap" title="Next Round, in a new order">⤮</span>',
+		update(root, f) {
+			const { playing, next, done, out } = orderOf(f);
+			const line = f.winners ? [...Engine.ranking(f).map((row) => row.i), 'gap'] : [playing, ...next, 'gap', ...done, ...out];
+			root.classList.toggle('few', match.players.length <= 4);
+			const items = [...root.children];
+			glide(items, () => {
+				for (const e of items) {
+					const i = e.dataset.p === undefined ? 'gap' : +e.dataset.p;
+					e.style.order = line.indexOf(i);
+					if (i === 'gap') { e.style.visibility = f.winners || !done.length && !next.length ? 'hidden' : ''; continue; }
+					const p = f.players[i];
+					set(e, 'class', i === playing ? 'now' : p.out ? 'isout' : done.includes(i) && !f.winners ? 'done' : '');
+					set(e, 'aria-pressed', String(person === i));
+					set(e, 'html', `${face(i)}<span class="name">${nameOf(i)}</span><span class="time"></span><span class="points"><b>${p.score}</b>${match.players.length > 4 && p.missed && !p.out ? '<span class="tag">⏱</span>' : i === playing || match.players.length <= 4 ? state(p) : p.out ? `<span class="tag" style="font-size:10px">${{ lives: 'out', missed: 'away', left: 'left' }[p.out]}</span>` : p.lives ? `<span class="lives">${'♥'.repeat(p.lives)}</span>` : ''}</span><span class="bar"><i></i></span>`);
+				}
+			});
+		}
+	},
+	B: {
+		class: 'seats',
+		make: () => match.players.map((_, i) => `<button data-p="${i}" style="--c:${colour(i)}"></button>`).join('') + '<div id="ring"></div>',
+		update(root, f) {
+			const { playing, next, done } = orderOf(f);
+			const n = match.players.length;
+			root.style.gridTemplateColumns = `repeat(${n > 5 ? Math.ceil(n / 2) : n},minmax(0,1fr))`;
+			for (const e of root.querySelectorAll('[data-p]')) {
+				const i = +e.dataset.p, p = f.players[i];
+				set(e, 'class', i === playing ? 'now' : p.out ? 'isout' : done.includes(i) && !f.winners ? 'done' : '');
+				set(e, 'aria-pressed', String(person === i));
+				set(e, 'html', `<span class="name">${nameOf(i)}</span>${p.out || f.winners ? '' : `<span class="turn">${i === playing ? 'now' : next.includes(i) ? next.indexOf(i) + 1 : '✓'}</span>`}<span class="points"><b>${p.score}</b>${state(p)}${i === playing ? '<span class="time"></span>' : ''}</span>${i === playing ? '<span class="bar"><i></i></span>' : ''}`);
+			}
+			const ring = $('ring'), tile = root.children[playing ?? 0];
+			ring.style.cssText = `border-color:${colour(playing ?? 0)};opacity:${playing === null ? 0 : 1};width:${tile.offsetWidth}px;height:${tile.offsetHeight}px;transform:translate(${tile.offsetLeft}px,${tile.offsetTop}px)`;
+			if (!ring.className) requestAnimationFrame(() => (ring.className = 'slides'));
+		}
+	},
+	C: {
+		class: 'head',
+		make: () => '<button class="first"></button><div class="next"></div>',
+		update(root, f) {
+			const { playing, next, done } = orderOf(f);
+			const [first, line] = root.children;
+			first.style.setProperty('--c', colour(playing ?? f.winners?.[0] ?? you));
+			if (playing === null) set(first, 'html', '<strong>The Match is over</strong>');
+			else {
+				first.dataset.p = playing;
+				set(first, 'html', `${face(playing)}<strong>${playing === you ? 'Your Turn' : `${nameOf(playing)} plays`}</strong>${state(f.players[playing])}<span class="time"></span>`);
+			}
+			const mine = Engine.ranking(f).find((row) => row.i === you);
+			set(line, 'html', `${f.winners ? '' : next.length ? 'then ' + next.map(face).join('') + (done.length ? ' then a new order' : '') : 'then a new Round'}<button class="mine" data-ranking>${f.players[you].out ? 'You are out' : `${ordinal(mine.place)} of ${f.players.length}: ${f.players[you].score}`} ▾</button>`);
+		}
+	}
+};
+
+/** One Turn in words */
+function tell(e, isShort = false) {
+	const name = `<b style="--c:${colour(e.player)}">${nameOf(e.player)}</b>`;
+	const are = e.player === you ? 'are' : 'is';
+	if (e.type === 'left') return `${name} left the Match`;
+	if (e.type === 'missed') return e.out ? `${name} missed 2 Turns and ${are} out` : `${name} missed a Turn`;
+	if (e.type === 'marks') return `${name} wrote marks${isShort ? '' : ` in ${placeOf(e.cell)}`}`;
+	if (!e.correct) return `${name} tried a wrong ${e.number}, −1${e.out ? `, and ${are} out` : ''}`;
+	return `${name} entered ${e.number}${e.isSecond ? ' as Extra Move' : ''}${e.opened.length ? `, Combo` : ''} +${e.earned}`;
+}
+function news(f) {
+	const me = match.players[you];
+	if (person !== null) {
+		const p = f.players[person];
+		return [`<b style="--c:${colour(person)}">${nameOf(person)}</b>: ${p.score} points, biggest Combo ${p.best}, ${p.mistakes || 'no'} Mistake${p.mistakes === 1 ? '' : 's'}`];
+	}
+	if (selected !== null && match.by[selected] !== null && mode !== 'recap' && mode !== 'back' && fresh === null)
+		return [`<b style="--c:${colour(match.by[selected])}">${nameOf(match.by[selected])}</b> filled this in Turn ${match.filled[selected]}`];
+	if (mode === 'live' && isMine() && me.missed) return ['You missed your last Turn. Miss this one too and you are out.', 'warn'];
+	if (mode === 'live' && isMine() && me.owes) return ['Your Turn. After marks, it has to be a number.'];
+	const e = match.events[view - 1];
+	return [e ? tell(e) : mode === 'countdown' ? 'The first Round, in this order' : 'The first Turn'];
+}
+
+function cellHtml(f, i) {
+	const { size } = match.rules;
+	const [w, h] = Engine.BOX[size];
+	const { unitsOf } = Engine.shape(size);
+	const number = f.cells[i];
+	const e = match.events[view - 1];
+	const c = [];
+	let style = f.by[i] !== null ? `--c:${colour(f.by[i])};color:${colour(f.by[i])}` : '';
+	if ((i + 1) % size && ((i + 1) % size) % w === 0) c.push('right');
+	const row = Math.floor(i / size) + 1;
+	if (row < size && row % h === 0) c.push('bottom');
+	if (match.givens[i]) c.push('given');
+	if (number) c.push('full');
+	const at = e?.type === 'number' || e?.type === 'marks' ? (e.cell === i ? 0 : 1 + (e.opened ?? []).findIndex((o) => o.cell === i)) : -1;
+	const isLast = at > 0 || (at === 0 && e.cell === i);
+	const isPlaying = mode === 'live' || mode === 'recap';
+	if (isPlaying && selected !== null && person === null && unitsOf[i][2] === unitsOf[selected][2]) c.push('near');
+	if (number && number === shown && person === null) c.push('same');
+	if (person !== null) c.push(f.by[i] === person ? 'theirs' : 'dim');
+	const isFresh = fresh !== null && person === null && number && f.by[i] !== null && f.filled[i] > (match.events[fresh - 1]?.turn ?? 0) && f.by[i] !== you;
+	if (isFresh) c.push('fresh');
+	const second = f.second ?? (declared !== null && isPlaying ? declared : null);
+	if (second === i && !number) { c.push('second'); style = `--c:${colour(f.second !== null ? f.turn : you)}`; }
+	const isPeek = peek?.cell === i && mode === 'live' && !number;
+	if (isPeek) { c.push('peek'); style = `--c:${colour(peek.player)}`; }
+	if (selected === i && isPlaying) c.push('picked');
+	else if (isLast && person === null && !(recap?.kind === 'B')) { c.push(at === 0 ? 'origin' : 'last'); if (!number) style = `--c:${colour(e.player)}`; }
+	const isOops = isLast && e.type === 'number' && !e.correct;
+	const delay = Math.min(130, (recap ? 260 : 800) / Math.max(1, e?.opened?.length ?? 1)) * at;
+	let inner;
+	if (number) inner = `<span${isLast ? ` class="new" style="animation-delay:${Math.round(delay)}ms"` : ''}>${number}</span>`;
+	else if (selected === i && typeof draft === 'number' && isPlaying) { inner = `<span>${draft}</span>`; c.push('draft'); }
+	else if (isPeek && peek.number) inner = `<span class="guest">${peek.number}</span>`;
+	else if (isOops && saw !== view) inner = `<span class="oops">${e.number}</span>`;
+	else {
+		const own = selected === i && draft instanceof Set && isPlaying ? draft : null;
+		inner = '';
+		for (let n = 1; n <= size; n++) {
+			const writer = isSecret() ? (secret[i].has(n) ? you : null) : own ? (own.has(n) ? (f.marks[i][n] ?? you) : null) : (f.marks[i][n] ?? null);
+			inner += f.wrong[i] & (1 << n) ? `<s>${n}</s>` : `<span${writer === null ? '' : ` style="color:${isSecret() ? 'var(--guess)' : colour(writer)}"`}>${writer === null ? '' : n}</span>`;
+		}
+		inner = `<span class="marks">${inner}</span>`;
+	}
+	if (number && f.by[i] !== null && now.sign === 'letter') inner += `<span class="mark-by">${f.by[i] === you ? '•' : nameOf(f.by[i]).slice(0, 2)}</span>`;
+	if (isFresh && recap?.kind === 'B') inner += `<span class="no">${f.filled[i] - (match.events[fresh - 1]?.turn ?? 0)}</span>`;
+	return { inner, style, name: c.join(' '), label: `${placeOf(i)}${number ? ': ' + number : ''}${f.by[i] !== null ? ', by ' + nameOf(f.by[i]) : ''}` };
+}
+
+const isHidden = () => mode === 'closed' ? !scene.back && !match.events.length : mode === 'countdown' || (now.between === 'hidden' && mode === 'live' && match.turn !== you && !match.players[you].out);
+
+function render() {
+	const f = frame();
+	build();
+	$('game').className = isStill() ? 'still' : 'moves';
+	document.body.className = marking && mode === 'live' ? 'marking' : '';
+	$('title').textContent = `${match.rules.kind === 'score' ? 'Score Match' : 'Survival'} ${match.rules.size}×${match.rules.size}`;
+	const board = $('board');
+	set(board, 'class', `${isHidden() ? 'hide' : ''} ${marking ? 'marking' : ''} ${declaring ? 'declaring' : ''}`);
+	for (const [i, e] of [...board.children].entries()) {
+		const { inner, style, name, label } = cellHtml(f, i);
+		set(e, 'html', inner);
+		set(e, 'style', style);
+		set(e, 'class', name);
+		set(e, 'aria-label', label);
+	}
+	const look = LOOK[now.look];
+	const key = now.look + match.players.length + sceneAt + you;
+	if ($('who')._key !== key) {
+		$('who')._key = key;
+		$('who').innerHTML = `<div class="${look.class}" aria-label="Players">${look.make()}</div>`;
+	}
+	look.update($('who').firstChild, f);
+
+	const [text, kind = ''] = news(f);
+	const isWaiting = mode === 'live' && !match.winners && !isQuick() && match.turn !== you;
+	set($('news'), 'class', kind);
+	set($('news'), 'html', `<p>${isWaiting && person === null && !(selected !== null && match.by[selected] !== null) ? `${text}. ${nameOf(match.turn)} has until ${until()}.` : text}</p>${mode === 'live' && againFrom !== null && againFrom < last() ? '<button data-again>Show again</button>' : ''}`);
+
+	renderBelow(f);
+	tick();
+	// A wrong number is big for a moment, then small like a mark
+	const e = match.events[view - 1];
+	if (e?.type === 'number' && !e.correct && saw !== view && !recap && mode !== 'closed') { const at = view; setTimeout(() => { if (view === at && saw !== at) { saw = at; render(); } }, 1700); }
+	else if (e?.type !== 'number' || e.correct) saw = null;
+}
+
+function tally(from, to) {
+	const by = new Map();
+	for (const e of match.events.slice(from, to)) {
+		const t = by.get(e.player) ?? { points: 0, words: [] };
+		t.points += e.earned ?? 0;
+		if (e.type === 'left') t.words.push('left');
+		if (e.type === 'missed') t.words.push(e.out ? 'out' : 'missed 1');
+		if (e.type === 'marks') t.words.push('marks');
+		if (e.type === 'number' && e.out) t.words.push('out');
+		by.set(e.player, t);
+	}
+	return `<ul class="tally">${[...by].map(([i, t]) => `<li>${face(i)}${t.points || !t.words.length ? `<b>${signed(t.points)}</b>` : ''} ${t.words.join(', ')}</li>`).join('')}</ul>`;
+}
+const turnsBetween = (from, to) => (match.events[to - 1]?.turn ?? 0) - (match.events[from - 1]?.turn ?? 0);
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+function renderBelow(f) {
+	const card = $('card');
+	const isCard = mode === 'recap' || mode === 'back' || mode === 'over';
+	$('keys').hidden = isCard;
+	card.hidden = !isCard;
+	if (!isCard) return renderKeys();
+	const yours = match.turn === you && !match.winners ? '<p><b>Your Turn is running: <span class="time"></span></b></p>' : '';
+	if (mode === 'recap') {
+		const { from, kind } = recap;
+		const total = turnsBetween(from, last());
+		if (kind === 'A') set(card, 'html', `<h2>While you were away: ${plural(total, 'Turn')}</h2>${yours}<div class="goes"><i style="width:${(100 * (view - from)) / Math.max(1, last() - from)}%"></i></div>${tally(from, view)}<div class="buttons"><button data-skip>Skip</button></div>`);
+		else if (kind === 'B') set(card, 'html', `<h2>While you were away: ${plural(total, 'Turn')}</h2>${yours}${tally(from, last())}<ol class="turns">${match.events.slice(from).map((e) => `<li>${e.turn - (match.events[from - 1]?.turn ?? 0)}. ${tell(e)}</li>`).join('')}</ol><div class="buttons"><button data-film>Play it</button><button class="main" data-skip>${match.winners ? 'See the end' : match.turn === you ? 'Play my Turn' : 'Go on'}</button></div>`);
+		else set(card, 'html', `<h2>While you were away: Turn ${turnsBetween(from, view)} of ${total}</h2>${yours}<input type="range" min="${from}" max="${last()}" value="${view}" aria-label="Turn"><div class="buttons"><button class="slim" data-step="-1" aria-label="One Turn back">◀</button><button class="slim" data-step="1" aria-label="One Turn on">▶</button><button class="main" data-skip>${view < last() ? 'Skip to now' : match.winners ? 'See the end' : 'Go on'}</button></div>`);
+		const list = card.querySelector('input');
+		if (list) list.value = view;
+	} else if (mode === 'back') {
+		set(card, 'html', `<h2>${view ? `Turn ${match.events[view - 1].turn} of ${match.events.at(-1).turn}` : 'The start'}</h2>${yours}<input type="range" min="0" max="${last()}" value="${view}" aria-label="Turn"><div class="buttons"><button class="slim" data-step="-1" aria-label="One Turn back">◀</button><button class="slim" data-step="1" aria-label="One Turn on">▶</button><button data-play>Play from here</button><button class="main" data-now>${match.winners ? 'Close' : 'Back to now'}</button></div>`);
+		card.querySelector('input').value = view;
+	} else renderEnd(card);
+}
+function ranks(f) {
+	return `<ol class="ranks">${Engine.ranking(f).map(({ i, place }) => {
+		const p = f.players[i];
+		return `<li class="${i === you ? 'you' : ''} ${p.out ? 'isout' : ''}"><button data-p="${i}" style="--c:${colour(i)}" aria-pressed="${person === i}"><span>${place}</span>${face(i)}<span class="name">${nameOf(i)}${p.out ? `<small>${{ lives: 'No Lives left', missed: 'Stopped playing', left: 'Left the Match' }[p.out]}, Turn ${p.outAt + (p.out === 'left' ? 0 : 1)}</small>` : ''}</span><span class="combo">${p.lives && !p.out ? `<span class="lives">${'♥'.repeat(p.lives)}</span> ` : ''}${p.best > 1 ? `Combo ${p.best}` : ''}</span><b>${p.score}</b></button></li>`;
+	}).join('')}</ol>`;
+}
+
+function renderEnd(card) {
+	const { winners } = match;
+	const names = winners.map(nameOf);
+	const isFull = match.cells.every(Boolean);
+	const title = !winners.length ? 'Nobody won' : winners.length > 1 ? `${names.join(' and ')} share the win` : winners[0] === you ? 'You win!' : `${names[0]} wins`;
+	const why = !winners.length ? 'Everybody stopped playing.' : isFull ? '' : 'Everyone else is out.';
+	const again = asked === 'ada' ? '<div class="ask"><b>Ada wants to play again</b><div class="buttons"><button class="main" data-join>Join</button><button data-no>No thanks</button></div></div>' : asked === 'yes' ? '<div class="ask"><b>You are in the next Match.</b> The prototype ends here.</div>' : `<button class="main" data-more>Play again</button>`;
+	set(card, 'html', `<h2>${title}</h2>${why ? `<p>${why}</p>` : ''}${ranks(match.frames.at(-1))}${again}<div class="buttons"><button data-watch>Watch the whole Match</button></div>`);
+}
+function renderKeys() {
+	const f = match.frames.at(-1);
+	const used = selected === null || match.cells[selected] ? new Set() : usedNear(selected);
+	const isOut = match.players[you].out;
+	for (const key of $('pad').children) {
+		const n = +key.dataset.n;
+		const left = match.rules.size - f.cells.filter((c) => c === n).length;
+		const isTaken = n > 0 && (!left || used.has(n) || (selected !== null && !match.cells[selected] && isTried(selected, n)));
+		key.disabled = isTaken || Boolean(isOut);
+		set(key, 'class', `${isTaken ? 'gone' : ''} ${n && n === shown ? 'shown' : ''}`);
+		if (n) set(key.lastChild, 'text', left ? `${left} left` : 'done');
+	}
+	set($('guess'), 'aria-pressed', String(marking));
+	$('guess').disabled = Boolean(isOut) || !mayMark();
+	const { charge } = match.players[you];
+	$('power').disabled = !isMine() || charge < 2 || match.second !== null;
+	set($('power'), 'aria-pressed', String(declaring || declared !== null));
+	set($('power').lastChild, 'text', declaring || declared !== null ? 'cancel' : charge >= 2 ? 'ready' : `${charge} of 2`);
+	const why = blocker();
+	const points = typeof draft === 'number' && !why ? Engine.worth(match, selected) : 0;
+	$('enter').disabled = Boolean(why);
+	set($('enter'), 'text', why || (draft instanceof Set ? 'Write marks, uses your Turn' : `Enter ${draft}${points > 1 ? ` for ${points}` : ''}`));
+}
+
+function openSheet(what) {
+	const sheet = $('sheet');
+	sheet.hidden = false;
+	const { kind, marks, seconds, lives } = match.rules;
+	if (what === 'ranking') sheet.innerHTML = `<div class="card"><h2>${match.winners ? 'Final ranking' : 'Ranking'}</h2>${ranks(frame())}<p class="tag">Tap a player to see their numbers on the board.</p><button data-close>Close</button></div>`;
+	if (what === 'menu') sheet.innerHTML = `<div class="card"><h2>This Match</h2><p>${kind === 'score' ? 'The highest Score wins.' : `${plural(lives, 'Life').replace('Lifes', 'Lives')} each. The last one left wins, or the highest Score when the board is full.`} ${marks === 'open' ? 'Open' : 'Secret'} Pencil Marks. ${seconds === QUICK ? '1 minute' : '1 day'} per Turn.</p><button data-back>Look at earlier Turns</button>${match.winners || match.players[you].out ? '' : '<button data-leave>Leave the Match</button>'}<button data-close>Close</button></div>`;
+	if (what === 'leave') sheet.innerHTML = `<div class="card"><h2>Leave the Match?</h2><p>You will be out for good, below everyone who still plays. You can still watch.</p><div class="buttons"><button data-close>Stay</button><button data-gone style="color:var(--red)">Leave</button></div></div>`;
+}
+
+document.addEventListener('click', (event) => {
+	const b = event.target.closest('button');
+	if (!b) { if (event.target.id === 'sheet') $('sheet').hidden = true; return; }
+	if (b.disabled) return;
+	const d = b.dataset;
+	if (d.set) {
+		now[d.set] = OPTIONS.find((o) => o[0] === d.set)?.[2][d.k][0] ?? d.k;
+		if (d.set === 'theme') { if (now.theme) document.documentElement.dataset.theme = now.theme; else delete document.documentElement.dataset.theme; }
+		renderControls();
+		// Another Recap: show it right away, also after it has ended
+		if (d.set === 'recap' && ['live', 'over', 'recap'].includes(mode) && againFrom !== null) { openRecap(recap?.from ?? againFrom); render(); go(); }
+		else { render(); if (d.set === 'see') go(); }
+	} else if (d.restart !== undefined) openScene(sceneAt);
+	else if (d.i) choose(+d.i), $('board').focus({ preventScroll: true });
+	else if (d.n) press(+d.n);
+	else if (b.id === 'guess') toggleMarks();
+	else if (b.id === 'power') togglePower();
+	else if (b.id === 'enter') enter();
+	else if (b.id === 'back' || 'away' in d) closeGame();
+	else if (b.id === 'menu') { if (mode !== 'closed') openSheet('menu'); }
+	else if ('ranking' in d) openSheet('ranking');
+	else if ('close' in d) $('sheet').hidden = true;
+	else if ('leave' in d) openSheet('leave');
+	else if ('gone' in d) { $('sheet').hidden = true; if (recap) endRecap(); if (mode === 'back') { mode = 'live'; view = last(); } act({ type: 'left', player: you }); }
+	else if (d.p) { person = person === +d.p ? null : +d.p; $('sheet').hidden = true; render(); }
+	else if ('skip' in d) endRecap();
+	else if ('film' in d || 'again' in d) { const from = recap?.from ?? againFrom; openRecap(from); recap.kind = 'A'; fresh = null; view = from; render(); go(); }
+	else if (d.step) step(+d.step);
+	else if ('back' in d) { $('sheet').hidden = true; lookBack(); }
+	else if ('watch' in d) { openRecap(0); recap.kind = 'A'; recap.end = Date.now() + 14000; fresh = null; view = 0; render(); go(); }
+	else if ('play' in d) { const from = view < last() ? view : 0; const was = againFrom; openRecap(from); againFrom = was; recap.kind = 'A'; fresh = null; view = from; render(); go(); }
+	else if ('now' in d) { mode = match.winners ? 'over' : 'live'; view = last(); render(); }
+	else if ('more' in d || 'join' in d) { asked = 'yes'; render(); }
+	else if ('no' in d) { asked = null; clearTimeout(asking); render(); }
+});
+document.addEventListener('input', (event) => {
+	if (event.target.type !== 'range') return;
+	view = +event.target.value;
+	render();
+});
+document.addEventListener('keydown', (event) => {
+	if (event.target.closest('select,input') || event.ctrlKey || event.metaKey || event.altKey) return;
+	const { size } = match.rules;
+	const move = { ArrowUp: -size, ArrowDown: size, ArrowLeft: -1, ArrowRight: 1 }[event.key];
+	if (move && document.activeElement === $('board')) {
+		event.preventDefault();
+		const to = (selected ?? 0) + move;
+		if (to >= 0 && to < size * size) choose(to);
+	} else if (/^[0-9]$/.test(event.key) && +event.key <= size) press(+event.key);
+	else if (event.key === 'c') toggleMarks();
+	else if (event.key === 'Enter' && !event.target.closest('button:not([data-i],[data-n])')) { event.preventDefault(); enter(); }
+	else if (event.key === 'Escape') $('sheet').hidden = true;
+});
+
+function renderControls() {
+	$('scene').innerHTML = SCENES.map((s, i) => `<option value="${i}"${i === sceneAt ? ' selected' : ''}>${i + 1}. ${s.name}</option>`).join('');
+	const buttons = (name, list) => list.map(([value, text], k) => `<button data-set="${name}" data-k="${name === 'look' || name === 'recap' ? value : k}" aria-pressed="${now[name] === value}">${text}</button>`).join('');
+	$('looks').innerHTML = '<span>Players</span>' + buttons('look', LOOKS);
+	$('recaps').innerHTML = '<span>Recap</span>' + buttons('recap', RECAPS);
+	$('options').innerHTML = '<div class="set"><button data-restart>Start this situation again</button><button data-away>Close the game and come back later</button></div>' + OPTIONS.map(([name, text, list]) => `<div class="set"><span>${text}</span>${buttons(name, list)}</div>`).join('');
+}
+$('scene').addEventListener('change', (event) => { openScene(+event.target.value); });
+
+// ---------- Movement: never changes the game or catches a tap. Reduced motion only fades. ----------
+
+const SHAKE = (px) => [0, -px, px * 0.8, -px * 0.5, px * 0.3, 0].map((x) => ({ transform: `translateX(${x}px)` }));
+const HOP = (px) => [{ transform: 'none' }, { transform: `translateY(${-px}px) scale(1.05)`, offset: 0.3 }, { transform: 'none', offset: 0.62 }, { transform: `translateY(${-px / 3}px)`, offset: 0.8 }, { transform: 'none' }];
+
+function fly(text, { cell = null, colour, big = false, time = 1000 }) {
+	const sky = $('sky');
+	const { width, height } = sky.getBoundingClientRect();
+	const n = match.rules.size;
+	const px = big ? 0.11 * width : 23;
+	const word = document.createElement('span');
+	word.textContent = text;
+	word.style.cssText = `color:${colour};font-size:${Math.round(px)}px;opacity:0`;
+	sky.append(word);
+	while (sky.children.length > 4) sky.firstChild.remove();
+	const half = word.offsetWidth / 2;
+	const x = cell === null || big ? width / 2 : ((cell % n) + 0.5) * (width / n);
+	// Above the cell, or below it in the first row, so that its number stays readable
+	const y = cell === null ? height * 0.42 : (Math.floor(cell / n) + (cell < n ? 1.3 : -0.2)) * (height / n);
+	const left = Math.min(width - half - 2, Math.max(half + 2, x)) - half;
+	const top = Math.max(2, y - px / 2);
+	const at = (dy, scale) => `translate(${left}px,${top + dy}px) scale(${scale})`;
+	const frames = isStill()
+		? [{ opacity: 0, transform: at(0, 1) }, { opacity: 1, transform: at(0, 1), offset: 0.15 }, { opacity: 1, transform: at(0, 1), offset: 0.7 }, { opacity: 0, transform: at(0, 1) }]
+		: [{ opacity: 0, transform: at(12, 0.4) }, { opacity: 1, transform: at(0, 1.15), offset: 0.16 }, { opacity: 1, transform: at(-4, 1), offset: 0.5 }, { opacity: 0, transform: at(-50, 0.9) }];
+	word.animate(frames, { duration: big ? time * 1.5 : time }).finished.then(() => word.remove(), () => word.remove());
+}
+function pulse(colour) {
+	const ring = (px, blur) => `0 0 0 ${px}px ${colour}, 0 0 ${blur}px ${blur / 5}px ${colour}`;
+	$('board').animate(isStill() ? [{ boxShadow: ring(3, 0) }, { boxShadow: ring(3, 0), offset: 0.6 }, { boxShadow: '0 0 0 3px transparent, 0 0 0 0 transparent' }] : [{ boxShadow: ring(0, 0) }, { boxShadow: ring(4, 18), offset: 0.22 }, { boxShadow: '0 0 0 0 transparent, 0 0 0 0 transparent' }], { duration: 560 });
+}
+/** What everyone sees after a Turn. `each` is the time it has in a Recap. */
+function animate(e, each = 0) {
+	const paint = colour(e.player);
+	const time = each ? Math.max(420, Math.min(1000, each * 1.3)) : 1000;
+	const tile = $('who').querySelector(`[data-p="${e.player}"] .face`) ?? $('who').querySelector(`[data-p="${e.player}"]`);
+	const move = (frames, ms) => tile && !isStill() && (!each || each > 400) && tile.animate(frames, { duration: ms, easing: 'ease-out' });
+	if (e.type === 'number' && e.correct) {
+		const isBig = e.earned > 2 && !each;
+		fly(`${e.earned > 1 ? 'Combo ' : ''}+${e.earned}`, { cell: e.cell, colour: paint, big: isBig, time });
+		if (!each) pulse(paint);
+		move(HOP(7), 480);
+	} else if (e.type === 'number') {
+		fly(e.out ? `${e.player === you ? 'You are' : nameOf(e.player) + ' is'} out` : '−1', { cell: e.cell, colour: 'var(--red)', big: e.out && !each, time });
+		if (!each) pulse('var(--red)');
+		move(SHAKE(8), 460);
+	} else if (e.type !== 'marks') {
+		fly(e.type === 'left' ? `${nameOf(e.player)} left` : e.out ? `${nameOf(e.player)} out` : `${nameOf(e.player)} missed`, { colour: 'var(--soft)', time });
+		move(SHAKE(6), 460);
+	} else move(HOP(4), 360);
+}
+
+function celebrate() {
+	const { winners } = match;
+	clearTimeout(asking);
+	if (asked !== 'yes') { asked = null; asking = setTimeout(() => { if (mode === 'over' && asked === null) { asked = 'ada'; render(); } }, 6000); }
+	if (!winners.length) return;
+	fly(winners.includes(you) ? 'You win!' : `${winners.map(nameOf).join(' & ')} wins!`, { colour: colour(winners[0]), big: true, time: 1400 });
+	burst(winners.map(colour), winners.includes(you) ? 200 : 70);
+}
+const canShine = () => !recap && mode === 'live';
+/** Your Turn: a light runs over the keys once. */
+function shine() {
+	if (!canShine()) return;
+	const glass = $('shine'), light = glass.firstChild, { width } = glass.getBoundingClientRect();
+	if (isStill()) { light.style.cssText = 'width:100%;height:100%;top:0;background:var(--light)'; glass.animate([{ opacity: 0 }, { opacity: 0.6 }, { opacity: 0 }], { duration: 400 }); return; }
+	light.style.cssText = '';
+	glass.animate([{ opacity: 1 }, { opacity: 1 }], { duration: 1000 });
+	const at = (x) => `translate(${x}px,-50%) rotate(32deg)`;
+	light.animate([{ transform: at(-0.75 * width) }, { transform: at(1.4 * width) }], { duration: 1000, easing: 'cubic-bezier(.35,.1,.45,1)' });
+}
+let bits = [], drawing = 0;
+function burst(colours, count) {
+	if (isStill()) return;
+	const canvas = $('confetti'), scale = Math.min(2, devicePixelRatio), pen = canvas.getContext('2d');
+	canvas.width = innerWidth * scale;
+	canvas.height = innerHeight * scale;
+	const probe = $('sky');
+	const real = [...colours, 'light-dark(#facc15,#fde047)'].map((c) => { probe.style.color = c; return getComputedStyle(probe).color; });
+	probe.style.color = '';
+	for (let k = 0; k < count; k++) bits.push({ x: Math.random() * innerWidth, y: -20 - Math.random() * innerHeight * 0.5, dx: (Math.random() - 0.5) * 80, dy: 120 + Math.random() * 160, w: 5 + Math.random() * 6, h: 8 + Math.random() * 8, turn: Math.random() * 6, spin: (Math.random() - 0.5) * 12, life: 3.2, colour: real[k % real.length] });
+	if (drawing) return;
+	let before = performance.now();
+	drawing = requestAnimationFrame(function draw(time) {
+		const step = Math.min(0.05, Math.max(0, time - before) / 1000);
+		before = time;
+		pen.setTransform(scale, 0, 0, scale, 0, 0);
+		pen.clearRect(0, 0, innerWidth, innerHeight);
+		bits = bits.filter((bit) => (bit.life -= step) > 0 && bit.y < innerHeight + 30);
+		for (const bit of bits) {
+			bit.dy = (bit.dy + 620 * step) * (1 - 1.2 * step);
+			bit.x += bit.dx * step;
+			bit.y += bit.dy * step;
+			bit.turn += bit.spin * step;
+			pen.save();
+			pen.globalAlpha = Math.min(1, bit.life * 2);
+			pen.translate(bit.x, bit.y);
+			pen.rotate(bit.turn);
+			pen.fillStyle = bit.colour;
+			pen.fillRect(-bit.w / 2, -bit.h / 2, bit.w, bit.h * Math.abs(Math.cos(bit.turn * 1.7)));
+			pen.restore();
+		}
+		drawing = bits.length ? requestAnimationFrame(draw) : 0;
+	});
+}
+new ResizeObserver(() => match && now.look === 'B' && render()).observe($('game'));
+
+$('more').open = matchMedia('(min-width:900px)').matches;
+openScene(2);
+}
+</script>
+</body>
+</html>

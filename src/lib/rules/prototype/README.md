@@ -13,3 +13,7 @@ For [this ticket](https://github.com/alijohnzy/sudokusu/issues/43).
 The answer: yes, it is fun, and it gets built. The ticket has the details.
 
 The simulated players are a model, not real people. They notice certain numbers after a random time, slip in 1, 3 or 8% of their entries (strong, average, beginner), and guess or write Pencil Marks when they find nothing. Alone on a 9×9 that gives about 0.6, 1.8 and 4.1 Mistakes in 5, 7 and 11 minutes. Trust the differences between rules more than the exact minutes.
+
+## What players see while others play
+
+For [this ticket](https://github.com/alijohnzy/sudokusu/issues/47): `watching.html`, open it in a browser. It plays the final rules in 12 situations, such as coming back after a day, 8 players or the end, and switches between three ways to show the players (Line, Seats, Headline) and three Recaps (Film, At a glance, Step by step).
