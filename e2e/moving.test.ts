@@ -1,4 +1,13 @@
 import { expect, test, type BrowserContext, type Page, type Route } from '@playwright/test';
+import {
+	board,
+	emptyCells,
+	finishGame,
+	finishScreen,
+	startGame,
+	startPage,
+	unfinishedGame
+} from './player';
 
 const OLD = 'https://sudokusu.vercel.app';
 const NEW = 'https://sudokusu.app';
@@ -27,48 +36,40 @@ async function playAtOldAddress(context: BrowserContext, play: (page: Page) => P
 	await context.unroute(`${NEW}/**`, outOfReach);
 }
 
-async function start(page: Page, size: string) {
-	await page.getByRole('button', { name: size }).click();
-	const skipTutorial = page.getByRole('button', { name: 'Skip' });
-	await expect(page.locator('h1')).toBeHidden();
-	if (await skipTutorial.isVisible()) await skipTutorial.click();
+async function start(page: Page, size: number) {
+	const isFirstGame = await page.evaluate(() => !localStorage.getItem('tutorial-completed'));
+	await startGame(page, size);
+	if (isFirstGame) await page.getByRole('button', { name: 'Skip' }).click();
 }
 
 /** Plays until something is saved that is worth moving. */
-async function startAndPause(page: Page, size: string) {
+async function startAndPause(page: Page, size: number) {
 	await start(page, size);
 	await expect(page.getByText('Time: 0:01')).toBeVisible();
 	await page.getByRole('button', { name: 'Pause', exact: true }).click();
 }
 
-async function finishTutorialBoard(page: Page) {
-	await start(page, '2×2 - Tutorial');
-	const emptyCells = page.locator('[data-cell][data-empty]');
-	for (let left = await emptyCells.count(); left > 0; left--) {
-		const cell = page.locator(
-			`[data-cell="${await emptyCells.first().getAttribute('data-cell')}"]`
-		);
-		await cell.click();
-		await page.keyboard.press('1');
-		if (await cell.getAttribute('aria-invalid')) await page.keyboard.press('2');
-	}
-	await expect(page.getByRole('heading', { name: 'Congratulations!' })).toBeVisible();
+async function goHome(page: Page) {
+	await page.getByRole('button', { name: 'Home' }).click();
+	await expect(startPage(page)).toBeVisible();
 }
 
-/** Everything written on the board, with the pencil marks */
-const board = (page: Page) =>
-	page
-		.locator('[data-cell]')
-		.evaluateAll((cells) => cells.map((cell) => cell.textContent!.replace(/\s+/g, '')).join('|'));
+async function winGame(page: Page) {
+	await start(page, 2);
+	await finishGame(page);
+	await expect(finishScreen(page)).toBeVisible();
+	await goHome(page);
+}
 
 async function gamesWon(page: Page) {
 	await page.getByRole('button', { name: 'Statistics' }).click();
-	const total = await page.getByText('Total Games').locator('+ p').textContent();
-	await page.getByRole('button', { name: 'Back' }).click();
+	const statistics = page.getByRole('dialog', { name: 'Statistics' });
+	const total = await statistics.getByText('Total Games').locator('+ p').textContent();
+	await statistics.getByRole('button', { name: 'Close' }).click();
 	return Number(total);
 }
 
-/** Players who arrive for the first time read what changed before they see the menu. */
+/** Players who arrive for the first time read what changed before anything else. */
 async function readNews(page: Page) {
 	const news = page.getByRole('dialog', { name: "What's new" });
 	await news.getByRole('button', { name: 'Got it' }).click();
@@ -83,10 +84,9 @@ test('a player of the old address arrives at the new one with everything', async
 }) => {
 	let before = '';
 	await playAtOldAddress(context, async (page) => {
-		await finishTutorialBoard(page);
-		await page.getByRole('button', { name: 'Main Menu' }).click();
-		await start(page, '6×6 - Medium');
-		const cell = page.locator('[data-cell][data-empty]').first();
+		await winGame(page);
+		await start(page, 6);
+		const cell = emptyCells(page).first();
 		await cell.click();
 		await page.keyboard.press('c');
 		await page.keyboard.press('3');
@@ -104,17 +104,18 @@ test('a player of the old address arrives at the new one with everything', async
 	await expect(page.locator('html')).toHaveClass(/dark/);
 	expect(await gamesWon(page)).toBe(1);
 
-	await expect(page.getByText('6×6 puzzle')).toContainText('Time: 0:01');
-	await page.getByRole('button', { name: 'Continue' }).click();
-	expect(await board(page)).toBe(before);
+	await expect(unfinishedGame(page)).toContainText('6×6');
+	await expect(unfinishedGame(page)).toContainText('0:01');
+	await unfinishedGame(page).click();
+	await expect.poll(() => board(page)).toBe(before);
 
-	await page.reload();
+	await page.goto(NEW);
+	await expect(unfinishedGame(page)).toBeVisible();
 	await expect(arrived(page)).toBeHidden();
-	await expect(page.getByText('6×6 puzzle')).toBeVisible();
 });
 
 test('opening the old address again only adds what is new', async ({ context, page }) => {
-	await playAtOldAddress(context, finishTutorialBoard);
+	await playAtOldAddress(context, winGame);
 	for (const times of ['once', 'twice']) {
 		await page.goto(OLD);
 		await expect(page).toHaveURL(`${NEW}/`);
@@ -122,7 +123,7 @@ test('opening the old address again only adds what is new', async ({ context, pa
 		expect(await gamesWon(page), times).toBe(1);
 	}
 
-	await playAtOldAddress(context, finishTutorialBoard);
+	await playAtOldAddress(context, winGame);
 	await page.goto(OLD);
 	await expect(page).toHaveURL(`${NEW}/`);
 	expect(await gamesWon(page)).toBe(2);
@@ -133,25 +134,23 @@ test('statistics are added up, and an unfinished game at the new address stays',
 	page
 }) => {
 	await page.goto(NEW);
-	await finishTutorialBoard(page);
-	await page.getByRole('button', { name: 'Main Menu' }).click();
-	await startAndPause(page, '4×4 - Easy');
+	await winGame(page);
+	await startAndPause(page, 4);
 	await playAtOldAddress(context, async (page) => {
-		await finishTutorialBoard(page);
-		await page.getByRole('button', { name: 'Main Menu' }).click();
-		await startAndPause(page, '9×9 - Expert');
+		await winGame(page);
+		await startAndPause(page, 9);
 	});
 
 	await page.goto(OLD);
 	await expect(page).toHaveURL(`${NEW}/`);
 	expect(await gamesWon(page)).toBe(2);
-	await expect(page.getByText('4×4 puzzle')).toBeVisible();
+	await expect(unfinishedGame(page)).toContainText('4×4');
 });
 
 test('a game that is open at the new address keeps what arrives', async ({ context, page }) => {
-	await playAtOldAddress(context, finishTutorialBoard);
+	await playAtOldAddress(context, winGame);
 	await page.goto(NEW);
-	await expect(page.locator('h1')).toBeVisible();
+	await expect(startPage(page)).toBeVisible();
 
 	const other = await context.newPage();
 	await other.goto(OLD);
@@ -159,18 +158,18 @@ test('a game that is open at the new address keeps what arrives', async ({ conte
 	await other.close();
 
 	await readNews(page);
-	await finishTutorialBoard(page);
+	await winGame(page);
 	await page.reload();
 	expect(await gamesWon(page)).toBe(2);
 });
 
 test('a damaged link changes nothing', async ({ page }) => {
 	await page.goto(NEW);
-	await startAndPause(page, '4×4 - Easy');
+	await startAndPause(page, 4);
 	for (const data of ['', 'nonsense', btoa('{"id":"1","statistics":{"modes":5},"game":{}}')]) {
 		await page.goto('about:blank');
 		await page.goto(`${NEW}/#move=${data}`);
-		await expect(page.getByText('4×4 puzzle')).toBeVisible();
+		await expect(unfinishedGame(page)).toContainText('4×4');
 		await expect(page).toHaveURL(`${NEW}/`);
 		expect(await gamesWon(page)).toBe(0);
 	}
@@ -186,6 +185,7 @@ for (const game of [null, { size: 9 }, { size: 9, sudoku: [[1, {}]] }]) {
 		page
 	}) => {
 		await page.goto(linkWith(game));
+		await readNews(page);
 		await expect(arrived(page)).toBeVisible();
 		expect(await gamesWon(page)).toBe(3);
 	});
@@ -204,17 +204,17 @@ test('a game from a very old version arrives', async ({ page }) => {
 	const mistakes = { current: 1, total: 1 };
 	await page.goto(linkWith({ size: 2, sudoku: cells, remainingNumbers, mistakes }));
 	await readNews(page);
-	await expect(page.getByText('2×2 puzzle')).toContainText('Mistakes: 1');
-	await page.getByRole('button', { name: 'Continue' }).click();
-	await page.locator('[data-cell][data-empty]').click();
+	await unfinishedGame(page).click();
+	await expect(page.getByText('Mistakes: 1')).toBeVisible();
+	await emptyCells(page).click();
 	await page.keyboard.press('1');
-	await expect(page.getByRole('heading', { name: 'Congratulations!' })).toBeVisible();
+	await expect(finishScreen(page)).toBeVisible();
 });
 
 test('someone new is sent on from the old address', async ({ page }) => {
 	await page.goto(OLD);
 	await expect(page).toHaveURL(`${NEW}/`);
-	await expect(page.locator('h1')).toBeVisible();
+	await expect(startPage(page)).toBeVisible();
 	await expect(arrived(page)).toBeHidden();
 });
 
@@ -234,7 +234,7 @@ async function install(page: Page, { on }: { on: 'Android' | 'iPhone' }) {
 const movedWindow = (page: Page) => page.getByRole('dialog', { name: 'SudokuSu has moved' });
 
 test('an installed game shows how to move', async ({ context, page }) => {
-	await playAtOldAddress(context, finishTutorialBoard);
+	await playAtOldAddress(context, winGame);
 	await install(page, { on: 'Android' });
 	await page.goto(OLD);
 	await expect(movedWindow(page)).toBeVisible();
@@ -247,13 +247,13 @@ test('an installed game shows how to move', async ({ context, page }) => {
 
 	await movedWindow(page).getByRole('button', { name: 'Not now' }).click();
 	await expect(movedWindow(page)).toBeHidden();
-	await start(page, '4×4 - Easy');
-	await expect(page).toHaveURL(`${OLD}/`);
+	await start(page, 4);
+	await expect(page).toHaveURL(`${OLD}/play`);
 });
 
 test('an installed game on an iPhone moves with copy and paste', async ({ context, page }) => {
 	await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-	await playAtOldAddress(context, finishTutorialBoard);
+	await playAtOldAddress(context, winGame);
 	const oldGame = page;
 	const newGame = await context.newPage();
 	await install(oldGame, { on: 'iPhone' });

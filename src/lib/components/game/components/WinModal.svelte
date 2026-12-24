@@ -7,21 +7,23 @@
 	import Stars from './Stars.svelte';
 
 	let {
-		size = $bindable(),
-		onReset,
-		onNextDifficulty,
-		onShowMenu
+		size,
+		nextSize,
+		onNewGame,
+		onHome
 	}: {
 		size: Size;
-		onReset: () => void;
-		onNextDifficulty: (size: Size) => void;
-		onShowMenu: () => void;
+		/** Undefined after the largest one */
+		nextSize?: Size;
+		onNewGame: (size: Size) => void;
+		onHome: () => void;
 	} = $props();
 
 	const game = getSudokusuContent();
 
+	// Everything here belongs to the finished board, so it stays the same while the window closes
 	const stars = starsFor(game.mistakes.current);
-	const modeStats = game.statistics.modes[size];
+	const modeStats = game.statistics.modes[game.size as Size];
 	const isNewRecord = modeStats.fastestWin === game.time.timeElapsed;
 
 	// Calculate improvement over average time
@@ -93,23 +95,24 @@
 	</div>
 
 	<div class="flex flex-col gap-3">
-		<button class="rounded bg-blue-500 px-4 py-2 text-white hover:bg-blue-600" onclick={onReset}>
+		<button
+			class="rounded bg-blue-500 px-4 py-2 text-white hover:bg-blue-600"
+			onclick={() => onNewGame(size)}
+		>
 			Play Again
 		</button>
 
-		{#if size < 9}
-			{@const sizes = [2, 4, 6, 8, 9] as Size[]}
-			{@const nextSize = sizes[sizes.indexOf(size) + 1]}
+		{#if nextSize}
 			<button
 				class="rounded bg-green-500 px-4 py-2 text-white hover:bg-green-600"
-				onclick={() => onNextDifficulty(nextSize)}
+				onclick={() => onNewGame(nextSize)}
 			>
 				Try {nextSize}×{nextSize}
 			</button>
 		{/if}
 
-		<button class="rounded bg-gray-500 px-4 py-2 text-white hover:bg-gray-600" onclick={onShowMenu}>
-			Main Menu
+		<button class="rounded bg-gray-500 px-4 py-2 text-white hover:bg-gray-600" onclick={onHome}>
+			Home
 		</button>
 	</div>
 </Dialog>

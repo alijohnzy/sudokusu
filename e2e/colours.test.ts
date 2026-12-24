@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { knowsTutorial, paused, startGame, startPage } from './player';
 
 /** The colour behind an element, as [red, green, blue]. */
 const background = (locator: Locator) =>
@@ -13,34 +14,33 @@ const background = (locator: Locator) =>
 		return [...canvas.getImageData(0, 0, 1, 1).data.slice(0, 3)];
 	});
 
-async function expectColours(page: Page, colours: 'light' | 'dark') {
-	for (const text of [page.getByText(/^Time: /), page.getByRole('heading').first()]) {
+/** Looks at the colours behind these texts. */
+async function expectColours(colours: 'light' | 'dark', ...texts: Locator[]) {
+	for (const text of texts) {
 		await expect
 			.poll(async () => ((await background(text))[0] < 128 ? 'dark' : 'light'))
 			.toBe(colours);
 	}
 }
 
-async function openPauseMenu(page: Page) {
-	await page.getByRole('button', { name: '4×4 - Easy' }).click();
-	await page.getByRole('button', { name: 'Pause', exact: true }).click();
-	await expect(page.getByRole('heading', { name: 'Game Paused' })).toBeVisible();
-}
+const clock = (page: Page) => page.getByText(/^Time: /);
+const heading = (page: Page) => paused(page).getByRole('heading');
 
-test.beforeEach(({ page }) =>
-	page.addInitScript(() => localStorage.setItem('tutorial-completed', 'true'))
-);
+test.beforeEach(({ page }) => knowsTutorial(page));
 
 test('the dark mode button changes the colours, also after reopening', async ({ page }) => {
 	await page.goto('/');
-	await openPauseMenu(page);
-	await expectColours(page, 'light');
+	await startGame(page);
+	await page.getByRole('button', { name: 'Pause', exact: true }).click();
+	await expectColours('light', clock(page), heading(page));
 
 	await page.getByRole('button', { name: 'Light' }).click();
-	await expectColours(page, 'dark');
+	await expectColours('dark', clock(page), heading(page));
 
 	await page.reload();
-	await expectColours(page, 'dark');
+	await expectColours('dark', clock(page), heading(page));
+	await page.goto('/');
+	await expectColours('dark', startPage(page));
 });
 
 test('without a choice the game follows the device', async ({ page }) => {
@@ -48,18 +48,17 @@ test('without a choice the game follows the device', async ({ page }) => {
 	await page.addInitScript(() => localStorage.setItem('sudoku-dark-mode', 'false'));
 	await page.emulateMedia({ colorScheme: 'dark' });
 	await page.goto('/');
-	await expectColours(page, 'dark');
+	await expectColours('dark', startPage(page));
 
 	await page.emulateMedia({ colorScheme: 'light' });
-	await expectColours(page, 'light');
+	await expectColours('light', startPage(page));
 });
 
 for (const colorScheme of ['light', 'dark'] as const) {
 	test(`selecting a cell tints its box in ${colorScheme} mode`, async ({ page }) => {
 		await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
 		await page.goto('/');
-		await page.getByRole('button', { name: '4×4 - Easy' }).click();
-		await expect(page.locator('h1')).toBeHidden();
+		await startGame(page);
 		const colours = async () => {
 			const cells = await page.locator('[data-cell]').all();
 			return Promise.all(

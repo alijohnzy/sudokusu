@@ -148,7 +148,7 @@ async function addToSaved(data: MovedData): Promise<void> {
 
 		const isNewGame = JSON.stringify(before?.game) !== JSON.stringify(data.game);
 		const takesGame = isNewGame && progress(data.game, data.time) > progress(game, time);
-		// The page starts a new board when this is another size than the saved game
+		// Has to fit the saved game, see newGame()
 		if (takesGame) localStorage.setItem('gamemode-size', String(data.game!.size));
 
 		if (!before) {
