@@ -850,6 +850,8 @@ function apply(action) {
 		startedAt = performance.now();
 		return render();
 	}
+	// Somebody just used the number you had ready
+	if (typeof draft === 'number' && usedNear(selected).has(draft)) draft = null;
 	next();
 }
 
@@ -858,10 +860,10 @@ function apply(action) {
 /** The last two cells you selected. Phones also report a double tap for two neighbouring cells. */
 let taps = [];
 const isTried = (i, number) => Boolean(match.wrong[i] & (1 << number));
-/** The numbers already in the box of a cell, which the pad dims */
+/** The numbers already in the row, column and box of a cell, which the pad dims */
 function usedNear(i) {
 	const { units, unitsOf } = Engine.shape(rules.size);
-	return new Set(units[unitsOf[i][2]].map((j) => match.cells[j]).filter(Boolean));
+	return new Set(unitsOf[i].flatMap((u) => units[u]).map((j) => match.cells[j]).filter(Boolean));
 }
 function choose(i) {
 	if (match.sending && isMine()) {
@@ -1045,7 +1047,8 @@ function render() {
 		const n = +key.dataset.n;
 		// The second number of an Extra Move can only go in its own cell
 		const isElsewhere = isMine() && match.second && !guessing && selected !== match.declared;
-		const isTaken = isElsewhere || n > 0 && (used.has(n) || (selected !== null && !match.cells[selected] && isTried(selected, n)));
+		const isMarked = guessing && selected !== null && (rules.marks === 'secret' ? secret[selected].has(n) : draft instanceof Set ? draft.has(n) : n in match.marks[selected]);
+		const isTaken = isElsewhere || n > 0 && !isMarked && (used.has(n) || (selected !== null && !match.cells[selected] && isTried(selected, n)));
 		key.disabled = isTaken;
 		set(key, 'class', `${isTaken ? 'dim' : ''} ${n && n === shown ? 'shown' : ''}`);
 	}
