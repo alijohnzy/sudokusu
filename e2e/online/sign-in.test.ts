@@ -1,23 +1,8 @@
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { startGame } from './player';
-
-const signInButton = (page: Page) => page.getByRole('button', { name: 'Sign in', exact: true });
-const accountButton = (page: Page) => page.getByRole('button', { name: 'Account', exact: true });
-const press = (page: Page, name: string) => page.getByRole('button', { name }).click();
-
-const newName = () => `Ada ${crypto.randomUUID()}`;
-
-/** Test players sign in without Google. The same name is the same player. */
-async function signIn(page: Page, name = newName()) {
-	await page.goto('/');
-	await signInButton(page).click();
-	await page.getByLabel('Test player').fill(name);
-	await press(page, 'Test player');
-	await expect(accountButton(page)).toBeVisible();
-}
+import { expect, test, type BrowserContext } from '@playwright/test';
+import { accountButton, newName, press, signIn, signInButton, signUp, startGame } from '../player';
 
 test('a player signs in, stays signed in, and signs out', async ({ page }) => {
-	await signIn(page);
+	await signUp(page);
 	await page.reload();
 	await accountButton(page).click();
 
@@ -30,7 +15,7 @@ test('a player signs in, stays signed in, and signs out', async ({ page }) => {
 test('signing in and out reaches every tab', async ({ page, context }) => {
 	const otherTab = await context.newPage();
 	await otherTab.goto('/');
-	await signIn(page);
+	await signUp(page);
 	await expect(accountButton(otherTab)).toBeVisible();
 
 	await accountButton(otherTab).click();
@@ -39,7 +24,7 @@ test('signing in and out reaches every tab', async ({ page, context }) => {
 });
 
 test('a player stays signed in without a connection', async ({ page, context }) => {
-	await signIn(page);
+	await signUp(page);
 	await page.evaluate(() => navigator.serviceWorker.ready.then(() => {}));
 
 	await context.setOffline(true);
@@ -60,7 +45,7 @@ test('a player stays signed in without a connection', async ({ page, context }) 
 test('deleting the account signs out every device', async ({ page, browser }) => {
 	const name = newName();
 	const otherDevice = await (await browser.newContext()).newPage();
-	await signIn(page, name);
+	await signUp(page, name);
 	await signIn(otherDevice, name);
 
 	await accountButton(page).click();
@@ -120,6 +105,7 @@ test('a player who comes back from Google is signed in', async ({ page, context,
 	await page.goto('/');
 	await signInButton(page).click();
 	await press(page, 'Sign in with Google');
+	await press(page, 'Stay hidden');
 	await expect(accountButton(page)).toBeVisible();
 	await expect(page).toHaveURL('/');
 	// Only the browser that started this sign-in can finish it

@@ -20,7 +20,7 @@ const auth = setupConvexAuth({
 	...LIFETIMES
 });
 
-export const { signOut, refreshSession, isAuthenticated } = auth;
+export const { signOut, refreshSession } = auth;
 
 export const { startSignInWithGoogle, completeSignInWithGoogle } = setupGoogle(auth, {
 	component: components.authGoogle,

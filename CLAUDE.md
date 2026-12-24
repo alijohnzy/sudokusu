@@ -33,7 +33,7 @@ bun run vitest run --project client   # real Chromium: src/**/*.svelte.{test,spe
 bun run playwright test e2e/clock.test.ts
 ```
 
-Playwright has two projects: `alone` is the game as it is live, without a backend, and `online` has one (`sign-in.test.ts`). Stop your own `bun run backend` before testing, because both use port 3210.
+Playwright has two projects: `alone` is the game as it is live, without a backend, and `online` has one (`e2e/online/`). Stop your own `bun run backend` before testing, because both use port 3210.
 
 `e2e/player.ts` has the steps that the browser tests share, like starting and finishing a game.
 
@@ -51,7 +51,7 @@ There are three routes for the game, all with `ssr = false`. Everything they sho
 - Change pages with `travel()` (`utils/travel.ts`). It lets the element with `view-transition-name: game` grow or shrink into the one on the other page, and lets taps through meanwhile.
 - The clock starts when a player opens `/play` from the start page, and stays paused after a reload, the Back button, or sharing.
 
-**The rules of the game are plain functions in `src/lib/rules/`**: making and checking boards, the links of Levels, and Stars. They know nothing about screens, storage or Svelte, because the server will use them too. Their tests run in Bun without a browser. The words come from `GLOSSARY.md`.
+**The rules of the game are plain functions in `src/lib/rules/`**: making and checking boards, the links of Levels, Stars and Nicknames. They know nothing about screens, storage or Svelte, because the server will use them too. Their tests run in Bun without a browser. The words come from `GLOSSARY.md`.
 
 **`Player` has everything on the device, `SudokuGame` has one board.** Both are classes in `ts/`, shared through context (`ts/index.ts`).
 
@@ -123,6 +123,13 @@ There are three routes for the game, all with `ssr = false`. Everything they sho
 - Google is asked for the account number only. The package would ask for the name, email and photo too.
 - The sign-in is saved in `localStorage` under a fixed name. Changing the name signs everybody out.
 - Without a connection a player stays signed in. Convex gives up for good when renewing fails once, so `#fetchToken` never fails and keeps trying.
+
+**Nicknames** (`rules/nickname.ts`, `NicknameForm.svelte`). `players.nickname` in the backend has three states: missing until the player chooses, `null` for a hidden player, or the name. The game asks for as long as it is missing.
+
+- Every public list must leave out players without a Nickname, and look the name up when it is shown.
+- The backend alone decides whether a Nickname is possible: the rules, the blocked words (`blockedWords.ts`), one player per `nicknameKey`, and 5 changes a day (`limits.ts`). Hiding is never limited.
+- Save a Nickname only with `saveNickname`, which keeps `nicknameKey` right.
+- The owner renames, hides and deletes players with the functions in `owner.ts`, such as `bun run convex run owner:hide '{"nickname":"…"}'`. Everything a player gets in the backend has to go in `deletePlayer`.
 
 **About and Privacy** (`src/routes/about`, `src/routes/privacy`, `TextPage.svelte`) are prerendered and work without JavaScript. Links from the game to them need `data-sveltekit-reload`. The privacy page makes promises: a change to what is saved, sent or loaded from elsewhere must change its text and date too. `e2e/pages.test.ts` fails when the game sends something or contacts another server.
 
