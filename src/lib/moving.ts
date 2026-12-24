@@ -5,17 +5,16 @@ import {
 	GAME_STORE,
 	loadTime
 } from './components/game/ts/indexedDB.ts';
+import { add, addStatistics, number } from './components/game/ts/statistics.ts';
 import {
-	DEFAULT_MODE_STATS,
 	DEFAULT_STATISTICS,
-	type ModeStats,
 	type MovedData,
 	type SavedGame,
 	type Statistics,
 	type TimeCount
 } from './components/game/ts/types.ts';
 import { markNewsUnread } from './news.ts';
-import { BOX, type Size } from './rules/board.ts';
+import { BOX } from './rules/board.ts';
 
 // The game moved from sudokusu.vercel.app to sudokusu.app. A browser keeps the data of each address
 // apart, so the old one sends it along in the link, behind the #. Browsers never send that part to
@@ -174,36 +173,4 @@ async function addToSaved(data: MovedData): Promise<void> {
 function progress(game?: SavedGame | null, time?: TimeCount): number {
 	if (!game || !time?.timeElapsed) return 0;
 	return game.remainingNumbers.some(([, count]) => count > 0) ? 2 : 1;
-}
-
-const number = (value: unknown) => (Number.isFinite(value) ? (value as number) : 0);
-
-/** Adds what is new since the last time, rounded because decimals do not add up exactly. */
-const add = (here: unknown, there: unknown, before: unknown) =>
-	Math.round((number(here) + Math.max(0, number(there) - number(before))) * 1000) / 1000;
-
-function addStatistics(
-	here: Statistics | undefined,
-	there: Statistics,
-	before: Statistics | undefined
-): Statistics {
-	const addMode = (size: Size): ModeStats => {
-		const [ours, theirs, last] = [here, there, before].map((all) => all?.modes[size]);
-		const keys = Object.keys(DEFAULT_MODE_STATS) as (keyof ModeStats)[];
-		const sums = keys.map((key) => [key, add(ours?.[key], theirs?.[key], last?.[key])]);
-		// 0 and null both mean that no board was finished yet
-		const wins = [ours, theirs]
-			.flatMap((mode) => [mode?.fastestWin, mode?.longestWin])
-			.filter((time) => number(time) > 0) as number[];
-		return {
-			...Object.fromEntries(sums),
-			fastestWin: wins.length ? Math.min(...wins) : null,
-			longestWin: wins.length ? Math.max(...wins) : null
-		};
-	};
-	return {
-		modes: { 2: addMode(2), 4: addMode(4), 6: addMode(6), 8: addMode(8), 9: addMode(9) },
-		totalMistakes: add(here?.totalMistakes, there.totalMistakes, before?.totalMistakes),
-		totalGamesWon: add(here?.totalGamesWon, there.totalGamesWon, before?.totalGamesWon)
-	};
 }

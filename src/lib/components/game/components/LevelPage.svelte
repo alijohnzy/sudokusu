@@ -7,11 +7,12 @@ was started before opens on its paused board.
 	import { untrack } from 'svelte';
 	import type { Level } from '#lib/rules/level.ts';
 	import { starsFor } from '#lib/rules/stars.ts';
-	import { getPlayer, setSudokusuContent, SudokuGame } from '../ts';
+	import { getPlayer, setSudokusuContent } from '../ts';
 	import Sudoku from '../Sudoku.svelte';
 	import { formatTime } from '../utils/formatTime';
 	import { change, travel } from '../utils/travel';
 	import Logo from './Logo.svelte';
+	import ResultNote from './ResultNote.svelte';
 	import ShareButton from './ShareButton.svelte';
 	import Stars from './Stars.svelte';
 
@@ -20,11 +21,15 @@ was started before opens on its paused board.
 	const player = getPlayer();
 	// Another Level gets a page of its own
 	const { path, size } = untrack(() => level);
-	const game = setSudokusuContent(
-		player.startedLevels.get(path) ?? new SudokuGame(player, path, size)
-	);
+	const game = setSudokusuContent(player.levelGame(path, size));
 	const result = $derived(player.results.get(path));
 	let isBoardOpen = $state(player.startedLevels.has(path));
+
+	// What the player does on another device arrives here too
+	$effect(() => {
+		if (player.startedLevels.has(path)) isBoardOpen = true;
+		else if (result && !game.isReplay && !game.isPuzzleComplete()) isBoardOpen = false;
+	});
 
 	function start() {
 		if (isBoardOpen) return;
@@ -70,6 +75,7 @@ was started before opens on its paused board.
 						<p class="font-bold tabular-nums">{formatTime(result.time, { tenths: true })}</p>
 					</div>
 				</section>
+				<ResultNote {path} />
 			{/if}
 
 			<button

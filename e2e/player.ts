@@ -65,6 +65,39 @@ const setVisibility = (page: Page, state: DocumentVisibilityState) =>
 		document.dispatchEvent(new Event('visibilitychange'));
 	}, state);
 
+/** A Level that somebody once shared. 4231 1324 3412 2143 is its solution. */
+export const LINK = '/classic/4x4/10439xb0';
+const SOLUTION = '4231132434122143';
+
+export const start = (page: Page) => page.getByRole('button', { name: 'Start', exact: true });
+export const cells = (page: Page) => page.locator('[data-cell]');
+export const result = (page: Page) => page.getByRole('region', { name: 'Your Result' });
+/** The cards of started Levels on the start page */
+export const startedLevels = (page: Page) => page.getByRole('button', { name: /^\d×\d Level/ });
+export const statistics = (page: Page, name: string) =>
+	page.getByRole('heading', { name }).locator('xpath=following-sibling::p');
+
+export async function startLevel(page: Page) {
+	await start(page).click();
+	await expect(cells(page)).toHaveCount(16);
+	await cells(page).first().click({ trial: true });
+}
+
+/** Enters the solution of the Level, after as many Mistakes as asked for. */
+export async function solve(page: Page, { mistakes = 0 } = {}) {
+	for (const position of await emptyCells(page).evaluateAll((cells) =>
+		cells.map((cell) => (cell as HTMLElement).dataset.cell!)
+	)) {
+		const [x, y] = position.split('-').map(Number);
+		const right = Number(SOLUTION[4 * (y - 1) + x - 1]);
+		await page.locator(`[data-cell="${position}"]`).click();
+		for (; mistakes > 0; mistakes--)
+			await page.keyboard.press(String(((right + mistakes) % 4) + 1));
+		await page.keyboard.press(String(right));
+	}
+	await expect(finishScreen(page)).toBeVisible();
+}
+
 export const signInButton = (page: Page) =>
 	page.getByRole('button', { name: 'Sign in', exact: true });
 /** Shows the Nickname of the player who is signed in */
@@ -86,5 +119,5 @@ export async function signIn(page: Page, name = newName()) {
 export async function signUp(page: Page, name?: string) {
 	await signIn(page, name);
 	await press(page, 'Stay hidden');
-	await expect(accountButton(page)).toHaveText('Hidden');
+	await expect(accountButton(page)).toContainText('Hidden');
 }

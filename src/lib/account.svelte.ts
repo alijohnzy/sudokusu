@@ -33,9 +33,12 @@ export class Account {
 	#session: AuthState = $state.raw({ isLoading: true, isAuthenticated: false, token: null });
 	/** Stays true without a connection, for as long as the sign-in lasts */
 	isSignedIn = $derived(this.#session.isAuthenticated);
+	/** False while the sign-in of this device is still being opened */
+	isSignedOut = $derived(!this.#session.isLoading && !this.#session.isAuthenticated);
+	/** Only there while signed in. Without the internet it waits and connects again by itself. */
+	connection: Connection | null = $state.raw(null);
 
 	#auth: AuthClient;
-	#connection: ConvexClient | null = null;
 
 	constructor(private url: string) {
 		this.#auth = new AuthClient({
@@ -46,14 +49,17 @@ export class Account {
 			authApi: {
 				refreshSession: (refreshToken) =>
 					this.#call((http, api) => http.mutation(api.auth.refreshSession, { refreshToken })),
+				// This device does not wait for the answer, because it has to forget the sign-in at once
 				signOut: async (refreshToken) => {
-					await this.#call((http, api) => http.mutation(api.auth.signOut, { refreshToken }));
+					this.#call((http, api) => http.mutation(api.auth.signOut, { refreshToken })).catch(
+						() => {}
+					);
 				}
 			}
 		});
 		this.#auth.subscribe(() => {
 			this.#session = this.#auth.getSnapshot();
-			if (!this.#session.isLoading && !this.isSignedIn) this.#update(undefined, false);
+			if (this.isSignedOut) this.#update(undefined, false);
 			this.#connect();
 		});
 	}
@@ -105,6 +111,10 @@ export class Account {
 			await http.mutation(api.players.deleteAccount, {});
 			await this.#auth.signOut();
 		});
+
+	/** Whether somebody deleted this account on another device. False when that is not known. */
+	isDeleted = (player: string): Promise<boolean> =>
+		this.#call((http, api) => http.query(api.players.isDeleted, { player })).catch(() => false);
 
 	async #finishSignIn({ code, state, problem }: AnswerOfGoogle): Promise<void> {
 		// The player pressed Cancel
@@ -161,18 +171,19 @@ export class Account {
 
 	/** Stays connected while signed in, to notice what the player does on another device. */
 	async #connect(): Promise<void> {
-		if (this.isSignedIn === !!this.#connection) return;
+		if (this.isSignedIn === !!this.connection) return;
 		const { ConvexClient, api } = await import('./backend.ts');
-		if (this.isSignedIn && !this.#connection) {
-			this.#connection = new ConvexClient(this.url, { initialAuthTokenReuse: true });
-			this.#connection.setAuth(this.#fetchToken);
-			this.#connection.onUpdate(api.players.me, {}, (me) => {
+		if (this.isSignedIn && !this.connection) {
+			const client = new ConvexClient(this.url, { initialAuthTokenReuse: true });
+			client.setAuth(this.#fetchToken);
+			client.onUpdate(api.players.me, {}, (me) => {
 				if (me) this.#update(me.nickname, me.nickname === undefined);
 				else this.#auth.signOut();
 			});
-		} else if (!this.isSignedIn && this.#connection) {
-			this.#connection.close();
-			this.#connection = null;
+			this.connection = { client, api };
+		} else if (!this.isSignedIn && this.connection) {
+			this.connection.client.close();
+			this.connection = null;
 		}
 	}
 
@@ -194,6 +205,10 @@ function savedNickname(): string | null | undefined {
 }
 
 type Backend = typeof import('./backend.ts');
+export interface Connection {
+	client: ConvexClient;
+	api: Backend['api'];
+}
 type Http = InstanceType<Backend['ConvexHttpClient']>;
 
 /** Without this, Google also sends the name, email and photo, and picks the last account by itself. */

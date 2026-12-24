@@ -48,6 +48,8 @@ export interface SavedGame {
 export interface SavedLevel extends SavedGame {
 	timeElapsed: number;
 	playedAt: number;
+	/** The time of the place that the account has */
+	sentTime?: number;
 }
 
 /** How a player finished a Level the first time */
@@ -55,6 +57,31 @@ export interface Result {
 	mistakes: number;
 	/** In seconds, cut to tenths */
 	time: number;
+	/** The account has given its answer. Missing for as long as the Result has to be sent. */
+	isSent?: boolean;
+	/** Why this is not what the player played, see src/convex/sync.ts */
+	note?: 'KNOWN' | 'SAVED_PLACE' | 'TOO_FAST' | 'BROKEN';
+}
+
+/** Where a player stopped in a started Level, for their other devices */
+export interface Place {
+	level: string;
+	/** Every cell in reading order, with 0 for an empty one */
+	numbers: number[];
+	pencilMarks: number[][];
+	time: number;
+	mistakes: number;
+}
+
+/** What this device knows about the account of the player */
+export interface SavedAccount {
+	player: string;
+	/** What the statistics of this device are called in the account */
+	device: string;
+	/** Of every device, as the account has them */
+	statistics: Record<string, Statistics>;
+	/** This device has every Result that the account got before this moment */
+	resultsUntil: number;
 }
 
 export interface ModeStats {

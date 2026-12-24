@@ -12,7 +12,7 @@
 	const player = getPlayer();
 
 	function getStarDistribution(mode: Size) {
-		const stats = player.statistics.modes[mode];
+		const stats = player.totals.modes[mode];
 		return [
 			{ stars: 4, count: stats.perfectGames },
 			{ stars: 3, count: stats.threeStarGames },
@@ -22,12 +22,12 @@
 	}
 
 	function totalTime(currentMode: Size) {
-		return formatTime(player.statistics.modes[currentMode].totalPlayTime) || '00:00';
+		return formatTime(player.totals.modes[currentMode].totalPlayTime) || '00:00';
 	}
 
 	function bestTime(currentMode: Size) {
-		return player.statistics.modes[currentMode].fastestWin
-			? formatTime(player.statistics.modes[currentMode].fastestWin, { tenths: true })
+		return player.totals.modes[currentMode].fastestWin
+			? formatTime(player.totals.modes[currentMode].fastestWin, { tenths: true })
 			: '--:--';
 	}
 </script>
@@ -49,7 +49,7 @@
 	</div>
 
 	<svelte:boundary>
-		{@const stat = player.statistics}
+		{@const stat = player.totals}
 		<!-- Overall Stats -->
 		{#if !currentMode}
 			<div class="grid grid-cols-2 gap-4">

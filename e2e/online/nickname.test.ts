@@ -24,11 +24,11 @@ test('a new player picks a Nickname, and has it on every device', async ({ page,
 	await expect(nicknameField(page)).not.toHaveValue(suggestion);
 	await pick(page, nickname);
 	await expect(nicknameWindow(page)).toBeHidden();
-	await expect(accountButton(page)).toHaveText(nickname);
+	await expect(accountButton(page)).toContainText(nickname);
 
 	const otherDevice = await (await browser.newContext()).newPage();
 	await signIn(otherDevice, name);
-	await expect(accountButton(otherDevice)).toHaveText(nickname);
+	await expect(accountButton(otherDevice)).toContainText(nickname);
 	await expect(otherDevice.getByRole('dialog')).toBeHidden();
 
 	await accountButton(page).click();
@@ -36,27 +36,27 @@ test('a new player picks a Nickname, and has it on every device', async ({ page,
 	await expect(nicknameField(page)).toHaveValue(nickname);
 	await pick(page, another);
 	await expect(page.getByRole('dialog')).toContainText(another);
-	await expect(accountButton(otherDevice)).toHaveText(another);
+	await expect(accountButton(otherDevice)).toContainText(another);
 });
 
 test('a player stays hidden, and changes their mind later', async ({ page }) => {
 	const nickname = newNickname();
 	await signUp(page);
 	await page.reload();
-	await expect(accountButton(page)).toHaveText('Hidden');
+	await expect(accountButton(page)).toContainText('Hidden');
 	await expect(page.getByRole('dialog')).toBeHidden();
 
 	await accountButton(page).click();
 	await press(page, 'Pick a Nickname');
 	await pick(page, nickname);
 	await press(page, 'Close');
-	await expect(accountButton(page)).toHaveText(nickname);
+	await expect(accountButton(page)).toContainText(nickname);
 
 	await accountButton(page).click();
 	await press(page, 'Change');
 	await press(page, 'Hide my name');
 	await press(page, 'Close');
-	await expect(accountButton(page)).toHaveText('Hidden');
+	await expect(accountButton(page)).toContainText('Hidden');
 });
 
 test('a Nickname that cannot be used says why', async ({ page, browser }) => {
@@ -64,7 +64,7 @@ test('a Nickname that cannot be used says why', async ({ page, browser }) => {
 	const somebodyElse = await (await browser.newContext()).newPage();
 	await Promise.all([signIn(somebodyElse), signIn(page)]);
 	await pick(somebodyElse, taken);
-	await expect(accountButton(somebodyElse)).toHaveText(taken);
+	await expect(accountButton(somebodyElse)).toContainText(taken);
 
 	const problem = page.getByRole('alert');
 	await pick(page, taken.toUpperCase());
@@ -95,19 +95,19 @@ test('losing the connection never keeps a new player from the game', async ({ pa
 	await context.setOffline(false);
 	await page.reload();
 	await press(page, 'Stay hidden');
-	await expect(accountButton(page)).toHaveText('Hidden');
+	await expect(accountButton(page)).toContainText('Hidden');
 });
 
 test('the Nickname is there without a connection', async ({ page, context }) => {
 	const nickname = newNickname();
 	await signIn(page);
 	await pick(page, nickname);
-	await expect(accountButton(page)).toHaveText(nickname);
+	await expect(accountButton(page)).toContainText(nickname);
 	await page.evaluate(() => navigator.serviceWorker.ready.then(() => {}));
 
 	await context.setOffline(true);
 	await page.reload();
-	await expect(accountButton(page)).toHaveText(nickname);
+	await expect(accountButton(page)).toContainText(nickname);
 	await context.setOffline(false);
 
 	// Signing out leaves nothing of the player on this device

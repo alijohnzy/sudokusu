@@ -38,7 +38,7 @@
 		<h2 class="mb-4 text-xl font-bold dark:text-white">Game Paused</h2>
 		<div class="mb-4 text-sm dark:text-gray-300">
 			<p>Current Game: {formatTime(game.timeElapsed)}</p>
-			<p>Total Playtime: {formatTime(player.totalTime)}</p>
+			<p>Total Playtime: {formatTime(player.allTime)}</p>
 			<p class="mt-2">Current Mistakes: {game.mistakes.current}</p>
 		</div>
 
