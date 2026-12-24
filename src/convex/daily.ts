@@ -3,13 +3,17 @@ import { v } from 'convex/values';
 import { makeBoard, type Cells, type Size } from '../lib/rules/board.ts';
 import { addDays, dailyPath, dayOf, keptSince, readDaily } from '../lib/rules/daily.ts';
 import { levelAt, LEVEL_SIZES } from '../lib/rules/level.ts';
+import { monthOf } from '../lib/rules/points.ts';
 import { internal } from './_generated/api';
 import { internalMutation, query, type MutationCtx, type QueryCtx } from './_generated/server';
 import { findMyPlace, summarize } from './leaderboards';
+import { readMonth, vMonth } from './monthlyRanking';
 
 /** For how many days the boards are ready before they are needed */
 const AHEAD = 7;
 const BATCH = 100;
+/** How many players of the Monthly Ranking the start page shows */
+const TOP = 3;
 
 const vPlace = v.union(v.number(), v.null());
 
@@ -32,7 +36,8 @@ export const today = query({
 					place: vPlace
 				})
 			),
-			yesterday: v.array(v.object({ level: v.string(), place: vPlace }))
+			yesterday: v.array(v.object({ level: v.string(), place: vPlace })),
+			ranking: vMonth
 		}),
 		v.null()
 	),
@@ -65,7 +70,8 @@ export const today = query({
 					level,
 					place: await findMyPlace(ctx, level)
 				}))
-			)
+			),
+			ranking: await readMonth(ctx, monthOf(day), day, TOP)
 		};
 	}
 });

@@ -77,7 +77,8 @@ test('signing in after a Daily Level still gets a place for it', async ({ page }
 	await page.goto(dailyPath(dayOf(Date.now()), 4));
 	await finish(page);
 	await signIn(page);
-	await expect(card(page, 4)).toContainText(/0:\d\d\.\d ?Finished/);
+	// The second one when this test is the first to finish it
+	await expect(card(page, 4)).toContainText(/0:\d\d\.\d ?(Finished|Nobody else yet)/);
 	await pick(page, newNickname());
 	await expect(card(page, 4)).toContainText(/0:\d\d\.\d, \d+(st|nd|rd|th)/);
 	await expect(section(page)).toContainText('1-day streak. Safe for today.');

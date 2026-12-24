@@ -20,3 +20,12 @@ export const ranking = ({ time, mistakes }: { time: number; mistakes: number }) 
 	time,
 	mistakes
 ];
+
+/** The places in a sorted list. Equal ones share a place, and the next one does not move up: 1, 1, 3. */
+export function placesOf(rows: { ranking: number[] }[]): number[] {
+	let place = 1;
+	return rows.map(({ ranking }, i) => {
+		if (`${ranking}` !== `${rows[i - 1]?.ranking}`) place = i + 1;
+		return place;
+	});
+}

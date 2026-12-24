@@ -43,11 +43,12 @@ Browser tests need `bunx playwright install chromium` once per Playwright versio
 
 ## Architecture
 
-There are four routes for the game, all with `ssr = false`. Everything they show lives in `src/lib/components/game/`, except the rules.
+There are five routes for the game, all with `ssr = false`. Everything they show lives in `src/lib/components/game/`, except the rules.
 
 - `/` renders `StartPage.svelte`.
 - `/play` renders `Sudoku.svelte` with the normal game, and goes to `/` when there is none.
 - `/classic/[size]/[board]` and `/daily/[day]/[size]` are Levels. They render `LevelPage.svelte`, and `Sudoku.svelte` once the Attempt is started.
+- `/ranking` renders `RankingPage.svelte`, and does not exist without a backend.
 - Change pages with `travel()` (`utils/travel.ts`). It lets the element with `view-transition-name: game` grow or shrink into the one on the other page, and lets taps through meanwhile.
 - The clock starts when a player opens `/play` from the start page, and stays paused after a reload, the Back button, or sharing.
 
@@ -145,6 +146,7 @@ There are four routes for the game, all with `ssr = false`. Everything they show
 **Leaderboards** (`Leaderboard.svelte`, `src/convex/leaderboards.ts`) are on the page of a Level and on its finish screen, and only there while there is a backend. They are live for as long as they are on the screen: `account.follow` gives visitors a connection too, which closes afterwards.
 
 - **Only `leaderboards.ts` writes to `results`.** The place of a player and the number of players come from the aggregate component, which has to change in the same step as the Result. Never change or delete a row by hand in the dashboard, and use `owner:removeResult` for one that cannot be real.
+- Finishes at the very same moment get in each other's way there. Convex tries such a save again by itself, and when it gives up, the game sends it again later. If this ever happens often, the README of `@convex-dev/aggregate` describes "queued writes".
 - Each Result stores its `ranking`, a list of numbers with the lowest first. One index sorts by it, so another Game Mode only needs numbers of its own.
 - `isPublic` says whether the player has a Nickname. Hiding, showing and deleting a player go through 100 Results at a time. The list looks up every Nickname, so a hidden player is gone from it at once, and the numbers follow.
 - Hidden and signed-out players see their own row with `nickname: null`, which the game marks as only visible to them. The device sends its own Result along for as long as the account does not have it.
@@ -156,8 +158,15 @@ There are four routes for the game, all with `ssr = false`. Everything they show
 - The address, `/daily/2026-12-24/9x9`, does not hold the board, because nobody may see it before its day. So `levelAt` knows only shared Levels, and `findLevel` finds any Level, in the game and in the backend. The device keeps the Givens under `board:<path>`, to play without a connection.
 - `keepUp` makes the boards for a week ahead and opens the ones of today. It runs at midnight and every hour, and running it again changes nothing. Queries never read the clock: they go by `isOpen`, because Convex would keep giving the old answer.
 - A started Daily Level goes away after 30 days, on the device and in the account. Results stay.
-- The start page asks for the numbers when it opens, and is not live. `account.ask` asks one question and gives up after 5 seconds.
+- The start page asks for the numbers when it opens, and is not live. `account.ask` asks one question and gives up after 5 seconds. `utils/keepAsking.svelte.ts` says when to ask again, for example when a Result has arrived in the account.
 - `utils/day.svelte.ts` has everything on the screen that depends on the time of day.
+
+**The Monthly Ranking** (`MonthlyRanking.svelte`, `RankingPage.svelte`, `src/convex/monthlyRanking.ts`, `src/lib/rules/points.ts`) adds up the Points of all Daily Levels in a calendar month, by UTC. The start page shows the first three.
+
+- `monthlyPoints` has one row for each player and month. `addResult` and `removeResult` in `leaderboards.ts` change it in the same step as the Result, so nothing else may write there.
+- Shared Levels never earn Points, because anyone could make endless boards and solve them signed out first.
+- A month is over when the boards of the next one open, so its ranking is final. The Streak only shows for this month, because it goes on.
+- It looks like a Leaderboard: both use `RankedList.svelte` for the rows and `JoinList.svelte` for the way onto the list.
 
 **About and Privacy** (`src/routes/about`, `src/routes/privacy`, `TextPage.svelte`) are prerendered and work without JavaScript. Links from the game to them need `data-sveltekit-reload`. The privacy page makes promises: a change to what is saved, sent or loaded from elsewhere must change its text and date too. `e2e/pages.test.ts` fails when the game sends something or contacts another server.
 

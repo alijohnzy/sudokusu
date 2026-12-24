@@ -243,6 +243,29 @@ test('only the first Result of a Level counts, and the game says so', async ({ p
 	await expect(note(other)).toContainText('only the first Result counts');
 });
 
+test('a Result that the backend could not take is sent again', async ({ page }) => {
+	let failures = 0;
+	await page.routeWebSocket(/./, (connection) => {
+		const server = connection.connectToServer();
+		connection.onMessage((message) => {
+			const { type, udfPath, requestId } = JSON.parse(String(message));
+			if (type !== 'Mutation' || !/^sync(\.js)?:save$/.test(udfPath) || failures === 2)
+				return server.send(message);
+			failures++;
+			const answer = { type: 'MutationResponse', requestId, success: false };
+			connection.send(JSON.stringify({ ...answer, result: 'Too busy', logLines: [] }));
+		});
+	});
+	await finishLevel(page);
+	await signUp(page);
+	await expect(accountButton(page)).toContainText('1 game waiting');
+	await expect.poll(() => failures).toBe(1);
+	await page.clock.fastForward(9000);
+	await expect.poll(() => failures).toBe(2);
+	await page.clock.fastForward(9000);
+	await expect(accountButton(page)).toContainText('Synced');
+});
+
 test('a Result that is too fast does not count', async ({ page }) => {
 	await signUp(page);
 	await page.clock.pauseAt(Date.now() + 60_000);

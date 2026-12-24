@@ -8,6 +8,7 @@ was started before opens on its paused board.
 	import { account } from '#lib/account.svelte.ts';
 	import { readDaily } from '#lib/rules/daily.ts';
 	import type { Level } from '#lib/rules/level.ts';
+	import { pointsPerStar } from '#lib/rules/points.ts';
 	import { starsFor } from '#lib/rules/stars.ts';
 	import { getPlayer, setSudokusuContent } from '../ts';
 	import Sudoku from '../Sudoku.svelte';
@@ -30,6 +31,7 @@ was started before opens on its paused board.
 	const left = $derived(daily && timeLeft(daily.day));
 	// Somebody who came by a link gets to know the other ones too
 	if (daily && account && !player.daily.today) player.daily.update(account);
+	const perStar = pointsPerStar(size);
 	const isOver = $derived(daily !== null && !left);
 	const result = $derived(player.results.get(path));
 	let isBoardOpen = $state(player.startedLevels.has(path));
@@ -67,7 +69,8 @@ was started before opens on its paused board.
 				{#if !daily}
 					Everyone who opens this link gets the same board.
 				{:else if left}
-					Everyone gets this board today. It counts for another {left}.
+					Everyone gets this board today. It counts for another {left}, and each Star earns
+					{perStar === 1 ? '1 Point' : `${perStar} Points`}.
 				{:else}
 					{dayName(daily.day)}. This day has ended, and its Leaderboard is final.
 				{/if}
