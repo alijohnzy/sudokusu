@@ -1,0 +1,201 @@
+// What the devices of a player share: statistics, started Levels and Results.
+import { getAuthUserId } from '@convex-dev/auth/server';
+import { ConvexError, v, type Infer } from 'convex/values';
+import { BOX } from '../lib/rules/board.ts';
+import { levelAt } from '../lib/rules/level.ts';
+import { cutToTenths, shortestTime } from '../lib/rules/result.ts';
+import type { Id } from './_generated/dataModel';
+import { mutation, query, type MutationCtx, type QueryCtx } from './_generated/server';
+import { limits } from './limits';
+import { signedInPlayer } from './players';
+import { vPlace, vResult, vStatistics } from './schema';
+
+type Result = Infer<typeof vResult>;
+type Place = Infer<typeof vPlace>;
+
+/** Why a Result is not the one that the device sent */
+const vNote = v.union(
+	/** An earlier Result of this Level counts */
+	v.literal('KNOWN'),
+	/** The place in the account had more time or Mistakes, so those count */
+	v.literal('SAVED_PLACE'),
+	/** Refused */
+	v.literal('TOO_FAST'),
+	v.literal('BROKEN')
+);
+const vAnswer = vResult.extend({ note: v.optional(vNote) });
+type Answer = Infer<typeof vAnswer>;
+
+/** How many Results a device gets at once */
+const BATCH = 1000;
+/** Results are not always saved in the order of their time, so a device gets the last ones again. */
+const OVERLAP = 60_000;
+
+/** Everything in the account that a device needs. `known` is what it already has. */
+export const changes = query({
+	args: { known: v.optional(v.object({ player: v.string(), resultsUntil: v.number() })) },
+	returns: v.union(
+		v.object({
+			player: v.id('players'),
+			/** By device */
+			statistics: v.record(v.string(), vStatistics),
+			startedLevels: v.array(vPlace),
+			/** Only the new ones, oldest first */
+			results: v.array(vResult),
+			resultsUntil: v.number(),
+			hasMore: v.boolean()
+		}),
+		v.null()
+	),
+	handler: async (ctx, { known }) => {
+		const player = await getAuthUserId<'players'>(ctx);
+		if (!player) return null;
+
+		const until = known?.player === player ? known.resultsUntil : 0;
+		const [devices, places, results] = await Promise.all([
+			ctx.db
+				.query('deviceStatistics')
+				.withIndex('by_player_device', (q) => q.eq('player', player))
+				.collect(),
+			ctx.db
+				.query('startedLevels')
+				.withIndex('by_player_level', (q) => q.eq('player', player))
+				.collect(),
+			ctx.db
+				.query('results')
+				.withIndex('by_player', (q) => q.eq('player', player).gt('_creationTime', until - OVERLAP))
+				.take(BATCH)
+		]);
+		return {
+			player,
+			statistics: Object.fromEntries(devices.map(({ device, statistics }) => [device, statistics])),
+			startedLevels: places.map(({ level, numbers, pencilMarks, time, mistakes }) => ({
+				level,
+				numbers,
+				pencilMarks,
+				time,
+				mistakes
+			})),
+			results: results.map(({ level, time, mistakes }) => ({ level, time, mistakes })),
+			resultsUntil: Math.max(until, results.at(-1)?._creationTime ?? 0),
+			hasMore: results.length === BATCH
+		};
+	}
+});
+
+/**
+ * Saves what a device has. Sending the same again changes nothing. The answer has the Results as
+ * they count now, and leaves out the ones that have to wait.
+ */
+export const save = mutation({
+	args: {
+		/** Made up by the device when somebody signs in */
+		device: v.string(),
+		statistics: vStatistics,
+		startedLevels: v.array(vPlace),
+		results: v.array(vResult)
+	},
+	returns: v.array(vAnswer),
+	handler: async (ctx, { device, statistics, startedLevels, results }) => {
+		const player = await signedInPlayer(ctx);
+		await saveStatistics(ctx, player, device, statistics);
+		const answers: Answer[] = [];
+		for (const result of results) {
+			const answer = await saveResult(ctx, player, result);
+			if (answer) answers.push(answer);
+		}
+		for (const place of startedLevels) await savePlace(ctx, player, place);
+		return answers;
+	}
+});
+
+async function saveStatistics(
+	ctx: MutationCtx,
+	player: Id<'players'>,
+	device: string,
+	statistics: Infer<typeof vStatistics>
+): Promise<void> {
+	const isKnownSize = (size: string) => size in BOX;
+	if (device.length > 36 || !Object.keys(statistics.modes).every(isKnownSize))
+		throw new ConvexError('BROKEN');
+	const known = await ctx.db
+		.query('deviceStatistics')
+		.withIndex('by_player_device', (q) => q.eq('player', player).eq('device', device))
+		.unique();
+	if (known) await ctx.db.patch('deviceStatistics', known._id, { statistics });
+	else await ctx.db.insert('deviceStatistics', { player, device, statistics });
+}
+
+/** Null when the player has finished too many in the last hour. */
+async function saveResult(
+	ctx: MutationCtx,
+	player: Id<'players'>,
+	sent: Result
+): Promise<Answer | null> {
+	const { level } = sent;
+	const board = levelAt(level);
+	if (!board || !isTime(sent.time) || !isCount(sent.mistakes)) return { ...sent, note: 'BROKEN' };
+	const result = { ...sent, time: cutToTenths(sent.time) };
+
+	const known = await findResult(ctx, player, level);
+	if (known) {
+		const isSame = known.time === result.time && known.mistakes === result.mistakes;
+		return {
+			level,
+			time: known.time,
+			mistakes: known.mistakes,
+			...(!isSame && { note: 'KNOWN' })
+		};
+	}
+	if (sent.time < shortestTime(board.givens)) return { ...sent, note: 'TOO_FAST' };
+	const { ok } = await limits.limit(ctx, 'finishLevel', { key: player });
+	if (!ok) return null;
+
+	const place = await findPlace(ctx, player, level);
+	if (place) await ctx.db.delete('startedLevels', place._id);
+	const time = Math.max(result.time, cutToTenths(place?.time ?? 0));
+	const mistakes = Math.max(result.mistakes, place?.mistakes ?? 0);
+	await ctx.db.insert('results', { player, level, time, mistakes });
+	const isHigher = time > result.time || mistakes > result.mistakes;
+	return { level, time, mistakes, ...(isHigher && { note: 'SAVED_PLACE' }) };
+}
+
+/** Keeps the place with more playing time. */
+async function savePlace(ctx: MutationCtx, player: Id<'players'>, place: Place): Promise<void> {
+	const known = await findPlace(ctx, player, place.level);
+	if (known && known.time >= place.time) return;
+	if (!isPlace(place) || (await findResult(ctx, player, place.level))) return;
+	const mistakes = Math.max(place.mistakes, known?.mistakes ?? 0);
+	if (known) await ctx.db.patch('startedLevels', known._id, { ...place, mistakes });
+	else await ctx.db.insert('startedLevels', { ...place, player });
+}
+
+const isTime = (value: number) => Number.isFinite(value) && value >= 0;
+const isCount = (value: number) => Number.isInteger(value) && value >= 0;
+
+function isPlace({ level, numbers, pencilMarks, time, mistakes }: Place): boolean {
+	const board = levelAt(level);
+	if (!board || !isTime(time) || !isCount(mistakes)) return false;
+	const { size, givens } = board;
+	return (
+		numbers.length === givens.length &&
+		numbers.every((number) => isCount(number) && number <= size) &&
+		pencilMarks.length === givens.length &&
+		pencilMarks.every(
+			(marks) =>
+				marks.length <= size && marks.every((mark) => isCount(mark) && mark > 0 && mark <= size)
+		)
+	);
+}
+
+const findResult = (ctx: QueryCtx, player: Id<'players'>, level: string) =>
+	ctx.db
+		.query('results')
+		.withIndex('by_player_level', (q) => q.eq('player', player).eq('level', level))
+		.unique();
+
+const findPlace = (ctx: QueryCtx, player: Id<'players'>, level: string) =>
+	ctx.db
+		.query('startedLevels')
+		.withIndex('by_player_level', (q) => q.eq('player', player).eq('level', level))
+		.unique();

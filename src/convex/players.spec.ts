@@ -1,44 +1,17 @@
-import { registerCore, sessionIdentity } from '@convex-dev/auth/test';
-import { registerGoogleOauth } from '@convex-dev/auth/components/google/test';
-import rateLimiter from '@convex-dev/rate-limiter/test';
-import { convexTest } from 'convex-test';
-import { beforeEach, expect, test, vi } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { api, components, internal } from './_generated/api';
-import schema from './schema';
-
-const modules = import.meta.glob(['./**/*.{js,ts}', '!./**/*.{spec,d}.ts']);
-
-function startBackend() {
-	const backend = convexTest(schema, modules);
-	registerCore(backend);
-	registerGoogleOauth(backend);
-	rateLimiter.register(backend);
-	return backend;
-}
-
-type Backend = ReturnType<typeof startBackend>;
+import { signIn as signInDevice, startBackend, type Backend } from './spec.setup';
 
 /** Signs in on another device */
 async function signIn(backend: Backend, name: string) {
-	const session = await backend.mutation(api.testPlayers.signIn, { name });
-	const device = backend.withIdentity(sessionIdentity(session));
+	const device = await signInDevice(backend, name);
 	return {
-		id: session.userId,
 		...device,
 		/** What stops this Nickname, or null once the player has it */
 		pick: (nickname: string | null) => device.mutation(api.players.setNickname, { nickname }),
 		nickname: async () => (await device.query(api.players.me))?.nickname
 	};
 }
-
-beforeEach(() => {
-	vi.stubEnv('CONVEX_CLOUD_URL', 'https://backend.example');
-	// As the Google part of the backend sees them
-	vi.stubEnv('CONVEX_SITE_URL', 'https://backend.example/oauth/google');
-	vi.stubEnv('CLIENT_ID', 'id');
-	vi.stubEnv('SITES', 'https://sudokusu.app');
-	vi.stubEnv('TEST_PLAYERS', 'yes');
-});
 
 test('the same sign-in is the same player on every device', async () => {
 	const backend = startBackend();
@@ -63,6 +36,9 @@ test('deleting an account ends it on every device, and nobody else notices', asy
 	expect(await somebodyElse.query(api.players.me)).not.toBeNull();
 	await expect(computer.mutation(api.players.deleteAccount)).rejects.toThrow('NOT_SIGNED_IN');
 	expect((await signIn(backend, 'Ada')).id).not.toBe(phone.id);
+	// Devices that were not connected find out later
+	expect(await backend.query(api.players.isDeleted, { player: phone.id })).toBe(true);
+	expect(await backend.query(api.players.isDeleted, { player: somebodyElse.id })).toBe(false);
 });
 
 test('deleting an account forgets the Google account number', async () => {

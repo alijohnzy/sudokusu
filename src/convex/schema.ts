@@ -1,6 +1,35 @@
 import { defineSchema, defineTable } from 'convex/server';
 import { v } from 'convex/values';
 
+const vModeStatistics = v.object({
+	gamesWon: v.number(),
+	fastestWin: v.union(v.number(), v.null()),
+	longestWin: v.union(v.number(), v.null()),
+	totalPlayTime: v.number(),
+	mistakes: v.number(),
+	perfectGames: v.number(),
+	threeStarGames: v.number(),
+	twoStarGames: v.number(),
+	oneStarGames: v.number()
+});
+export const vStatistics = v.object({
+	/** By Size. Convex takes no field names that are numbers, so this cannot be an object. */
+	modes: v.record(v.string(), vModeStatistics),
+	totalMistakes: v.number(),
+	totalGamesWon: v.number()
+});
+
+/** `level` is the address of the Level, which holds its whole board. Times are in seconds. */
+export const vResult = v.object({ level: v.string(), time: v.number(), mistakes: v.number() });
+
+/** Where a player stopped in a started Level */
+export const vPlace = vResult.extend({
+	/** Every cell in reading order, with 0 for an empty one */
+	numbers: v.array(v.number()),
+	pencilMarks: v.array(v.array(v.number()))
+});
+
+// Everything of a player has to go in deletePlayer
 export default defineSchema({
 	/** One for every account. Google's account number is with the sign-in, never in here. */
 	players: defineTable({
@@ -9,6 +38,21 @@ export default defineSchema({
 		/** The same for "Ada" and "ADA", so that only one player has it */
 		nicknameKey: v.optional(v.string())
 	}).index('by_nicknameKey', ['nicknameKey']),
+	/** So that a device that was offline finds out. The id says nothing about who it was. */
+	deletedPlayers: defineTable({ player: v.id('players') }).index('by_player', ['player']),
+	/** Each device counts for itself. The game adds them up. */
+	deviceStatistics: defineTable({
+		player: v.id('players'),
+		device: v.string(),
+		statistics: vStatistics
+	}).index('by_player_device', ['player', 'device']),
+	startedLevels: defineTable(vPlace.extend({ player: v.id('players') })).index('by_player_level', [
+		'player',
+		'level'
+	]),
+	results: defineTable(vResult.extend({ player: v.id('players') }))
+		.index('by_player', ['player'])
+		.index('by_player_level', ['player', 'level']),
 	/** Always empty in the live game, see testPlayers.ts */
 	testPlayers: defineTable({ name: v.string(), player: v.id('players') }).index('by_name', ['name'])
 });
