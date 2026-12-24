@@ -39,11 +39,17 @@ Promises to the players, so every sentence has to be true. Change it together wi
 	<h2>What a shared link contains</h2>
 	<p>Only the board. It does not say who shared it, how you played or how long you took.</p>
 
+	<h2>Links to other sites</h2>
+	<p>
+		Ko-fi and GitHub belong to others. Nothing goes to them while you play, and their own privacy
+		rules apply once you open a link to them.
+	</p>
+
 	<h2>Questions</h2>
 	<p>
-		SudokuSu is made by AliJohn. Ask anything
-		<a href="https://github.com/alijohnzy/sudokusu/issues">on GitHub</a>. Everyone can read what you
-		write there, so leave out anything private.
+		SudokuSu is made by AliJohn. Write to <a href="mailto:caygin@duck.com">caygin@duck.com</a>, or
+		ask <a href="https://github.com/alijohnzy/sudokusu/issues">on GitHub</a>. Everyone can read what
+		you write on GitHub, so leave out anything private there.
 	</p>
 
 	<h2>Changes</h2>

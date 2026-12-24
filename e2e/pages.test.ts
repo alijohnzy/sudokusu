@@ -1,5 +1,7 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { finishGame, finishScreen, knowsTutorial, startGame, startPage } from './player';
+
+const contact = (page: Page) => page.getByRole('link', { name: 'caygin@duck.com' });
 
 test('About and Privacy are one tap away, and lead back to the game', async ({ page }) => {
 	await page.goto('/');
@@ -17,9 +19,15 @@ test('both pages can be read without running the game', async ({ browser }) => {
 	const page = await (await browser.newContext({ javaScriptEnabled: false })).newPage();
 	await page.goto('/about');
 	await expect(page.getByText('small sudoku game')).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Ko-fi' })).toHaveAttribute(
+		'href',
+		'https://ko-fi.com/alijohn'
+	);
+	await expect(contact(page)).toHaveAttribute('href', 'mailto:caygin@duck.com');
 	await page.getByRole('link', { name: 'Privacy' }).first().click();
 	await expect(page).toHaveURL(/\/privacy$/);
 	await expect(page.getByText('Your games stay on your device')).toBeVisible();
+	await expect(contact(page)).toHaveAttribute('href', 'mailto:caygin@duck.com');
 });
 
 test('the game keeps the promises of the privacy page', async ({ page, context, baseURL }) => {
