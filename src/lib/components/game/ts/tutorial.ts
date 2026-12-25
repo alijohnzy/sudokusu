@@ -43,6 +43,11 @@ export const TUTORIAL_STEPS: {
 			'From 6×6 up, the last empty cell of a row, column or box opens by itself. That can open the next one, and so on.'
 	},
 	{
+		title: 'Stuck?',
+		message:
+			'Do nothing for 10 seconds, and the cells where only one number fits will blink. Any tap or key ends it.'
+	},
+	{
 		title: 'Stars',
 		message:
 			'Get stars based on your mistakes: ★★★★ for perfect play, ★★★ for 1-2 mistakes, ★★ for 3-4 mistakes.'

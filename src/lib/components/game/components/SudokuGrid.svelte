@@ -21,6 +21,7 @@ The board of any game. It shows the cells that it gets and knows no rules.
 		selectedCell,
 		highlightedNumber,
 		glow,
+		hints = [],
 		onKeydown,
 		onCellClick,
 		onToggleGuess
@@ -36,6 +37,8 @@ The board of any game. It shows the cells that it gets and knows no rules.
 		selectedCell: Cell | null;
 		highlightedNumber: number | null;
 		glow: Glow | null;
+		/** They blink, because only one number fits */
+		hints?: Cell[];
 		onKeydown?: (event: KeyboardEvent) => void;
 		onCellClick: (cell: Cell) => void;
 		onToggleGuess: () => void;
@@ -109,16 +112,18 @@ The board of any game. It shows the cells that it gets and knows no rules.
 	}
 
 	/** What a screen reader says, such as "Row 3, column 4: tree, by Ada" */
-	function getLabel({ x, y, val, match }: Cell): string {
+	function getLabel(cell: Cell): string {
+		const { x, y, val, match } = cell;
 		const place = `Row ${y}, column ${x}`;
 		if (isHidden) return place;
+		const hint = hints.includes(cell) ? ', only one number fits' : '';
 		if (!val) {
 			const wrong = match?.wrong.map((number) => nameOf(symbols, number)).join(' and ');
 			const dashed = match?.frame?.kind === 'second' ? ', dashed' : '';
-			return `${place}${dashed}${wrong ? `, not ${wrong}` : ''}`;
+			return `${place}${dashed}${wrong ? `, not ${wrong}` : ''}${hint}`;
 		}
 		const by = match?.isPrepared ? ', not entered yet' : match?.by ? `, by ${match.by}` : '';
-		return `${place}: ${nameOf(symbols, val)}${by}`;
+		return `${place}: ${nameOf(symbols, val)}${by}${hint}`;
 	}
 </script>
 
@@ -166,6 +171,9 @@ The board of any game. It shows the cells that it gets and knows no rules.
 				>
 					{#if glow?.lit.has(cell)}
 						{#key glow}<span class="glow bg-green-300 dark:bg-green-700"></span>{/key}
+					{/if}
+					{#if hints.includes(cell)}
+						<span class="hint bg-violet-300 dark:bg-violet-800"></span>
 					{/if}
 					{#if !isHidden}
 						{#if cell.val}
@@ -246,7 +254,8 @@ The board of any game. It shows the cells that it gets and knows no rules.
 		transition-delay: var(--glow-wait);
 	}
 	.number,
-	.glow {
+	.glow,
+	.hint {
 		position: absolute;
 		inset: 0;
 		display: grid;
@@ -331,6 +340,10 @@ The board of any game. It shows the cells that it gets and knows no rules.
 	.glow {
 		opacity: 0;
 	}
+	/* Blinks three times, and then again after a while */
+	.hint {
+		animation: blink 10s ease-in-out infinite both;
+	}
 	.selection {
 		position: absolute;
 		top: 0;
@@ -348,6 +361,9 @@ The board of any game. It shows the cells that it gets and knows no rules.
 		}
 		.number,
 		.guess {
+			animation: appear 100ms;
+		}
+		.hint {
 			animation: appear 100ms;
 		}
 	}
@@ -409,6 +425,20 @@ The board of any game. It shows the cells that it gets and knows no rules.
 		}
 		88% {
 			transform: translateX(3%);
+		}
+	}
+	@keyframes blink {
+		0%,
+		8%,
+		16%,
+		24%,
+		to {
+			opacity: 0;
+		}
+		4%,
+		12%,
+		20% {
+			opacity: 1;
 		}
 	}
 	@keyframes glow {

@@ -94,11 +94,13 @@ There are eight routes for the game, all with `ssr = false`. Everything they sho
 - `game.sudoku` is a `SvelteMap` keyed by cell id, `size * (y - 1) + x`, with **1-based** `x` and `y`. The map only notices cells that come and go, so each cell is `$state` itself: add cells with `addCell`. `selectedCell` in `Sudoku.svelte` is one of these cells or null.
 - `cell.isFixed` is true for the given numbers and also for correct entries by the player, so solved cells cannot be edited. `cell.isGiven` is true only for the Givens, and missing in games saved before December 2026.
 - Every new board has exactly one solution, so an entry is simply compared with the stored `cell.solution`. Entering the number already showing is not another Mistake.
+- A double tap on a cell changes to Pencil Marks and back. `SudokuGrid.svelte` finds it by itself, because phones send `dblclick` for quick taps on two cells too.
 - The number pad blocks what `getUsedNumbers` finds in the row, column and box. A Mistake in another cell blocks nothing, because its number may belong here. A physical keyboard is never blocked.
 - The puzzle is won when every count in `remainingNumbers` is 0.
 - **Combos** (`rules/combo.ts`, `e2e/combos.test.ts`): from 6×6 up, a correct number opens the last empty cell of its row, column or box, and that one can open the next. They are always on, because everybody on a Leaderboard has to play the same game.
   - `enterNumber` changes the whole board at once and returns every solved cell in order. Only the look comes one after the other (`utils/glow.ts`), so it can be saved and played on at any moment, and the next tap or key shows the rest.
   - A Result can be faster than one number at a time, so `shortestTime` counts on `mostOpened`.
+- **Hints** (`game.hints`, `e2e/hints.test.ts`): after 10 seconds without a tap or key, every cell blinks for which `getUsedNumbers` leaves one number. So they show nothing that the number pad does not say after a tap on the cell, and they are always on, like Combos. There are none in a Match, behind the tutorial, or while the clock is stopped.
 - Sizes are 2, 4, 6, 8 and 9. Adding a size means updating `Size`, `SIZES`, `BOX` and `GIVENS` in `src/lib/rules/board.ts` and `DEFAULT_STATISTICS` in `ts/types.ts`, and a picture in `static/preview/`.
 
 **Persistence** is in the browser only:

@@ -21,6 +21,8 @@ import type {
 const TICK = 100;
 /** Without an update for this long, the device was asleep */
 const ASLEEP = 10_000;
+/** After this long without a tap or key, a player may be stuck, in milliseconds */
+const STUCK = 10_000;
 
 /**
  * Real time in whole milliseconds, which ignores changes to the device's date.
@@ -52,6 +54,15 @@ export class SudokuGame {
 	isPaused = $state(true);
 	remainingNumbers = new SvelteMap<number, number>();
 	boxSize = $derived(this.getBoxSize());
+	private isStuck = $state(false);
+	/** Every cell where only one number fits, and none until the player seems to be stuck */
+	hints = $derived(
+		this.isStuck
+			? [...this.sudoku.values()].filter(
+					(cell) => !cell.isFixed && this.getUsedNumbers(cell).size === this.size - 1
+				)
+			: []
+	);
 	/** When it was last saved, by the device's date. Only good for putting games in order. */
 	playedAt = 0;
 	/** The time of the place that the account has */
@@ -112,7 +123,8 @@ export class SudokuGame {
 		if (!this.isPaused || this.isPuzzleComplete()) return;
 		this.isPaused = false;
 		this.player.runningGame = this;
-		this.countedUntil = this.lastInput = now();
+		this.updateInteraction();
+		this.countedUntil = this.lastInput;
 		this.timer = setInterval(() => this.countTime(), TICK);
 	}
 
@@ -130,6 +142,7 @@ export class SudokuGame {
 	/** Saves at once, because the app may be closed next. */
 	private stopClock() {
 		this.isPaused = true;
+		this.isStuck = false;
 		clearInterval(this.timer);
 		this.player.runningGame = null;
 		this.player.save(this);
@@ -155,11 +168,13 @@ export class SudokuGame {
 		if (Math.floor(this.timeElapsed) !== secondBefore) {
 			this.player.saveTime(this);
 		}
+		this.isStuck = time - this.lastInput >= STUCK;
 		if (wasAsleep || time >= autoPauseAt) this.stopClock();
 	}
 
 	updateInteraction() {
 		this.lastInput = now();
+		this.isStuck = false;
 	}
 
 	getBoxSize(): BoxSize {

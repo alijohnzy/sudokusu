@@ -57,7 +57,14 @@ const RELEASES = [
 					'Your phone or computer can tell you when it is your Turn. Turn them on under "Matches".'
 				]
 			]
-		: []
+		: [],
+	[
+		['Stuck?', 'Do nothing for 10 seconds, and the cells where only one number fits will blink.'],
+		[
+			'Pencil',
+			'The "?" key is now a pencil. A double tap still works too, but only on one and the same cell.'
+		]
+	]
 ];
 
 /** How many releases the player has read about */

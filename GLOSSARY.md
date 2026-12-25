@@ -120,6 +120,10 @@ _Avoid_: Sneaky mode, hidden guesses
 A wrong number entered in a cell. Entering the number already showing there again is not another Mistake.
 _Avoid_: Error, wrong guess
 
+**Hint**:
+The blinking of every cell where only one number fits, by its row, column and box together, after a player did nothing for 10 seconds. There are none in a Match.
+_Avoid_: Help, tip, clue, Givens
+
 **Stars**:
 The rating of a finished board, from one to four, based only on Mistakes. Four Stars means none, also called a perfect game.
 _Avoid_: Score, rating
