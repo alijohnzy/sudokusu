@@ -4,14 +4,12 @@ Signing in, the Nickname, signing out and deleting the account.
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { resolve } from '$app/paths';
-	import { PUBLIC_TEST_PLAYERS } from '$app/env/public';
 	import type { Account } from '#lib/account.svelte.ts';
 	import { getPlayer } from '../ts';
 	import Dialog from './Dialog.svelte';
-	import GoogleLogo from './GoogleLogo.svelte';
 	import NicknameForm from './NicknameForm.svelte';
 	import Problem from './Problem.svelte';
+	import SignInForm from './SignInForm.svelte';
 
 	let {
 		account,
@@ -30,7 +28,6 @@ Signing in, the Nickname, signing out and deleting the account.
 	const isPicking = $derived(account.isNew || isNaming);
 	let isDeleting = $state(false);
 	let isLeaving = $state(false);
-	let testPlayer = $state('');
 
 	const wide = 'w-full rounded-lg px-6 py-3 disabled:opacity-60';
 	const main = `${wide} bg-blue-600 text-white hover:bg-blue-700`;
@@ -79,6 +76,10 @@ Signing in, the Nickname, signing out and deleting the account.
 				isNaming = false;
 			}}
 		/>
+	{:else if !account.isSignedIn && !isDeleting}
+		<SignInForm {account} onDone={onClose} onCancel={close}>
+			You can play everything without an account.
+		</SignInForm>
 	{:else}
 		{#if isLeaving}
 			<h2 class="text-xl font-bold">Sign out?</h2>
@@ -92,7 +93,7 @@ Signing in, the Nickname, signing out and deleting the account.
 				This removes your account and everything in it, on all your devices. Nobody can bring it
 				back.
 			</p>
-		{:else if account.isSignedIn}
+		{:else}
 			<h2 class="text-xl font-bold">Account</h2>
 			<div
 				class="mt-4 flex items-center justify-between gap-4 rounded-lg border border-gray-300 bg-white p-4 text-left dark:border-gray-600 dark:bg-gray-700"
@@ -105,12 +106,6 @@ Signing in, the Nickname, signing out and deleting the account.
 					{account.nickname ? 'Change' : 'Pick a Nickname'}
 				</button>
 			</div>
-		{:else}
-			<h2 class="text-xl font-bold">Sign in</h2>
-			<p class="mt-2">
-				You can play everything without an account. With Google, SudokuSu only gets the number of
-				your account, and never your name, email or photo.
-			</p>
 		{/if}
 
 		<Problem text={account.problem} />
@@ -128,7 +123,7 @@ Signing in, the Nickname, signing out and deleting the account.
 					Delete my account
 				</button>
 				<button class={outlined} onclick={() => (isDeleting = false)}>Keep it</button>
-			{:else if account.isSignedIn}
+			{:else}
 				<button class={main} onclick={close}>Close</button>
 				<button class={outlined} onclick={() => (lost.length ? (isLeaving = true) : signOut())}>
 					Sign out
@@ -136,36 +131,6 @@ Signing in, the Nickname, signing out and deleting the account.
 				<button class="p-2 text-sm underline" onclick={() => (isDeleting = true)}>
 					Delete account
 				</button>
-			{:else}
-				<button
-					class="{outlined} flex items-center justify-center gap-3 font-medium"
-					disabled={account.isBusy}
-					onclick={account.signIn}
-				>
-					<GoogleLogo /> Sign in with Google
-				</button>
-				{#if PUBLIC_TEST_PLAYERS}
-					<form
-						class="flex gap-2"
-						onsubmit={(event) => {
-							event.preventDefault();
-							closeAfter(account.signInAsTestPlayer(testPlayer));
-						}}
-					>
-						<input
-							class="min-w-0 flex-1 rounded-lg dark:border-gray-600 dark:bg-gray-700"
-							aria-label="Test player"
-							placeholder="Any name"
-							required
-							bind:value={testPlayer}
-						/>
-						<button class="rounded-lg border px-3" disabled={account.isBusy}>Test player</button>
-					</form>
-				{/if}
-				<button class="{wide} underline" onclick={close}>Not now</button>
-				<p class="text-sm">
-					<a class="underline" href={resolve('/privacy')} data-sveltekit-reload>Privacy</a>
-				</p>
 			{/if}
 		</div>
 	{/if}

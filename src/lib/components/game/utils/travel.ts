@@ -3,10 +3,11 @@ import { prefersReducedMotion } from 'svelte/motion';
 import { goto, preloadData } from '$app/navigation';
 import { resolve } from '$app/paths';
 import type { LevelPath } from '#lib/rules/level.ts';
+import type { MatchPath } from '#lib/rules/matchSettings.ts';
 import type { SymbolSet } from '#lib/rules/symbols.ts';
 
 export type GamePath = '/play' | LevelPath;
-export type PagePath = '/' | '/ranking' | GamePath;
+export type PagePath = '/' | '/ranking' | GamePath | MatchPath;
 
 /**
  * Opens another page. The element with the name "game" on one page grows or shrinks into
@@ -28,6 +29,8 @@ export const open = (path: PagePath, options?: { replaceState: boolean }): Promi
 function address(path: PagePath) {
 	if (path === '/' || path === '/play' || path === '/ranking') return resolve(path);
 	const [, mode, first, ...rest] = path.split('/');
+	if (path === '/match/new') return resolve(path);
+	if (mode === 'match') return resolve('/match/[code]', { code: first });
 	if (mode === 'daily') return resolve('/daily/[day]/[size]', { day: first, size: rest[0] });
 	const symbols = rest.length > 1 ? (rest[0] as SymbolSet) : undefined;
 	return resolve('/classic/[size]/[[symbols=symbols]]/[board]', {

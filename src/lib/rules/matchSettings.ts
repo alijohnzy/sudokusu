@@ -38,7 +38,9 @@ export const FIRST_SETTINGS: MatchSettings = {
 };
 
 /** Whether all of this can be chosen, and goes together */
-export function areSettings(settings: Record<keyof MatchSettings, unknown>): boolean {
+export function areSettings(
+	settings: Record<keyof MatchSettings, unknown>
+): settings is MatchSettings {
 	const { kind, size, lives, hasOpenMarks, seconds, symbols } = settings;
 	const isOneOf = (choices: readonly unknown[], choice: unknown) => choices.includes(choice);
 	return (
@@ -50,6 +52,10 @@ export function areSettings(settings: Record<keyof MatchSettings, unknown>): boo
 		(symbols === null || isSymbolSet(symbols))
 	);
 }
+
+/** Such as "9×9 Score Match" */
+export const matchName = ({ kind, size }: Pick<MatchSettings, 'kind' | 'size'>) =>
+	`${size}×${size} ${KINDS[kind].name}`;
 
 /** In a quick Match everyone plays at the same time, so only those who are there take part. */
 export const isQuick = ({ seconds }: Pick<MatchSettings, 'seconds'>) => seconds < DAY;
@@ -75,3 +81,17 @@ export const makeCode = () =>
 	Array.from({ length: CODE_LENGTH }, () => {
 		return CHARACTERS[Math.floor(Math.random() * CHARACTERS.length)];
 	}).join('');
+
+export type MatchPath = `/match/${string}`;
+
+/** The same address is the Invite, the running Match and its end. */
+export const matchPath = (code: string): MatchPath => `/match/${code}`;
+
+const CODE = new RegExp(`^[${CHARACTERS}]{${CODE_LENGTH}}$`);
+
+/** The code that somebody typed, or in the link that they pasted. Null when there is none. */
+export function readCode(text: string): string | null {
+	const [, inLink] = text.match(/\/match\/(\w+)/i) ?? [];
+	const code = (inLink ?? text).replace(/[\s-]/g, '').toUpperCase();
+	return CODE.test(code) ? code : null;
+}

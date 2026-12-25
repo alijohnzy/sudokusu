@@ -1,13 +1,22 @@
 <!--
 @component
-Picking a Nickname, or being hidden. Goes into the account window.
+Picking a Nickname, or being hidden. Goes into a window.
 -->
 <script lang="ts">
 	import type { Account } from '#lib/account.svelte.ts';
 	import { suggestNickname } from '#lib/rules/nickname.ts';
 	import Problem from './Problem.svelte';
 
-	let { account, onDone }: { account: Account; onDone: () => void } = $props();
+	let {
+		account,
+		onDone = () => {},
+		onRefuse
+	}: {
+		account: Account;
+		onDone?: () => void;
+		/** For a Match, where nobody can be hidden. The player can only go back. */
+		onRefuse?: () => void;
+	} = $props();
 
 	const start = () => account.nickname ?? suggestNickname();
 	let nickname = $state(start());
@@ -28,10 +37,14 @@ Picking a Nickname, or being hidden. Goes into the account window.
 </script>
 
 <h2 class="text-xl font-bold">
-	{account.isNew ? 'How should others see you?' : 'Your Nickname'}
+	{account.isNew || onRefuse ? 'How should others see you?' : 'Your Nickname'}
 </h2>
 <p class="mt-2">
-	Your Nickname is public: everyone can see it on the Leaderboards. Hidden players are on no list.
+	{#if onRefuse}
+		The others in the Match see your Nickname, and so does everyone on the Leaderboards.
+	{:else}
+		Your Nickname is public: everyone can see it on the Leaderboards. Hidden players are on no list.
+	{/if}
 	You can change this at any time.
 </p>
 
@@ -63,16 +76,20 @@ Picking a Nickname, or being hidden. Goes into the account window.
 		<button class="{wide} bg-blue-600 text-white hover:bg-blue-700" disabled={account.isBusy}>
 			Use this name
 		</button>
-		<button
-			type="button"
-			class="{wide} border border-gray-300 bg-white dark:border-gray-600 dark:bg-gray-700"
-			disabled={account.isBusy}
-			onclick={hide}
-		>
-			{account.nickname ? 'Hide my name' : 'Stay hidden'}
-		</button>
-		{#if account.nickname}
-			<button type="button" class="p-2 text-sm underline" onclick={onDone}>Cancel</button>
+		{#if onRefuse}
+			<button type="button" class="{wide} underline" onclick={onRefuse}>Not now</button>
+		{:else}
+			<button
+				type="button"
+				class="{wide} border border-gray-300 bg-white dark:border-gray-600 dark:bg-gray-700"
+				disabled={account.isBusy}
+				onclick={hide}
+			>
+				{account.nickname ? 'Hide my name' : 'Stay hidden'}
+			</button>
+			{#if account.nickname}
+				<button type="button" class="p-2 text-sm underline" onclick={onDone}>Cancel</button>
+			{/if}
 		{/if}
 	</div>
 </form>

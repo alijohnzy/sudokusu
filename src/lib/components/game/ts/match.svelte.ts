@@ -1,0 +1,216 @@
+import type { FunctionReturnType } from 'convex/server';
+import { on } from 'svelte/events';
+import { isUp, type Account, type Connection } from '#lib/account.svelte.ts';
+import {
+	areSettings,
+	FIRST_SETTINGS,
+	freeColour,
+	type MatchSettings
+} from '#lib/rules/matchSettings.ts';
+import { Live } from '../utils/live.svelte.ts';
+import { learnTime } from '../utils/serverTime.svelte.ts';
+
+type Matches = Connection['api']['matches'];
+type Answer = FunctionReturnType<Matches['show']>;
+
+/** What the backend shows to everyone who may see the Match */
+export type ShownMatch = Extract<NonNullable<Answer>, { settings: object }>;
+export type MatchPlayer = ShownMatch['players'][number];
+
+type Problem =
+	| NonNullable<FunctionReturnType<Matches['create']>['problem']>
+	| NonNullable<FunctionReturnType<Matches['join']>>
+	| NonNullable<FunctionReturnType<Matches['start']>>;
+
+const PROBLEMS: Record<Problem, string> = {
+	NO_NICKNAME: 'Pick a Nickname first, so that the others know who you are.',
+	TOO_MANY:
+		'You are in 10 Matches, and that is the most at once. Finish one, or leave one that has not started.',
+	TOO_OFTEN: 'That is enough for one day. Please try again tomorrow.',
+	PAUSED: 'Matches are having a short break. Please try again later.',
+	NO_NEW: 'New Matches are not possible right now. Please try again later.',
+	MONTH_IS_FULL: 'There were very many Matches this month. New ones are possible again next month.',
+	CLOSED: 'This Match is closed.',
+	STARTED: 'This Match has started.',
+	FULL: 'This Match is full.',
+	REMOVED: 'You cannot join this Match.',
+	TOO_FEW: 'You need at least one other player.',
+	CHANGED: 'Somebody has just come or gone. Please look again.'
+};
+
+/** How often a waiting page says "I am here", in milliseconds */
+const HERE = 10_000;
+
+/** What the player chose the last time */
+const SETTINGS = 'match-settings';
+const COLOUR = 'match-colour';
+
+export function lastSettings(): MatchSettings {
+	const saved = JSON.parse(localStorage.getItem(SETTINGS) ?? 'null');
+	// A kind or Symbols from a newer version of the game
+	return saved && areSettings(saved) ? saved : { ...FIRST_SETTINGS };
+}
+
+function lastColour(): number | undefined {
+	const saved = localStorage.getItem(COLOUR);
+	return saved === null ? undefined : Number(saved);
+}
+
+/** Something that the player does in the backend. Says why it was not possible. */
+class Doing {
+	problem: string | null = $state(null);
+	/** True while the answer is on its way */
+	isBusy = $state(false);
+
+	constructor(readonly account: Account) {}
+
+	/** Returns whether it is done now. */
+	protected async do(
+		action: (connection: Connection) => Promise<Problem | null>
+	): Promise<boolean> {
+		const { connection, isReachable } = this.account;
+		if (!connection || this.isBusy) return false;
+		this.problem = null;
+		this.isBusy = true;
+		try {
+			// Convex would wait, and do it when nobody expects it any more
+			if (!isReachable) throw new Error('No connection');
+			const problem = await action(connection);
+			if (problem) this.problem = PROBLEMS[problem];
+			return !problem;
+		} catch (error) {
+			console.error(error);
+			this.problem = 'That did not work. Please try again.';
+			return false;
+		} finally {
+			this.isBusy = false;
+		}
+	}
+}
+
+/** The Match that this device has just created, so that its page opens at once */
+let created: { code: string; answer: ShownMatch } | null = null;
+
+export class NewMatch extends Doing {
+	settings: MatchSettings = $state(lastSettings());
+
+	/** Also for the way to Google and back */
+	saveSettings(): void {
+		localStorage.setItem(SETTINGS, JSON.stringify(this.settings));
+	}
+
+	/** Calls `open` with the code of the Match. */
+	async create(open: (code: string) => Promise<void>): Promise<void> {
+		const settings = $state.snapshot(this.settings);
+		await this.do(async ({ client, api }) => {
+			const colour = lastColour();
+			const { code, problem } = await client.mutation(api.matches.create, { settings, colour });
+			if (!code) return problem!;
+			const nickname = this.account.nickname ?? null;
+			const me = { nickname, isDeleted: false, colour: freeColour([], colour), isHere: true };
+			const answer = { state: 'invite' as const, isPaused: false, settings, until: null };
+			created = { code, answer: { ...answer, players: [me], me: 0 } };
+			await open(code);
+			return null;
+		});
+	}
+}
+
+/** The page of a Match: what the backend says about it, and what the player does before the start. */
+export class LiveMatch extends Doing {
+	#live = new Live<Matches['show']>();
+	/** The Creator has left, and the page goes away without changing */
+	#isLeft = $state(false);
+
+	/** Undefined while it is not known, and null when no Match has this code */
+	answer = $derived(this.#live.answer);
+	isReachable = $derived(this.#live.isReachable);
+
+	constructor(
+		account: Account,
+		readonly code: string
+	) {
+		super(account);
+		if (created?.code === code) this.#live.answer = created.answer;
+		created = null;
+	}
+
+	/** For an effect */
+	follow = (): (() => void) | void => {
+		if (this.#isLeft) return;
+		return this.#live.follow(this.account, (api) => api.matches.show, { code: this.code });
+	};
+
+	/** For an effect, on the waiting page of a quick Match. Only those who are here can play. */
+	stayHere = (): (() => void) | void => {
+		const { connection, isReachable } = this.account;
+		if (!connection || !isReachable) return;
+		const { client, api } = connection;
+		const say = () => {
+			if (document.hidden || !isUp(client.connectionState())) return;
+			learnTime(() => client.mutation(api.matches.here, { code: this.code })).catch(console.error);
+		};
+		say();
+		const timer = setInterval(say, HERE);
+		const stop = on(document, 'visibilitychange', say);
+		return () => {
+			clearInterval(timer);
+			stop();
+		};
+	};
+
+	/** For an effect, once the Match has started */
+	visit = (): void => {
+		const { client, api } = this.account.connection ?? {};
+		if (!client || !api) return;
+		learnTime(async () => {
+			const mine = await client.mutation(api.turns.visit, { code: this.code });
+			return mine?.now ?? Date.now();
+		}).catch(console.error);
+	};
+
+	join = () =>
+		this.do(({ client, api }) =>
+			client.mutation(api.matches.join, { code: this.code, colour: lastColour() })
+		);
+
+	leave = async (): Promise<boolean> => {
+		this.#isLeft = this.answer?.me === 0;
+		const isDone = await this.do(({ client, api }) =>
+			client.mutation(api.matches.leave, { code: this.code })
+		);
+		if (!isDone) this.#isLeft = false;
+		return isDone;
+	};
+
+	remove = ({ colour, nickname }: MatchPlayer) =>
+		this.do(({ client, api }) =>
+			client.mutation(api.matches.remove, { code: this.code, colour, nickname })
+		);
+
+	/** The page shows it at once. When somebody else was quicker, it goes back. */
+	pickColour = async (colour: number): Promise<void> => {
+		const { connection, isReachable } = this.account;
+		if (!connection || !isReachable) return;
+		const { client, api } = connection;
+		const { code } = this;
+		const isMine = await client.mutation(
+			api.matches.pickColour,
+			{ code, colour },
+			{
+				optimisticUpdate(store) {
+					const shown = store.getQuery(api.matches.show, { code });
+					if (!shown?.players || shown.me === null) return;
+					const { players, me } = shown;
+					const changed = players.with(me, { ...players[me], colour });
+					store.setQuery(api.matches.show, { code }, { ...shown, players: changed });
+				}
+			}
+		);
+		if (isMine) localStorage.setItem(COLOUR, String(colour));
+	};
+
+	/** With this many players. In a quick Match, those who are here. */
+	start = (players: number) =>
+		this.do(({ client, api }) => client.mutation(api.matches.start, { code: this.code, players }));
+}

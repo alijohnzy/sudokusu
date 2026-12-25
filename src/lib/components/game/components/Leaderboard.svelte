@@ -4,9 +4,8 @@ The Leaderboard of a Level, live for as long as it is on the screen. Somebody wh
 sees their own row anyway, marked as only theirs.
 -->
 <script lang="ts">
-	import type { ConnectionState } from 'convex/browser';
 	import type { FunctionReturnType } from 'convex/server';
-	import { isUp, type Account, type Connection } from '#lib/account.svelte.ts';
+	import type { Account, Connection } from '#lib/account.svelte.ts';
 	import { readDaily } from '#lib/rules/daily.ts';
 	import type { LevelPath } from '#lib/rules/level.ts';
 	import { starsFor } from '#lib/rules/stars.ts';
@@ -14,6 +13,7 @@ sees their own row anyway, marked as only theirs.
 	import { isRefused } from '../ts/types';
 	import { formatTime } from '../utils/formatTime';
 	import { timeLeft } from '../utils/day.svelte.ts';
+	import { Live } from '../utils/live.svelte.ts';
 	import { moveTime } from '../utils/motion';
 	import { ordinal } from '../utils/ordinal';
 	import JoinList from './JoinList.svelte';
@@ -34,11 +34,13 @@ sees their own row anyway, marked as only theirs.
 		arrives?: boolean;
 	} = $props();
 
-	type List = FunctionReturnType<Connection['api']['leaderboards']['list']>;
+	type Question = Connection['api']['leaderboards']['list'];
+	type List = FunctionReturnType<Question>;
 
 	const player = getPlayer();
-	let list: List | undefined = $state.raw();
-	let isReachable = $state(true);
+	const live = new Live<Question>();
+	const list: List | undefined = $derived(live.answer);
+	const { isReachable } = $derived(live);
 	let hasArrived = $derived(!arrives);
 
 	/** How long a Result still counts. Always, except on a Daily Level. */
@@ -54,27 +56,9 @@ sees their own row anyway, marked as only theirs.
 		return isRefused(note) ? undefined : { time, mistakes };
 	});
 
-	$effect(() => {
-		const question = { level: path, mine: onDevice };
-		const fail = () => (isReachable = false);
-		return account.follow(({ client, api }) => {
-			const look = (state: ConnectionState) => (isReachable = isUp(state));
-			look(client.connectionState());
-			const stops = [
-				client.onUpdate(
-					api.leaderboards.list,
-					question,
-					(news) => {
-						list = news;
-						isReachable = true;
-					},
-					fail
-				),
-				client.subscribeToConnectionState(look)
-			];
-			return () => stops.forEach((stop) => stop());
-		}, fail);
-	});
+	$effect(() =>
+		live.follow(account, (api) => api.leaderboards.list, { level: path, mine: onDevice })
+	);
 
 	$effect(() => {
 		if (!list || hasArrived) return;

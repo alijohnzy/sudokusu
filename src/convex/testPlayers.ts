@@ -106,6 +106,24 @@ export const hurry = mutation({
 	}
 });
 
+/** What happens when the waiting page of this player has been silent for 25 seconds */
+export const goAway = mutation({
+	args: { code: v.string(), name: v.string() },
+	returns: v.null(),
+	handler: async (ctx, { code, name }): Promise<null> => {
+		if (env.TEST_PLAYERS !== 'yes') throw new ConvexError('NO_TEST_PLAYERS');
+		const match = await ctx.db
+			.query('matches')
+			.withIndex('by_code', (q) => q.eq('code', code))
+			.unique();
+		const known = await ctx.db
+			.query('testPlayers')
+			.withIndex('by_name', (q) => q.eq('name', name))
+			.unique();
+		return ctx.runMutation(internal.matches.gone, { match: match!._id, player: known!.player });
+	}
+});
+
 export const create = internalMutation({
 	args: { method: v.object({ name: v.string(), profile: v.object({}) }) },
 	returns: v.id('players'),

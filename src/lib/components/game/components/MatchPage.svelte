@@ -1,0 +1,104 @@
+<!--
+@component
+The address of a Match, which is its Invite, the running Match and its end.
+-->
+<script lang="ts">
+	import { untrack } from 'svelte';
+	import type { Account, Connection } from '#lib/account.svelte.ts';
+	import { MOST_PLAYERS } from '#lib/rules/match.ts';
+	import { areSettings } from '#lib/rules/matchSettings.ts';
+	import { LiveMatch } from '../ts/match.svelte.ts';
+	import { Live } from '../utils/live.svelte.ts';
+	import { travel } from '../utils/travel';
+	import Invite from './Invite.svelte';
+	import Logo from './Logo.svelte';
+	import MessagePage from './MessagePage.svelte';
+	import RunningMatch from './RunningMatch.svelte';
+
+	let { account, code }: { account: Account; code: string } = $props();
+
+	// Another Match gets a page of its own
+	const match = untrack(() => new LiveMatch(account, code));
+	const board = new Live<Connection['api']['turns']['board']>();
+	const { answer, isReachable } = $derived(match);
+	const shown = $derived(answer?.settings ? answer : null);
+	const settings = $derived(shown && areSettings(shown.settings) ? shown.settings : null);
+
+	$effect(match.follow);
+
+	const hasStarted = $derived(!!shown && shown.state !== 'invite');
+	$effect(() => {
+		if (hasStarted) return board.follow(account, (api) => api.turns.board, { code });
+	});
+	/** Whoever waited for the start still sees the Invite until the board is here */
+	let hasWaited = $state(false);
+	$effect(() => {
+		if (shown?.state === 'invite') hasWaited = true;
+	});
+
+	/** Why there is nothing to join, with what to do about it */
+	const refusal = $derived.by(() => {
+		if (!shown) {
+			if (answer?.state === 'removed')
+				return ['You cannot join this Match', 'The player who made it took you out.'];
+			return answer?.state === 'started'
+				? ['This Match has started', 'Only its players can see it.']
+				: [
+						'This Match is closed',
+						'It was not started in time, or the player who made it has left.'
+					];
+		}
+		const isFull =
+			shown.me === null && settings && shown.players.length >= MOST_PLAYERS[settings.size];
+		return isFull
+			? ['This Match is full', 'If somebody leaves before it starts, you can still join here.']
+			: null;
+	});
+
+	const wide = 'w-full rounded-lg px-6 py-3';
+	const blue = `${wide} bg-blue-600 font-bold text-white hover:bg-blue-700`;
+	const outlined = `${wide} border border-gray-300 bg-white dark:border-gray-600 dark:bg-gray-800`;
+</script>
+
+{#if answer === null}
+	<MessagePage text="This page does not exist" />
+{:else}
+	<div
+		class="min-h-screen bg-yellow-50 p-4 dark:bg-gray-900 dark:text-white"
+		style:view-transition-name="game"
+	>
+		<main class="mx-auto max-w-xl text-center">
+			{#if answer === undefined}
+				{@render message(
+					isReachable ? 'Loading…' : 'No connection',
+					isReachable ? '' : 'Matches need one. This page opens as soon as it is back.'
+				)}
+				{#if !isReachable}{@render home()}{/if}
+			{:else if refusal}
+				{@render message(refusal[0], refusal[1])}
+				<button class="{blue} mt-8 mb-3" onclick={() => travel('/match/new')}>New Match</button>
+				{@render home()}
+			{:else if shown && !settings}
+				{@render message('There is a new version', 'This Match needs it.')}
+				<button class="{blue} mt-8 mb-3" onclick={() => location.reload()}>Reload</button>
+				{@render home()}
+			{:else if shown && settings}
+				{#if !hasStarted || (hasWaited && !board.answer)}
+					<Invite {match} {shown} {settings} />
+				{:else if board.answer}
+					<RunningMatch {match} {shown} {settings} board={board.answer} />
+				{/if}
+			{/if}
+		</main>
+	</div>
+{/if}
+
+{#snippet message(title: string, text: string)}
+	<Logo />
+	<h1 class="mt-12 text-3xl font-bold">{title}</h1>
+	<p class="mt-2 text-gray-600 dark:text-gray-400">{text}</p>
+{/snippet}
+
+{#snippet home()}
+	<button class={outlined} onclick={() => travel('/')}>Home</button>
+{/snippet}

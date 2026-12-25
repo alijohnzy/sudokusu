@@ -8,6 +8,26 @@
 :root {
 	--pop: cubic-bezier(0.2, 0.8, 0.2, 1);
 	--glide: cubic-bezier(0.2, 0.75, 0.15, 1);
+
+	/* The players of a Match. White letters go on them, and dark ones in the dark. */
+	--player-0: #1d4ed8;
+	--player-1: #c2410c;
+	--player-2: #7e22ce;
+	--player-3: #0f766e;
+	--player-4: #be185d;
+	--player-5: #854d0e;
+	--player-6: #3f6212;
+	--player-7: #0891b2;
+}
+.dark {
+	--player-0: #93c5fd;
+	--player-1: #fdba74;
+	--player-2: #d8b4fe;
+	--player-3: #5eead4;
+	--player-4: #f9a8d4;
+	--player-5: #fde047;
+	--player-6: #bef264;
+	--player-7: #67e8f9;
 }
 
 @layer base {

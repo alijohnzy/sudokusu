@@ -157,6 +157,18 @@ export async function pick(page: Page, nickname: string) {
 	await press(page, 'Use this name');
 }
 
+/** A Match, as its page shows it */
+export const players = (page: Page) =>
+	page.getByRole('region', { name: 'Players' }).getByRole('listitem');
+export const heading = (page: Page) => page.getByRole('heading', { level: 1 });
+
+/** Answers the two windows between a wish and an account. A returning player has a Nickname already. */
+export async function signInOnTheWay(page: Page, name: string, nickname?: string) {
+	await page.getByLabel('Test player').fill(name);
+	await press(page, 'Test player');
+	if (nickname) await pick(page, nickname);
+}
+
 /** Returns a function that says what has moved since then. Call this before the page opens. */
 export async function watchMovement(page: Page) {
 	await page.addInitScript(() => {

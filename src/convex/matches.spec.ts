@@ -272,7 +272,9 @@ describe('the switch of the owner', () => {
 		const { backend, players } = await start('Ada', 'Ben');
 		const [ada, ben] = players;
 		const code = await invite(ada);
+		expect(await backend.query(api.matches.exist)).toBe(true);
 		await set(backend, { state: 'closed' });
+		expect(await backend.query(api.matches.exist)).toBe(false);
 		expect(await show(ada, code)).toBeNull();
 		expect(await enter(ben, code)).toBe('CLOSED');
 		expect(await create(ada)).toEqual({ problem: 'PAUSED' });
