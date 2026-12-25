@@ -10,6 +10,7 @@ end it is the final ranking.
 	import { leftName, livesName } from '../utils/matchWords.ts';
 	import { glide } from '../utils/motion';
 	import Face from './Face.svelte';
+	import OrderSign from './OrderSign.svelte';
 
 	let { game }: { game: MatchGame } = $props();
 
@@ -46,26 +47,20 @@ end it is the final ranking.
 	const isGood = $derived(last?.type === 'marks' || (last?.type === 'number' && last.isCorrect));
 </script>
 
-<ol class="flex h-18 items-stretch gap-0.75" class:few={isFew} aria-label="Players">
+<ol
+	class="flex h-18 items-stretch gap-0.75 {game.tips.frame('players')}"
+	class:few={isFew}
+	aria-label="Players"
+>
 	{#each line as i (i)}
 		<li
 			class="grid {i === current ? 'front min-w-0 flex-1' : 'flex-none'}"
 			animate:glide={{ longest: film.isPlaying ? film.pace : undefined }}
 		>
 			{#if i === NEW_ORDER}
-				<svg
-					class="w-4 self-center text-gray-500 dark:text-gray-400"
-					viewBox="0 0 24 24"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="2.5"
-					stroke-linecap="round"
-					stroke-linejoin="round"
-					role="img"
-					aria-label="Then a new order"
-				>
-					<path d="M2 6h4c6 0 6 12 12 12h3M2 18h4c6 0 6-12 12-12h3M18 3l3 3-3 3M18 15l3 3-3 3" />
-				</svg>
+				<span class="w-4 self-center text-gray-500 dark:text-gray-400">
+					<OrderSign label="Then a new order" />
+				</span>
 			{:else}
 				{@const standing = now.players[i]}
 				{@const hasPlayed = last?.player === i && !isCalm && news}

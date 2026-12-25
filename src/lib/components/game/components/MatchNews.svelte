@@ -1,18 +1,20 @@
 <!--
 @component
-One line below the players: what happened last, or what the player has just asked for with a tap.
+One line below the players: what happened last, what the player has just asked for with a tap, or a tip.
 -->
 <script lang="ts">
 	import { isQuick } from '#lib/rules/matchSettings.ts';
 	import type { MatchGame } from '../ts/matchGame.svelte.ts';
 	import { endName, momentName } from '../utils/matchWords.ts';
+	import MatchTip from './MatchTip.svelte';
 	import Sign from './Sign.svelte';
 
-	let { game }: { game: MatchGame } = $props();
+	let { game, onExplain }: { game: MatchGame; onExplain: () => void } = $props();
 
 	const { match, settings, now, me, mine, current, last, person, asked, clock, film } =
 		$derived(game);
 	const { symbols } = $derived(settings);
+	const tip = $derived(game.tips.shown);
 	const filledBy = $derived(asked === null ? null : now.filledBy[asked]);
 	/** Open Pencil Marks */
 	const marks = $derived(asked === null ? [] : now.marks[asked]);
@@ -28,8 +30,10 @@ One line below the players: what happened last, or what the player has just aske
 	{#if match.problem}
 		<p class="font-bold text-red-600 dark:text-red-400" role="alert">{match.problem}</p>
 	{:else}
-		<p role="status">
-			{#if !match.isReachable}
+		<p role="status" class={tip && 'w-full'}>
+			{#if tip}
+				<MatchTip {game} name={tip} {onExplain} />
+			{:else if !match.isReachable}
 				There is no connection, so this may be out of date.
 			{:else if game.missing === 'break'}
 				Matches are having a short break. This Turn starts again afterwards.
@@ -68,7 +72,7 @@ One line below the players: what happened last, or what the player has just aske
 				{/if}
 			{/if}
 		</p>
-		{#if game.canShowAgain && match.isReachable}
+		{#if game.canShowAgain && match.isReachable && !tip}
 			<button
 				class="ml-2 min-h-10 flex-none px-1 text-blue-700 underline dark:text-blue-300"
 				onclick={game.showAgain}

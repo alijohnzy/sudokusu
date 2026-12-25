@@ -22,6 +22,7 @@ Creator can send the link and start, and everyone else waits.
 	import Dialog from './Dialog.svelte';
 	import Face from './Face.svelte';
 	import Logo from './Logo.svelte';
+	import MatchRules from './MatchRules.svelte';
 	import Problem from './Problem.svelte';
 	import WishWindow from './WishWindow.svelte';
 
@@ -52,6 +53,7 @@ Creator can send the link and start, and everyone else waits.
 
 	let isLeaving = $state(false);
 	let isStarting = $state(false);
+	let isExplaining = $state(false);
 	let removed = $state.raw<MatchPlayer | null>(null);
 
 	async function leave() {
@@ -83,6 +85,12 @@ Creator can send the link and start, and everyone else waits.
 {#if !isIn}<p class="mt-2 {quiet}">Take turns with the others on one sudoku board.</p>{/if}
 <p class="mt-3 font-bold">{matchName(settings)}</p>
 <p class="text-sm text-balance {quiet}">{factsOf(settings).join(' · ')}</p>
+<button
+	class="mt-1 p-2 text-sm text-blue-700 underline dark:text-blue-300"
+	onclick={() => (isExplaining = true)}
+>
+	How a Match works
+</button>
 
 {#if !match.isReachable}
 	<p class="mt-4 text-sm" role="note">There is no connection, so this may be out of date.</p>
@@ -242,7 +250,11 @@ Creator can send the link and start, and everyone else waits.
 
 <WishWindow {wish} />
 
-{#if removed}
+{#if isExplaining}
+	<Dialog label="How a Match works">
+		<MatchRules {settings} onClose={() => (isExplaining = false)} />
+	</Dialog>
+{:else if removed}
 	{@const player = removed}
 	<Dialog label="Remove a player">
 		<h2 class="text-xl font-bold wrap-anywhere">Remove {nameOf(player)}?</h2>

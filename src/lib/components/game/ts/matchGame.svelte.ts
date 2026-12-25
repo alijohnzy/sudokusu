@@ -8,6 +8,7 @@ import { nameOf } from '../utils/matchWords.ts';
 import { TurnClock } from '../utils/turnClock.svelte.ts';
 import { Film, type Moment } from './film.svelte.ts';
 import type { LiveBoard, LiveMatch, ShownMatch } from './match.svelte.ts';
+import { Tips } from './tips.svelte.ts';
 import type { MatchLook, ShownCell } from './types';
 
 /** How long changed Pencil Marks wait for more of them, in milliseconds */
@@ -161,6 +162,8 @@ export class MatchGame {
 		() =>
 			isQuick(this.settings) && !this.#board.steps && !this.clock.hasBegun && this.current !== null
 	);
+	/** How many Steps there were */
+	steps = $derived(this.#moment.steps);
 	/** What the last move did */
 	last = $derived(this.#moment.last);
 	/** Its number, or null when it was on the screen before */
@@ -170,6 +173,10 @@ export class MatchGame {
 		const before = at === null ? this.#opened : (from ?? at);
 		return steps > before ? steps : null;
 	});
+
+	/** Nobody is looking, or we do not know yet what they have missed. */
+	isAway = $derived(this.#left !== null);
+	tips = new Tips(this);
 
 	/** For an effect. What a player did on another device is here when they come back to this one. */
 	open = (): (() => void) => {

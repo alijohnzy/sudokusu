@@ -7,6 +7,7 @@ import {
 	cells,
 	createMatch,
 	joinMatch,
+	newPage,
 	newPlayer,
 	players as invited,
 	press,
@@ -23,17 +24,37 @@ export const headline = (page: Page) => ranking(page).getByRole('heading');
 export const news = (page: Page) => page.getByRole('main').getByRole('status');
 export const key = (page: Page, number: number) => page.locator(`[data-numpad="${number}"]`);
 export const marksKey = (page: Page) => page.getByRole('button', { name: /^Marks/ });
-export const extraMove = (page: Page) => page.getByRole('button', { name: /^Extra Move/ });
+export const extraMove = (page: Page) =>
+	page.locator('[data-area="keys"]').getByRole('button', { name: /^Extra Move/ });
 /** The big one, which says what is missing for as long as it does nothing */
 export const enter = (page: Page) => page.locator('[data-area="keys"] button').last();
+
+/** Tips take the place of the news, so only their own tests want them. Call this before the page opens. */
+const knowsTips = (page: Page) =>
+	page.addInitScript(() => {
+		const all = ['turn', 'extra', 'open', 'secret', 'combo', 'mistake', 'symbols', 'order'];
+		localStorage.setItem('match-tips', JSON.stringify(all));
+	});
+
+interface Start {
+	count?: number;
+	page?: Page;
+	hasTips?: boolean;
+	/** What the Creator chooses, by the name of the line */
+	[name: string]: unknown;
+}
 
 /** Starts a Match. The players come back in the order of the first Round. */
 export async function startMatch(
 	browser: Browser,
-	{ count = 2, page, ...choices }: { count?: number; page?: Page; [name: string]: unknown } = {}
+	{ count = 2, page, hasTips = false, ...choices }: Start = {}
 ) {
 	const players = await Promise.all(
-		Array.from({ length: count }, (_, i) => newPlayer(browser, i ? undefined : page))
+		Array.from({ length: count }, async (_, i) => {
+			const own = (i === 0 && page) || (await newPage(browser));
+			if (!hasTips) await knowsTips(own);
+			return newPlayer(browser, own);
+		})
 	);
 	const [creator, ...others] = players;
 	const path = await createMatch(creator, choices as Record<string, string>);

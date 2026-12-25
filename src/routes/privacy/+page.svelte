@@ -6,6 +6,7 @@ date at the end too. A site with a backend says more, see src/env.ts.
 <script lang="ts">
 	import { PUBLIC_CONVEX_URL } from '$app/env/public';
 	import TextPage from '#lib/components/TextPage.svelte';
+	import { CONTACT } from '#lib/contact.ts';
 </script>
 
 <TextPage heading="Privacy">
@@ -129,9 +130,9 @@ date at the end too. A site with a backend says more, see src/env.ts.
 
 	<h2>Questions</h2>
 	<p>
-		SudokuSu is made by AliJohn. Write to <a href="mailto:caygin@duck.com">caygin@duck.com</a>, or
-		ask <a href="https://github.com/alijohnzy/sudokusu/issues">on GitHub</a>. Everyone can read what
-		you write on GitHub, so leave out anything private there.
+		SudokuSu is made by AliJohn. Write to <a href="mailto:{CONTACT}">{CONTACT}</a>, or ask
+		<a href="https://github.com/alijohnzy/sudokusu/issues">on GitHub</a>. Everyone can read what you
+		write on GitHub, so leave out anything private there.
 	</p>
 	{#if PUBLIC_CONVEX_URL}
 		<p>

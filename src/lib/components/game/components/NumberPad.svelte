@@ -79,7 +79,7 @@
 		class="grid {shape} touch-manipulation place-items-center rounded-md border border-gray-300 bg-white text-xl font-bold hover:bg-gray-100 dark:border-gray-600 dark:bg-gray-800 dark:text-white dark:hover:bg-gray-700"
 		onclick={() => onNumberSelect(0)}
 	>
-		<div class="flex h-4 flex-col items-center justify-start">
+		<div class="flex flex-col items-center justify-start {left ? '' : 'h-4'}">
 			<span class="mb-1 leading-none">⌫</span>
 			{#if !isMobile}
 				<span class="text-sm leading-none opacity-50">D</span>
