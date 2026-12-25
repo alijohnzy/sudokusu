@@ -11,7 +11,7 @@
 
 	let { settings, onClose }: { settings: MatchSettings; onClose: () => void } = $props();
 
-	const { size, lives, hasOpenMarks, symbols, seconds } = $derived(settings);
+	const { size, lives, hasOpenMarks, hasHints, symbols, seconds } = $derived(settings);
 	const rules = $derived.by(() => {
 		const all: { rule: Rule; name: string; text: string }[] = [
 			{ rule: 'turns', name: 'Turns', text: 'Whoever is in front enters one number.' },
@@ -50,6 +50,12 @@
 						text: 'Only you see yours. Write them at any time.'
 					}
 		);
+		if (hasHints)
+			all.push({
+				rule: 'hints',
+				name: 'Hints',
+				text: 'Stuck in your Turn? Do nothing for 10 seconds, and the cells where only one number fits will blink.'
+			});
 		if (symbols)
 			all.push({
 				rule: 'symbols',

@@ -4,6 +4,7 @@ import {
 	after,
 	canBe,
 	hasExtraMove,
+	isCertain,
 	momentsOf,
 	MOST_PLAYERS,
 	placesIn,
@@ -92,6 +93,25 @@ describe('a Mistake', () => {
 		expect(match.wrong[at(0, 0)]).toEqual([2]);
 		expect(isPossible(match, wrong(at(0, 0), 2))).toBe(false);
 		expect(isPossible(match, right(at(0, 1)))).toBe(true);
+	});
+});
+
+describe('a cell', () => {
+	it('is certain when only one number fits by its row, column and box together', () => {
+		const match = start(2, {}, without(at(0, 0), at(0, 1), at(1, 0), at(3, 0), at(2, 1)));
+		// 1 is in neither the row, the column nor the box, and everything else is in one of them
+		expect(isCertain(match, at(0, 0))).toBe(true);
+		expect(isCertain(start(), at(0, 0))).toBe(false);
+		expect(isCertain(match, at(5, 5))).toBe(false);
+	});
+
+	it('is also certain when everybody knows that the other numbers are wrong', () => {
+		const match = start(2, {}, without(...EMPTY.slice(0, 12)));
+		const cell = at(0, 0);
+		const options = [1, 2, 3, 4, 5, 6].filter((number) => canBe(match, cell, number));
+		expect(options).toEqual([1, 4]);
+		expect(isCertain(match, cell)).toBe(false);
+		expect(isCertain(go(match, wrong(cell, 4)), cell)).toBe(true);
 	});
 });
 

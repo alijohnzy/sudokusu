@@ -102,7 +102,7 @@ There are ten routes for the game, all with `ssr = false`. Everything they show 
 - **Combos** (`rules/combo.ts`, `e2e/combos.test.ts`): from 6×6 up, a correct number opens the last empty cell of its row, column or box, and that one can open the next. They are always on, because everybody on a Leaderboard has to play the same game.
   - `enterNumber` changes the whole board at once and returns every solved cell in order. Only the look comes one after the other (`utils/glow.ts`), so it can be saved and played on at any moment, and the next tap or key shows the rest.
   - A Result can be faster than one number at a time, so `shortestTime` counts on `mostOpened`.
-- **Hints** (`game.hints`, `e2e/hints.test.ts`): after 10 seconds without a tap or key, every cell blinks for which `getUsedNumbers` leaves one number. So they show nothing that the number pad does not say after a tap on the cell, and they are always on, like Combos. There are none in a Match, behind the tutorial, or while the clock is stopped.
+- **Hints** (`game.hints`, `e2e/hints.test.ts`): after 10 seconds without a tap or key, every cell blinks for which `getUsedNumbers` leaves one number. So they show nothing that the number pad does not say after a tap on the cell, and they are always on, like Combos. There are none behind the tutorial, or while the clock is stopped. In a Match, its Creator decides.
 - Sizes are 2, 4, 6, 8 and 9. Adding a size means updating `Size`, `SIZES`, `BOX` and `GIVENS` in `src/lib/rules/board.ts` and `DEFAULT_STATISTICS` in `ts/types.ts`, and a picture in `static/preview/`.
 
 **Persistence** is in the browser only:
@@ -200,7 +200,7 @@ There are ten routes for the game, all with `ssr = false`. Everything they show 
 - Only the server calls `play`, because only it knows the solution. It answers with a `Step`, which says everything that happened and is saved. `after` adds a Step to a Match, and is all that a device needs.
 - So a device never knows why something happened, only what. Keep it that way: a running Match keeps the rules it started with, also when they change.
 - Players are numbers in the order in which they joined, never accounts. Only the list `players` of a Match says who they are, so a deleted account only has to go from there.
-- `matchSettings.ts` in the rules has everything that a Creator can choose. A new kind of Match is an entry in `KINDS`, and its own rule in `match.ts`.
+- `matchSettings.ts` in the rules has everything that a Creator can choose. A new kind of Match is an entry in `KINDS`, and its own rule in `match.ts`. A new setting has to be optional, because Matches from before, and devices with an older version of the game, do not have it.
 - **In the backend**, `matches.ts` has everything before the start and after the end, and `turns.ts` the playing. `matches` holds what rarely changes, and `matchGames` what every Turn changes. Keep them apart: a page asks again for everything that shares a row with a change, and every answer counts as a call.
 - **Secrets have tables of their own**: `matchSolutions`, which no query may read, and `matchMarks`, only for their player.
 - A timer ends each Turn (`turns.timeUp`). A Turn can take days, so its name and arguments have to stay. When it runs much too late, the backend was away, and the Turn starts again. `matches.keepUp` runs every 5 minutes, for Turns whose timer got lost and for everything that goes away after a while.
@@ -212,6 +212,7 @@ There are ten routes for the game, all with `ssr = false`. Everything they show 
   - The device never shows a move before the backend has answered, because only the backend knows whether it is correct.
   - A Turn ends 2 seconds early on the screen (`utils/turnClock.svelte.ts`), so that a number from the last moment still arrives in time.
   - Secret Pencil Marks wait 5 seconds before they are sent, because every call counts. A device sends only the cells that it changed, so two devices of a player do not undo each other's.
+  - **Hints** (`MatchGame.hints`, `utils/stuck.ts`) are a setting of the Match, off unless its Creator chose them. They only blink in the own Turn, and also count the numbers that everybody knows are wrong (`isCertain` in the rules). The backend only keeps the setting: each device sees by itself when its player is stuck.
   - Browser tests use `testPlayers:endTurnIn` in place of waiting for the end of a Turn. `e2e/match.ts` has the steps that they share.
 - **The Recap and earlier Turns** (`ts/film.svelte.ts`, `MatchFilm.svelte`, `e2e/online/recap.test.ts`). A `Film` has every moment of a Match and plays or shows them. While it does, `MatchGame.now` is that moment, so everything on the page follows.
   - `isKnown` is false until the page knows whether there is a Recap. Show nothing about the board before, because it would give away what the Recap is going to show.

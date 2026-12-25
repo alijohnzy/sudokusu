@@ -47,8 +47,8 @@
 		<p>
 			In a Match, you take turns on one board with 1 to 7 others. Send them a link, and play at once
 			or over several days. The highest Score wins, or in Survival the last one left. “How a Match
-			works” in its menu has all the rules. Nothing blinks there when you are stuck. Everyone in a
-			Match needs an account and a Nickname.
+			works” in its menu has all the rules. When you are stuck, cells only blink if whoever created
+			the Match has turned on Hints. Everyone in a Match needs an account and a Nickname.
 		</p>
 		<p>
 			You can watch a finished Match again for 30 days. “Played with” shows everyone you have

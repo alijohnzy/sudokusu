@@ -15,7 +15,9 @@ export const vSettings = v.object({
 	/** The time per Turn */
 	seconds: v.number(),
 	/** Null for numbers */
-	symbols: orNull(v.string())
+	symbols: orNull(v.string()),
+	/** Missing in Matches from before December 2026, and from devices with an older version of the game */
+	hasHints: v.optional(v.boolean())
 });
 
 /** Whether players can play Matches, see matchSwitch.ts */

@@ -51,6 +51,9 @@ A Match after its start: the players, the board that they share, and the keys.
 	$effect(game.keepTime);
 	$effect(game.keepLooking);
 	$effect(game.compare);
+	$effect(() => {
+		if (menu === 'closed') return game.keepHinting();
+	});
 	$effect(() => game.tips.keepUp(menu !== 'closed'));
 	$effect(game.tips.open);
 	// Nobody touches the screen while seven others play, and a phone that sleeps misses the Turn
@@ -175,6 +178,7 @@ A Match after its start: the players, the board that they share, and the keys.
 				selectedCell={game.selectedCell}
 				highlightedNumber={film.at === null ? game.highlighted : null}
 				glow={game.glow}
+				hints={game.hints}
 				onCellClick={({ index }) => game.pick(index)}
 				onToggleGuess={game.toggleMarks}
 			/>

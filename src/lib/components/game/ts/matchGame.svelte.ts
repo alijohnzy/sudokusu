@@ -1,10 +1,11 @@
 import { untrack } from 'svelte';
 import { on } from 'svelte/events';
 import { comboAfter } from '#lib/rules/combo.ts';
-import { canBe, hasExtraMove, type Match } from '#lib/rules/match.ts';
+import { canBe, hasExtraMove, isCertain, type Match } from '#lib/rules/match.ts';
 import { isQuick, REMINDER, type MatchSettings } from '#lib/rules/matchSettings.ts';
 import { glowAfter } from '../utils/glow';
 import { nameOf, type HeadToHead } from '../utils/matchWords.ts';
+import { watchStuck } from '../utils/stuck.ts';
 import { TurnClock } from '../utils/turnClock.svelte.ts';
 import { Film, type Moment } from './film.svelte.ts';
 import type { LiveBoard, LiveMatch, ShownMatch } from './match.svelte.ts';
@@ -123,6 +124,8 @@ export class MatchGame {
 	#noticed = '';
 	/** Whether the end has just come */
 	isNewEnd = $state(false);
+	/** Whether the player has done nothing for a while */
+	#isStuck = $state(false);
 	/** Whether this Match counts for the player, who has seen its end */
 	#isCounted = $state(false);
 	/** The Head-to-Head with every player, by their number, and whether this Match is in it */
@@ -562,6 +565,21 @@ export class MatchGame {
 		cell === this.selected && this.#marks && this.film.at === null
 			? this.#marks
 			: this.now.marks[cell].map(({ number }) => number);
+
+	/** For an effect. Only the own Turn has Hints, because nobody is stuck while others play. */
+	keepHinting = (): (() => void) | undefined => {
+		const { settings, isNow, isMyTurn, isWaiting } = this;
+		if (!settings.hasHints || !isNow || !isMyTurn || isWaiting) return;
+		return watchStuck((isStuck) => (this.#isStuck = isStuck));
+	};
+	/** The cells that blink: those where only one number fits, if the player can fill them now */
+	hints = $derived.by(() => {
+		if (!this.#isStuck) return [];
+		const { now } = this;
+		return this.cells.filter(
+			({ index }) => isCertain(now, index) && (now.second === null || now.second === index)
+		);
+	});
 
 	// What the board shows
 

@@ -19,6 +19,8 @@ describe('the settings of a Match', () => {
 		expect(isPossible({ size: 4 })).toBe(false);
 		expect(isPossible({ seconds: 30 })).toBe(false);
 		expect(isPossible({ symbols: 'klingon' })).toBe(false);
+		expect(isPossible({ hasHints: true })).toBe(true);
+		expect(isPossible({ hasHints: 'yes' })).toBe(false);
 		expect(isPossible({ kind: 'toString' })).toBe(false);
 	});
 
@@ -28,6 +30,12 @@ describe('the settings of a Match', () => {
 		expect(isPossible({ kind: 'survival', lives: 4 })).toBe(false);
 		expect(isPossible({ kind: 'survival' })).toBe(false);
 		expect(isPossible({ lives: 1 })).toBe(false);
+	});
+
+	it('have no Hints in a Match from before there was that choice', () => {
+		const { hasHints, ...before } = FIRST_SETTINGS;
+		expect(hasHints).toBe(false);
+		expect(areSettings(before)).toBe(true);
 	});
 
 	it('make a quick Match with a few minutes per Turn, and a slow one with days', () => {

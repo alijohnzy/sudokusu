@@ -188,6 +188,7 @@ async function playMatch(id: number): Promise<{ calls: number; players: number; 
 		size,
 		lives: pick(KINDS[kind].lives),
 		hasOpenMarks: chance(0.5),
+		hasHints: chance(0.5),
 		seconds: 60
 	};
 	let code = '';

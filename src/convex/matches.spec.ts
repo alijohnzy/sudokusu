@@ -57,6 +57,16 @@ describe('an Invite', () => {
 		expect(await enter(ben, 'AAAAAA')).toBe('CLOSED');
 	});
 
+	test('has Hints only when its Creator chose them, which older versions of the game cannot', async () => {
+		const { players } = await start('Ada');
+		const { hasHints, ...older } = FIRST_SETTINGS;
+		expect(hasHints).toBe(false);
+		const { code } = await players[0].mutation(api.matches.create, { settings: older });
+		expect((await look(players[0], code!)).settings).toEqual(older);
+		const other = await invite(players[0], { hasHints: true });
+		expect((await look(players[0], other)).settings.hasHints).toBe(true);
+	});
+
 	test('needs a Nickname, but looking at it does not', async () => {
 		const { backend, players } = await start('Ada');
 		const code = await invite(players[0]);

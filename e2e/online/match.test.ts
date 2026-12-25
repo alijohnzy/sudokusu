@@ -3,12 +3,15 @@ import { findSolution } from '../../src/lib/rules/board.ts';
 import { groupsOf } from '../../src/lib/rules/combo.ts';
 import {
 	askBackend,
+	certainIn,
 	comboIn,
 	emptyIn,
 	enter,
 	extraMove,
+	findCertain,
 	goOn,
 	headline,
+	hints,
 	key,
 	line,
 	marksKey,
@@ -343,6 +346,67 @@ test('Open Pencil Marks take a Turn, and the next one has to be a number', async
 	await play(ada.page, quiet, shown.solution[quiet]);
 	await expect(news(ben.page)).toContainText('it has to be a number');
 	await expect(marksKey(ada.page)).toBeEnabled();
+});
+
+test('with Hints, the certain cells blink for a stuck player in their own Turn', async ({
+	browser
+}) => {
+	const { players } = await startMatch(browser, { Size: '6×6', Hints: 'On', hasClocks: true });
+	const [ada, ben] = players;
+	await findCertain(players);
+	const wait = (milliseconds: number) =>
+		Promise.all(players.map(({ page }) => page.clock.fastForward(milliseconds)));
+	const shown = await readBoard(ada.page);
+	const certain = certainIn(shown);
+
+	await wait(8000);
+	expect(await hints(ada.page)).toEqual([]);
+	await wait(2500);
+	expect(await hints(ada.page)).toEqual(certain);
+	await expect(cells(ada.page).nth(certain[0])).toHaveAccessibleName(/, only one number fits$/);
+	expect(await hints(ben.page)).toEqual([]);
+
+	// The next tap ends them, and nothing blinks behind a window
+	await press(ada.page, 'Menu');
+	expect(await hints(ada.page)).toEqual([]);
+	await wait(11_000);
+	expect(await hints(ada.page)).toEqual([]);
+	await press(ada.page, 'Close');
+	await wait(11_000);
+	expect(await hints(ada.page)).toEqual(certain);
+
+	// Ben did nothing all the time, but his Turn has only just begun
+	await play(ada.page, certain[0], shown.solution[certain[0]]);
+	await expect(news(ben.page)).toContainText('Your Turn.');
+	expect(await hints(ben.page)).toEqual([]);
+	const next = await readBoard(ben.page);
+	await wait(10_500);
+	expect(await hints(ben.page)).toEqual(certainIn(next));
+	expect(await hints(ada.page)).toEqual([]);
+});
+
+test('during an Extra Move, only the cell that has to be next can blink', async ({ browser }) => {
+	const { players } = await startMatch(browser, { Size: '6×6', Hints: 'On', hasClocks: true });
+	const [ada] = players;
+	await goOn(players, 4);
+	await findCertain(players, 2);
+	const shown = await readBoard(ada.page);
+	const [second, other] = certainIn(shown);
+	const first = quietCells(shown).find((cell) => cell !== second && cell !== other)!;
+	await extraMove(ada.page).click();
+	await cells(ada.page).nth(second).click();
+	await play(ada.page, first, shown.solution[first]);
+	await expect(enter(ada.page)).toHaveText('Pick a number');
+	await ada.page.clock.fastForward(10_500);
+	expect(await hints(ada.page)).toEqual([second]);
+});
+
+test('without Hints, nothing blinks', async ({ browser }) => {
+	const { players } = await startMatch(browser, { Size: '6×6', hasClocks: true });
+	const [{ page }] = players;
+	await findCertain(players);
+	await page.clock.fastForward(11_000);
+	expect(await hints(page)).toEqual([]);
 });
 
 test('two missed Turns in a row put a player out', async ({ browser }) => {
