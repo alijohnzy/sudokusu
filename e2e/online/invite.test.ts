@@ -219,7 +219,7 @@ test('players can leave and come back, but without its Creator an Invite closes'
 	await press(page, 'Stay');
 	await press(page, 'Leave the Match');
 	await press(page, 'Leave and close it');
-	await expect(startPage(page)).toBeVisible();
+	await expect(heading(page)).toHaveText('Matches');
 	await expect(heading(ben.page)).toHaveText('This Match is closed');
 	await press(ben.page, 'New Match');
 	await expect(heading(ben.page)).toHaveText('New Match');
@@ -247,6 +247,13 @@ test('the game says when somebody is in too many Matches', async ({ page, browse
 	await press(page, 'Create');
 	await expect(page.getByRole('alert')).toContainText('You are in 10 Matches');
 	await expect(heading(page)).toHaveText('New Match');
+	// The Matches page knows it before the player has chosen anything
+	await press(page, 'Back to your Matches');
+	await expect(page.getByRole('region', { name: 'Not started' }).getByRole('listitem')).toHaveCount(
+		10
+	);
+	await press(page, 'New Match');
+	await expect(page.getByRole('dialog')).toContainText('You are in 10 Matches');
 });
 
 test('a link that never was a Match leads nowhere', async ({ page }) => {

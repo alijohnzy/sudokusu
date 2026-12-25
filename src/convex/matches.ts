@@ -2,8 +2,14 @@
 // playing itself.
 import { getAuthUserId } from '@convex-dev/auth/server';
 import { ConvexError, v, type Infer } from 'convex/values';
-import { MOST_PLAYERS, RULES } from '../lib/rules/match.ts';
-import { areSettings, freeColour, isQuick, makeCode } from '../lib/rules/matchSettings.ts';
+import { MOST_PLAYERS, RULES, type Match } from '../lib/rules/match.ts';
+import {
+	areSettings,
+	freeColour,
+	isQuick,
+	makeCode,
+	MOST_AT_ONCE
+} from '../lib/rules/matchSettings.ts';
 import { internal } from './_generated/api';
 import type { Doc, Id } from './_generated/dataModel';
 import {
@@ -27,7 +33,9 @@ import {
 	leaveGame,
 	seatOf,
 	stop,
-	stopTimer
+	stopAsking,
+	stopTimer,
+	turnAfter
 } from './turns';
 
 const SECOND = 1000;
@@ -37,8 +45,8 @@ const DAY = 24 * 60 * 60 * SECOND;
 const INVITE = 7 * DAY;
 /** A waiting page says "I am here" every 10 seconds. Two of them can get lost. */
 const GONE = 25 * SECOND;
-/** Running and not started ones together, for one player */
-const MOST_AT_ONCE = 10;
+/** On the Matches page. Those that are not running any more can be from 30 days. */
+const MOST_LISTED = 50;
 /** Ending a Match for 8 players changes many rows, and Convex has a limit for one step. */
 const BATCH = 10;
 
@@ -128,16 +136,84 @@ export const show = query({
 			state,
 			isPaused: !isRunning((await readSwitch(ctx)).state),
 			settings,
-			players: await Promise.all(
-				match.players.map(async ({ player, colour, isHere }) => {
-					const known = player && (await ctx.db.get('players', player));
-					return { nickname: known?.nickname ?? null, isDeleted: !known, colour, isHere };
-				})
-			),
+			players: await showPlayers(ctx, match),
 			me: me < 0 ? null : me,
 			until,
 			next: player && state === 'over' ? await showNext(ctx, match, player) : null
 		};
+	}
+});
+
+const vListed = v.object({
+	code: v.string(),
+	settings: vSettings,
+	players: v.array(vPlayer),
+	me: v.number()
+});
+
+/**
+ * The Matches page of the player who asks. Null while Matches are closed. It never says anything that
+ * would give away a Recap, such as a Score.
+ */
+export const mine = query({
+	args: {},
+	returns: v.union(
+		v.object({
+			isPaused: v.boolean(),
+			matches: v.array(
+				v.union(
+					vListed.extend({ state: v.literal('invite'), until: v.number() }),
+					vListed.extend({
+						state: v.literal('running'),
+						/** Whose Turn it is, and when it ends */
+						current: v.number(),
+						until: v.number(),
+						/** Since the player last looked */
+						newTurns: v.number(),
+						/** The next Missed Turn puts them out */
+						hasMissed: v.boolean(),
+						isOut: v.boolean()
+					}),
+					/** They have not seen the end. */
+					vListed.extend({ state: v.literal('over') }),
+					/** They have, and now somebody wants to play again. Null for a hidden player. */
+					vListed.extend({ state: v.literal('again'), by: v.union(v.string(), v.null()) })
+				)
+			)
+		}),
+		v.null()
+	),
+	handler: async (ctx) => {
+		const { state } = await readSwitch(ctx);
+		if (state === 'closed') return null;
+		const player = await getAuthUserId<'players'>(ctx);
+		const places =
+			player &&
+			(await ctx.db
+				.query('matchPlaces')
+				.withIndex('by_player_isListed', (q) => q.eq('player', player).eq('isListed', true))
+				.order('desc')
+				.take(MOST_LISTED));
+		const rows = await Promise.all((places || []).map((place) => showListed(ctx, place)));
+		return { isPaused: !isRunning(state), matches: rows.filter((row) => row !== null) };
+	}
+});
+
+/**
+ * How many Matches wait for the player. It only reads those, because every page of the game listens, and
+ * "I am here" changes the other places all the time.
+ */
+export const waiting = query({
+	args: {},
+	returns: v.number(),
+	handler: async (ctx) => {
+		const player = await getAuthUserId<'players'>(ctx);
+		if (!player || !isRunning((await readSwitch(ctx)).state)) return 0;
+		const places = await ctx.db
+			.query('matchPlaces')
+			.withIndex('by_player_hasTurn', (q) => q.eq('player', player).eq('hasTurn', true))
+			.take(MOST_AT_ONCE);
+		return places.length;
 	}
 });
 
@@ -181,12 +257,16 @@ export const playAgain = mutation({
 		const known = match.next && (await ctx.db.get('matches', match.next));
 		if (known) {
 			const problem = await joinMatch(ctx, known, player, colour);
-			return problem ? { problem } : { code: known.code };
+			if (problem) return { problem };
+			await answerAsk(ctx, match, player, true);
+			return { code: known.code };
 		}
 		const problem = await whyNotCreate(ctx, player);
 		if (problem) return { problem };
 		const next = await makeMatch(ctx, player, match.settings, colour);
 		await ctx.db.patch('matches', match._id, { next: next._id });
+		await ctx.db.patch('matches', next._id, { previous: match._id });
+		await askToPlayAgain(ctx, match, player);
 		return { code: next.code };
 	}
 });
@@ -197,8 +277,7 @@ export const sayNo = mutation({
 	returns: v.null(),
 	handler: async (ctx, { code }) => {
 		const { match, player } = await mustHavePlayed(ctx, code);
-		const place = (await findPlace(ctx, match._id, player))!;
-		await ctx.db.patch('matchPlaces', place._id, { saysNo: true });
+		await answerAsk(ctx, match, player, false);
 		return null;
 	}
 });
@@ -317,6 +396,7 @@ export const start = mutation({
 		await countCalls(ctx, match.settings, players);
 		await ctx.db.patch('matches', match._id, { state: 'running', until: null, players: playing });
 		await begin(ctx, (await ctx.db.get('matches', match._id))!);
+		await stopAsking(ctx, match);
 		return null;
 	}
 });
@@ -414,22 +494,90 @@ async function leaveMatch(
 
 /** The next Match, as somebody who played in this one sees it */
 async function showNext(ctx: QueryCtx, match: Doc<'matches'>, player: Id<'players'>) {
+	const next = await findNext(ctx, match, player);
+	if (!next) return null;
+	const { game } = (await findGame(ctx, match._id))!;
+	const { saysNo } = (await findPlace(ctx, match._id, player))!;
+	return { ...next, isAsked: !hasLeft(game, seatOf(match, player)) && !saysNo };
+}
+
+async function findNext(ctx: QueryCtx, match: Doc<'matches'>, player: Id<'players'>) {
 	const next = match.next && (await ctx.db.get('matches', match.next));
 	if (!next) return null;
 	const { code, state, settings, players } = next;
 	const isIn = seatOf(next, player) >= 0;
 	const isFull = players.length >= MOST_PLAYERS[settings.size];
 	const wasRemoved = !isIn && !!(await findPlace(ctx, next._id, player));
-	const { game } = (await findGame(ctx, match._id))!;
-	const hasLeft = game.players[seatOf(match, player)].out?.why === 'left';
-	const { saysNo } = (await findPlace(ctx, match._id, player))!;
 	const creator = players.at(0)?.player;
 	return {
 		code,
 		by: creator ? await findNickname(ctx, creator) : null,
 		isIn,
-		isOpen: state === 'invite' && !isIn && !isFull && !wasRemoved,
-		isAsked: !hasLeft && !saysNo
+		isOpen: state === 'invite' && !isIn && !isFull && !wasRemoved
+	};
+}
+
+const hasLeft = ({ players }: Match, seat: number) => players[seat].out?.why === 'left';
+
+/** Puts a Match back on the pages of the others, but not of those who left on purpose. */
+async function askToPlayAgain(
+	ctx: MutationCtx,
+	match: Doc<'matches'>,
+	by: Id<'players'>
+): Promise<void> {
+	const { game } = (await findGame(ctx, match._id))!;
+	for (const [seat, { player }] of match.players.entries()) {
+		if (!player || player === by || hasLeft(game, seat)) continue;
+		const place = (await findPlace(ctx, match._id, player))!;
+		await ctx.db.patch('matchPlaces', place._id, { isListed: true });
+	}
+}
+
+async function answerAsk(
+	ctx: MutationCtx,
+	match: Doc<'matches'>,
+	player: Id<'players'>,
+	isYes: boolean
+): Promise<void> {
+	const place = (await findPlace(ctx, match._id, player))!;
+	// An end that they have not seen stays on their page
+	const isListed = place.isListed && !place.hasSeenEnd;
+	await ctx.db.patch('matchPlaces', place._id, { isListed, saysNo: !isYes });
+}
+
+const showPlayers = (ctx: QueryCtx, { players }: Doc<'matches'>) =>
+	Promise.all(
+		players.map(async ({ player, colour, isHere }) => {
+			const known = player && (await ctx.db.get('players', player));
+			return { nickname: known?.nickname ?? null, isDeleted: !known, colour, isHere };
+		})
+	);
+
+/** A Match as it stands on the Matches page, or null when there is nothing to do any more */
+async function showListed(ctx: QueryCtx, place: Doc<'matchPlaces'>) {
+	const { player, seen, hasSeenEnd } = place;
+	const match = (await ctx.db.get('matches', place.match))!;
+	const { code, settings, state } = match;
+	const next = hasSeenEnd ? await findNext(ctx, match, player) : null;
+	if (state === 'closed' || (hasSeenEnd && !next?.isOpen)) return null;
+
+	const me = seatOf(match, player);
+	const shown = { code, settings, players: await showPlayers(ctx, match), me };
+	if (next) return { ...shown, state: 'again' as const, by: next.by };
+	if (state === 'over') return { ...shown, state };
+	if (state === 'invite') return { ...shown, state, until: match.until! };
+	const { game, steps, until } = (await findGame(ctx, match._id))!;
+	const { missedLast, out } = game.players[me];
+	const first = steps > seen ? await turnAfter(ctx, match._id, seen) : game.turn;
+	return {
+		...shown,
+		state,
+		current: game.toPlay[0],
+		until: until!,
+		// The running Turn counts once the first number of an Extra Move is in, or somebody has left
+		newTurns: steps > seen ? Math.max(1, game.turn - first + Number(game.second !== null)) : 0,
+		hasMissed: missedLast,
+		isOut: !!out
 	};
 }
 
@@ -495,7 +643,13 @@ const playingPlaces = (ctx: QueryCtx, player: Id<'players'>) =>
 		.withIndex('by_player_isPlaying', (q) => q.eq('player', player).eq('isPlaying', true))
 		.take(MOST_AT_ONCE);
 
-const NEW_PLACE = { isPlaying: false, seen: 0, hasSeenEnd: false };
+const NEW_PLACE = {
+	isPlaying: false,
+	hasTurn: false,
+	isListed: false,
+	seen: 0,
+	hasSeenEnd: false
+};
 
 async function addPlayer(
 	ctx: MutationCtx,
@@ -511,7 +665,8 @@ async function addPlayer(
 	await ctx.db.patch('matches', id, {
 		players: [...players, { player, colour, isHere: false }]
 	});
-	await ctx.db.insert('matchPlaces', { ...NEW_PLACE, match: id, player, isPlaying: true });
+	const place = { ...NEW_PLACE, match: id, player, isPlaying: true, isListed: true };
+	await ctx.db.insert('matchPlaces', place);
 	const match = (await ctx.db.get('matches', id))!;
 	if (isQuick(match.settings)) await sayHere(ctx, match, player);
 }

@@ -180,10 +180,13 @@ export const watched = mutation({
 		const playing = await findGame(ctx, match._id);
 		const seen = Math.max(place.seen, Math.min(steps, playing?.steps ?? 0));
 		const isAtEnd = match.state === 'over' && seen === playing?.steps;
+		const next = isAtEnd && match.next ? await ctx.db.get('matches', match.next) : null;
 		if (isAtEnd && !place.hasSeenEnd) await countMatch(ctx, match._id, player);
 		await ctx.db.patch('matchPlaces', place._id, {
 			seen,
-			hasSeenEnd: place.hasSeenEnd || isAtEnd
+			hasSeenEnd: place.hasSeenEnd || isAtEnd,
+			// Unless somebody wants to play again already
+			isListed: place.isListed && (!isAtEnd || next?.state === 'invite')
 		});
 		return null;
 	}
@@ -202,6 +205,19 @@ export async function begin(ctx: MutationCtx, match: Doc<'matches'>): Promise<vo
 		steps: 0,
 		...(await startClock(ctx, match, isQuick(match.settings) ? Date.now() + COUNTDOWN * SECOND : 0))
 	});
+	await setPlace(ctx, match, game.toPlay[0], { hasTurn: true });
+}
+
+/** Nobody has a place any more after deleting their account. */
+async function setPlace(
+	ctx: MutationCtx,
+	match: Doc<'matches'>,
+	seat: number,
+	change: Partial<Pick<Doc<'matchPlaces'>, 'isPlaying' | 'hasTurn' | 'isListed'>>
+): Promise<void> {
+	const { player } = match.players[seat];
+	const place = player && (await findPlace(ctx, match._id, player));
+	if (place) await ctx.db.patch('matchPlaces', place._id, change);
 }
 
 /** The time of a Turn, which can begin later than now */
@@ -226,15 +242,24 @@ async function take(
 	const game = after(playing.game, step);
 	await ctx.db.insert('matchSteps', { match: match._id, number: playing.steps, step });
 	await ctx.db.patch('matchGames', playing._id, { game, steps: playing.steps + 1 });
+	const { out } = step.standing;
+	if (out)
+		await setPlace(ctx, match, step.player, {
+			isPlaying: false,
+			// Whoever leaves on purpose does not want to hear about it again
+			...(out.why === 'left' && { isListed: false })
+		});
 
 	if (game.winners) {
 		await saveRanking(ctx, match, game);
 		await stop(ctx, match, 'over');
 		return;
 	}
-	const { player } = match.players[step.player];
-	const place = step.standing.out && player && (await findPlace(ctx, match._id, player));
-	if (place) await ctx.db.patch('matchPlaces', place._id, { isPlaying: false });
+	const [before, now] = [playing.game.toPlay[0], game.toPlay[0]];
+	if (before !== now) {
+		await setPlace(ctx, match, before, { hasTurn: false });
+		await setPlace(ctx, match, now, { hasTurn: true });
+	}
 	if (game.turn !== playing.game.turn) {
 		await stopTimer(ctx, playing.timer);
 		// A move during the countdown takes no time from the next player
@@ -245,10 +270,12 @@ async function take(
 /** Ends an Invite or a Match. What only a running one needs goes away. */
 export async function stop(
 	ctx: MutationCtx,
-	{ _id: match }: Doc<'matches'>,
+	closing: Doc<'matches'>,
 	state: 'over' | 'closed'
 ): Promise<void> {
+	const { _id: match } = closing;
 	await ctx.db.patch('matches', match, { state, until: Date.now() + KEPT });
+	if (closing.state === 'invite') await stopAsking(ctx, closing);
 	const playing = await findGame(ctx, match);
 	if (playing) {
 		await stopTimer(ctx, playing.timer);
@@ -265,10 +292,25 @@ export async function stop(
 		.query('matchPlaces')
 		.withIndex('by_match_player', (q) => q.eq('match', match))
 		.collect();
-	for (const { _id, isPlaying, timer } of places) {
+	for (const { _id, isListed, timer } of places) {
 		if (timer) await stopTimer(ctx, timer);
-		if (isPlaying) await ctx.db.patch('matchPlaces', _id, { isPlaying: false });
+		const place = { isPlaying: false, hasTurn: false, isListed: isListed && state === 'over' };
+		await ctx.db.patch('matchPlaces', _id, place);
 	}
+}
+
+/**
+ * Once an Invite is gone, nobody can answer whether they want to play again. An end that somebody has not
+ * seen stays on their Matches page.
+ */
+export async function stopAsking(ctx: MutationCtx, { previous }: Doc<'matches'>): Promise<void> {
+	if (!previous) return;
+	const places = await ctx.db
+		.query('matchPlaces')
+		.withIndex('by_match_player', (q) => q.eq('match', previous))
+		.collect();
+	for (const { _id, isListed, hasSeenEnd } of places)
+		if (isListed && hasSeenEnd) await ctx.db.patch('matchPlaces', _id, { isListed: false });
 }
 
 /** Works at any time, also while Matches are paused. Whoever is out already stays out. */
@@ -426,6 +468,20 @@ async function historyOf(ctx: QueryCtx, { match, order }: Playing) {
 		.withIndex('by_match_number', (q) => q.eq('match', match))
 		.collect();
 	return { order, steps: steps.map(({ step }) => step) };
+}
+
+/** The Turn that came after this many Steps */
+export async function turnAfter(
+	ctx: QueryCtx,
+	match: Id<'matches'>,
+	steps: number
+): Promise<number> {
+	if (!steps) return 1;
+	const last = await ctx.db
+		.query('matchSteps')
+		.withIndex('by_match_number', (q) => q.eq('match', match).eq('number', steps - 1))
+		.unique();
+	return last!.step.next.turn;
 }
 
 export const findGame = (ctx: QueryCtx, match: Id<'matches'>) =>

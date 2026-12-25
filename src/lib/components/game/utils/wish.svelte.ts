@@ -33,7 +33,8 @@ export class Wish {
 	make = () => {
 		this.#isBack = false;
 		this.isActive = true;
-		sessionStorage.setItem(WISH, location.pathname);
+		// Only the way to Google loads the page again
+		if (this.account.isSignedOut) sessionStorage.setItem(WISH, location.pathname);
 	};
 
 	drop = () => {

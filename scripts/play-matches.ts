@@ -250,7 +250,20 @@ async function playMatch(id: number): Promise<{ calls: number; players: number; 
 	counts.missed += history.steps.filter(({ type }) => type === 'missed').length;
 	counts.out += game.players.filter(({ out }) => out).length;
 
+	// The Matches page has it until its player has seen the end, but not for those who left on purpose
+	const checkList = (isSeen: boolean) =>
+		Promise.all(
+			stay().map(async (player) => {
+				const { matches } = (await player.ask(api.matches.mine, {}))!;
+				const hasLeft = game.players[player.number].out?.why === 'left';
+				const isRight = isSeen || hasLeft ? !matches.length : matches[0]?.state === 'over';
+				if (!isRight || (await player.ask(api.matches.waiting, {})))
+					problems.push(`${code}: the Matches page of ${player.number} is wrong`);
+			})
+		);
+	await checkList(false);
 	await Promise.all(stay().map((player) => player.call(api.turns.watched, { code, steps })));
+	await checkList(true);
 	await Promise.all(stay().map((player) => player.close()));
 	const calls = players.reduce((sum, player) => sum + player.calls, 0);
 	return { calls, players: count, steps };

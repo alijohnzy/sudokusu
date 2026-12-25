@@ -3,13 +3,17 @@
 The end of a Match: who won, the final ranking, and the way to the next one.
 -->
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { placesIn, type Standing } from '#lib/rules/match.ts';
 	import type { MatchGame } from '../ts/matchGame.svelte.ts';
-	import { endName, livesName, nameOf } from '../utils/matchWords.ts';
+	import { endName, livesName } from '../utils/matchWords.ts';
 	import { ordinal } from '../utils/ordinal.ts';
 	import { travel } from '../utils/travel';
+	import { Wish } from '../utils/wish.svelte.ts';
 	import Confetti from './Confetti.svelte';
 	import Face from './Face.svelte';
+	import PlayAgain from './PlayAgain.svelte';
+	import WishWindow from './WishWindow.svelte';
 
 	let { game }: { game: MatchGame } = $props();
 
@@ -32,6 +36,8 @@ The end of a Match: who won, the final ranking, and the way to the next one.
 	const describe = ({ out }: Standing) => (out ? `${WHY[out.why]}, Turn ${out.turn}` : '');
 
 	const open = (code: string) => travel(`/match/${code}`);
+	// Somebody can have hidden their name since the start
+	const wish = untrack(() => new Wish(match.account, () => match.playAgain(open)));
 
 	const wide = 'w-full rounded-lg px-6 py-3 disabled:opacity-60';
 	const blue = `${wide} bg-blue-600 font-bold text-white hover:bg-blue-700`;
@@ -50,19 +56,9 @@ The end of a Match: who won, the final ranking, and the way to the next one.
 			<p class="font-bold">You are in the next Match.</p>
 			<button class={blue} onclick={() => open(next.code)}>Go to the next Match</button>
 		{:else if next?.isOpen && next.isAsked}
-			<p class="font-bold wrap-anywhere">
-				{nameOf({ nickname: next.by, isDeleted: false })} wants to play again
-			</p>
-			<div class="grid grid-cols-2 gap-3">
-				<button class={blue} disabled={match.isBusy} onclick={() => match.playAgain(open)}>
-					Join
-				</button>
-				<button class={outlined} disabled={match.isBusy} onclick={match.sayNo}>No thanks</button>
-			</div>
+			<PlayAgain by={next.by} isBusy={match.isBusy} onJoin={wish.make} onRefuse={match.sayNo} />
 		{:else if !next || next.isOpen}
-			<button class={blue} disabled={match.isBusy} onclick={() => match.playAgain(open)}>
-				Play again
-			</button>
+			<button class={blue} disabled={match.isBusy} onclick={wish.make}>Play again</button>
 		{:else}
 			<button class={blue} onclick={() => travel('/match/new')}>New Match</button>
 		{/if}
@@ -108,6 +104,8 @@ The end of a Match: who won, the final ranking, and the way to the next one.
 
 	<button class="{outlined} mt-5" onclick={game.watchAll}>Watch the whole Match</button>
 </section>
+
+<WishWindow {wish} />
 
 <style>
 	.row {

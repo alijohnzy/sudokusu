@@ -7,8 +7,8 @@ import {
 	freeColour,
 	type MatchSettings
 } from '#lib/rules/matchSettings.ts';
+import { learnTime } from '#lib/serverTime.svelte.ts';
 import { Live } from '../utils/live.svelte.ts';
-import { learnTime } from '../utils/serverTime.svelte.ts';
 
 type Matches = Connection['api']['matches'];
 type Answer = FunctionReturnType<Matches['show']>;
@@ -28,7 +28,7 @@ type Problem =
 	| NonNullable<FunctionReturnType<Matches['start']>>
 	| NonNullable<FunctionReturnType<Connection['api']['turns']['play']>>;
 
-const PROBLEMS: Record<Problem, string> = {
+export const PROBLEMS: Record<Problem, string> = {
 	NO_NICKNAME: 'Pick a Nickname first, so that the others know who you are.',
 	TOO_MANY:
 		'You are in 10 Matches, and that is the most at once. Finish one, or leave one that has not started.',

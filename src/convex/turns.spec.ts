@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { findSolution } from '../lib/rules/board.ts';
+import { comboAfter } from '../lib/rules/combo.ts';
 import { canBe, type Match, type Move } from '../lib/rules/match.ts';
 import { FIRST_SETTINGS } from '../lib/rules/matchSettings.ts';
 import { api, internal } from './_generated/api';
-import { join, pass, signIn, startBackend, type Player } from './spec.setup';
+import { join, pass, signIn, startBackend, type Backend, type Player } from './spec.setup';
 
 const MINUTE = 60;
 const HOUR = 60 * MINUTE;
@@ -589,6 +590,218 @@ describe('playing again', () => {
 			'NOT_IN_MATCH'
 		);
 		expect(await cem.query(api.matches.show, { code })).toEqual({ state: 'started' });
+	});
+});
+
+describe('the Matches page', () => {
+	const listOf = async (player: Player) =>
+		(await player.query(api.matches.mine)) ?? expect.fail('There are no Matches');
+	/** The Matches page of a player who is in only one Match */
+	const mine = async (player: Player) => (await listOf(player)).matches[0];
+	const waiting = (players: Player[]) =>
+		Promise.all(players.map((player) => player.query(api.matches.waiting)));
+	/** The own places of players in this order */
+	const onlyFor = (seat: number, count = 3) =>
+		Array.from({ length: count }, (_, i) => Number(i === seat));
+	/** How many places are on the page of anybody, also those that it leaves out */
+	const countListed = (backend: Backend) =>
+		backend.run(async (ctx) => {
+			const places = await ctx.db.query('matchPlaces').collect();
+			return places.filter(({ isListed }) => isListed).length;
+		});
+
+	test('says whose Turn it is, how long it takes and what is new', async () => {
+		const { players, enter, current, board, watch, code } = await start();
+		const first = await current();
+		const shown = await mine(players[first]);
+		expect(shown).toEqual({
+			code,
+			settings: { ...FIRST_SETTINGS, size: 6 },
+			players: ['Ada', 'Ben', 'Cem'].map((nickname, colour) => ({
+				...{ nickname, colour },
+				...{ isDeleted: false, isHere: false }
+			})),
+			me: first,
+			state: 'running',
+			current: first,
+			until: (await board()).until,
+			newTurns: 0,
+			hasMissed: false,
+			isOut: false
+		});
+		expect(await waiting(players)).toEqual(onlyFor(first));
+
+		await enter();
+		await enter(false);
+		const third = await current();
+		expect(await mine(players[third])).toMatchObject({ current: third, newTurns: 2 });
+		// Whoever plays has seen everything before it
+		expect(await mine(players[first])).toMatchObject({ current: third, newTurns: 1 });
+		expect(await waiting(players)).toEqual(onlyFor(third));
+		await watch(first);
+		expect(await mine(players[first])).toMatchObject({ newTurns: 0 });
+	});
+
+	test('counts an Extra Move as one Turn', async () => {
+		const { players, enter, current, board, play, solution, watch } = await start(2);
+		for (let turn = 0; turn < 4; turn++) await enter();
+		const player = await current();
+		const { game } = await board();
+		const other = players[1 - player];
+		await watch(1 - player);
+		const empty = game.cells.flatMap((number, i) => (number ? [] : i));
+		const isQuiet = (cell: number) =>
+			!comboAfter(6, game.cells.with(cell, solution[cell]), cell).length;
+		const cell = empty.find(isQuiet)!;
+		const second = empty.find((other) => other !== cell)!;
+		await play(player, { type: 'number', cell, number: solution[cell], second });
+		expect(await current()).toBe(player);
+		expect(await mine(other)).toMatchObject({ newTurns: 1, current: player });
+		expect(await waiting(players)).toEqual(onlyFor(player, 2));
+		await play(player, { type: 'number', cell: second, number: solution[second] });
+		expect(await mine(other)).toMatchObject({ newTurns: 1, current: 1 - player });
+	});
+
+	test('warns after a Missed Turn, and stays until the end for those who are out', async () => {
+		const { backend, players, current, enter, board, watch, leave } = await start();
+		const first = await current();
+		await pass(backend, DAY + 1);
+		expect(await mine(players[first])).toMatchObject({ hasMissed: true, isOut: false });
+		while ((await current()) !== first) await enter();
+		await pass(backend, DAY + 1);
+		expect(await mine(players[first])).toMatchObject({ hasMissed: true, isOut: true });
+		expect((await waiting(players))[first]).toBe(0);
+
+		// The last one but one leaves, and does not want to hear about it again
+		const next = await current();
+		await leave(next);
+		expect((await board()).game.winners).toHaveLength(1);
+		expect((await listOf(players[next])).matches).toEqual([]);
+		expect(await waiting(players)).toEqual([0, 0, 0]);
+		const { state, ...rest } = await mine(players[first]);
+		expect(state).toBe('over');
+		expect(Object.keys(rest).sort()).toEqual(['code', 'me', 'players', 'settings']);
+		await watch(first);
+		expect((await listOf(players[first])).matches).toEqual([]);
+	});
+
+	test('shows an Invite until it starts or closes', async () => {
+		const { backend, players, code } = await start();
+		const [ada, ben] = players;
+		const answer = await ada.mutation(api.matches.create, { settings: FIRST_SETTINGS });
+		const { code: other } = answer.code ? answer : expect.fail(answer.problem);
+		await ben.mutation(api.matches.join, { code: other });
+		const listed = (await listOf(ben)).matches;
+		// The newest one comes first
+		expect(listed.map(({ code }) => code)).toEqual([other, code]);
+		expect(listed[0]).toMatchObject({
+			state: 'invite',
+			me: 1,
+			until: expect.any(Number)
+		});
+		expect(await countListed(backend)).toBe(5);
+		await ada.mutation(api.matches.leave, { code: other });
+		for (const player of [ada, ben])
+			expect((await listOf(player)).matches.map(({ code }) => code)).toEqual([code]);
+	});
+
+	test('asks to play again, for as long as that is possible', async () => {
+		const survival = { kind: 'survival', lives: 1 };
+		const { backend, players, enter, board, watch, code } = await start(4, survival);
+		while (!(await board()).game.winners) await enter(false);
+		const [ada, ben, cem, dia] = players;
+		for (const player of [0, 1, 2]) await watch(player);
+		expect((await listOf(ben)).matches).toEqual([]);
+
+		await ada.mutation(api.matches.playAgain, { code });
+		const [next] = (await listOf(ada)).matches;
+		expect(next).toMatchObject({ state: 'invite' });
+		for (const player of [ben, cem])
+			expect((await listOf(player)).matches).toMatchObject([{ code, state: 'again', by: 'Ada' }]);
+		// Not before they have seen the end, but then at once
+		expect(await mine(dia)).toMatchObject({ code, state: 'over' });
+		await watch(3);
+		expect(await mine(dia)).toMatchObject({ code, state: 'again', by: 'Ada' });
+
+		await ben.mutation(api.matches.sayNo, { code });
+		expect((await listOf(ben)).matches).toEqual([]);
+		await cem.mutation(api.matches.playAgain, { code });
+		expect((await listOf(cem)).matches).toMatchObject([{ code: next.code, state: 'invite' }]);
+		await ada.mutation(api.matches.start, { code: next.code, players: 2 });
+		expect((await listOf(dia)).matches).toEqual([]);
+		// Dia never answered, and only the new Match is left
+		expect(await countListed(backend)).toBe(2);
+	});
+
+	test('forgets the question when the next Match closes, but not an end', async () => {
+		const { backend, players, enter, board, watch, code } = await start(3, {
+			kind: 'survival',
+			lives: 1
+		});
+		while (!(await board()).game.winners) await enter(false);
+		const [ada, ben, cem] = players;
+		await watch(0);
+		await watch(1);
+		const answer = await ada.mutation(api.matches.playAgain, { code });
+		const next = answer.code ?? expect.fail(answer.problem);
+		expect(await mine(ben)).toMatchObject({ state: 'again' });
+		await ada.mutation(api.matches.leave, { code: next });
+		expect((await listOf(ben)).matches).toEqual([]);
+		expect(await mine(cem)).toMatchObject({ code, state: 'over' });
+		expect(await countListed(backend)).toBe(1);
+		await watch(2);
+		expect(await countListed(backend)).toBe(0);
+	});
+
+	test('hides the names of hidden players, and nothing else about them', async () => {
+		const { players, enter, board, watch, code } = await start(2, { kind: 'survival', lives: 1 });
+		const [ada, ben] = players;
+		await ada.mutation(api.players.setNickname, { nickname: null });
+		const hidden = { nickname: null, isDeleted: false, colour: 0 };
+		expect(await mine(ben)).toMatchObject({ players: [hidden, { nickname: 'Ben' }], me: 1 });
+		expect(await mine(ada)).toMatchObject({ players: [hidden, { nickname: 'Ben' }], me: 0 });
+		while (!(await board()).game.winners) await enter(false);
+		await watch(1);
+
+		// They need a Nickname for the next one, and can hide it again
+		expect(await ada.mutation(api.matches.playAgain, { code })).toEqual({ problem: 'NO_NICKNAME' });
+		await ada.mutation(api.players.setNickname, { nickname: 'Ada' });
+		await ada.mutation(api.matches.playAgain, { code });
+		await ada.mutation(api.players.setNickname, { nickname: null });
+		expect(await mine(ben)).toMatchObject({ state: 'again', by: null });
+	});
+
+	test('has no Match that a player was taken out of', async () => {
+		const { backend, players, code } = await start(2);
+		const [ada, ben] = players;
+		const cem = await join(backend, 'Cem');
+		const invite = async (seconds: number) => {
+			const settings = { ...FIRST_SETTINGS, seconds };
+			const answer = await ada.mutation(api.matches.create, { settings });
+			const { code: other } = answer.code ? answer : expect.fail(answer.problem);
+			for (const player of [ben, cem]) await player.mutation(api.matches.join, { code: other });
+			return other;
+		};
+		const codes = async () => (await listOf(ben)).matches.map(({ code }) => code);
+
+		const slow = await invite(DAY);
+		expect(await codes()).toEqual([slow, code]);
+		await ada.mutation(api.matches.remove, { code: slow, colour: 1, nickname: 'Ben' });
+		expect(await codes()).toEqual([code]);
+
+		// Ben closes the page, and the quick Match starts without him
+		const quick = await invite(MINUTE);
+		expect(await codes()).toEqual([quick, code]);
+		for (let wait = 0; wait < 40; wait += 10) {
+			for (const player of [ada, cem]) await player.mutation(api.matches.here, { code: quick });
+			await pass(backend, 10);
+		}
+		expect(await ada.mutation(api.matches.start, { code: quick, players: 2 })).toBeNull();
+		expect(await codes()).toEqual([code]);
+
+		await backend.mutation(internal.owner.closeMatch, { code });
+		expect(await codes()).toEqual([]);
+		expect(await waiting([ben])).toEqual([0]);
 	});
 });
 

@@ -120,7 +120,7 @@ A Match after its start: the players, the board that they share, and the keys.
 >
 	<main class="mx-auto max-w-[500px]">
 		<header class="flex items-center justify-between">
-			<button class={corner} aria-label="Back to the start page" onclick={() => travel('/')}>
+			<button class={corner} aria-label="Back to your Matches" onclick={() => travel('/match')}>
 				‹
 			</button>
 			<h1 class="font-bold">{matchName(settings)}</h1>

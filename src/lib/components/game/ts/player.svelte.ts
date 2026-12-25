@@ -6,6 +6,7 @@ import { levelPath, type Level, type LevelPath } from '#lib/rules/level.ts';
 import { starsFor } from '#lib/rules/stars.ts';
 import { statisticsKey, type SymbolSet } from '#lib/rules/symbols.ts';
 import { Daily } from './daily.svelte';
+import { Matches } from './matches.svelte.ts';
 import {
 	fetchFromIndexedDB,
 	GAME_STORE,
@@ -57,6 +58,7 @@ export class Player {
 	isOutdated = false;
 	sync = new Sync(this);
 	daily = new Daily();
+	matches = new Matches();
 	/** The statistics of every device of the player together */
 	totals = $derived(
 		this.sync.otherDevices.reduce((sum, there) => addStatistics(sum, there), this.statistics)

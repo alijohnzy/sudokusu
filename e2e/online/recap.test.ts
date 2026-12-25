@@ -1,4 +1,4 @@
-import { expect, test, type Page, type WebSocketRoute } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import {
 	enter,
 	goOn,
@@ -16,10 +16,10 @@ import {
 	cells,
 	heading,
 	hideTab,
+	holdConnection,
 	join,
 	press,
 	showTab,
-	startPage,
 	watchMovement,
 	type Player
 } from '../player';
@@ -32,9 +32,9 @@ const isEmpty = (page: Page, cell: number) =>
 		.nth(cell)
 		.evaluate((cell) => 'empty' in (cell as HTMLElement).dataset);
 
-async function goHome(page: Page) {
-	await press(page, 'Back to the start page');
-	await expect(startPage(page)).toBeVisible();
+async function goAway(page: Page) {
+	await press(page, 'Back to your Matches');
+	await expect(heading(page)).toHaveText('Matches');
 }
 
 /** Ada is out and watches, so the others can take as many Turns as they like. */
@@ -53,7 +53,7 @@ test('a player sees what the others did while they were away, once', async ({ pa
 	const { players, path } = await startMatch(browser, { page, Size: '6×6' });
 	const [ada, ben] = players;
 	await goOn(players);
-	await goHome(ada.page);
+	await goAway(ada.page);
 	const [cell] = await goOn([ben]);
 
 	await ada.page.goto(path);
@@ -85,7 +85,7 @@ test('a player sees what the others did while they were away, once', async ({ pa
 
 test('the first tap or key ends the Recap, and still counts', async ({ page, browser }) => {
 	const { others, path } = await startWithoutAda(browser, page);
-	await goHome(page);
+	await goAway(page);
 	const filled = await goOn(others, 4);
 
 	await page.goto(path);
@@ -112,7 +112,7 @@ test('the first tap or key ends the Recap, and still counts', async ({ page, bro
 
 test('a Turn that somebody takes during the Recap joins its end', async ({ page, browser }) => {
 	const { others, path } = await startWithoutAda(browser, page);
-	await goHome(page);
+	await goAway(page);
 	const filled = await goOn(others, 3);
 	await page.goto(path);
 	await expect(recap(page)).toContainText('While you were away: 3 Turns');
@@ -127,13 +127,7 @@ test('looking at another tab or losing the connection is being away too', async 
 	page,
 	browser
 }) => {
-	let isCut = false;
-	const connections: WebSocketRoute[] = [];
-	await page.routeWebSocket(/./, (connection) => {
-		if (isCut) return void connection.close();
-		connection.connectToServer();
-		connections.push(connection);
-	});
+	const { cut, restore } = await holdConnection(page);
 	const { others } = await startWithoutAda(browser, page);
 	const [first] = await goOn(others);
 	await expect.poll(() => isEmpty(page, first)).toBe(false);
@@ -146,11 +140,10 @@ test('looking at another tab or losing the connection is being away too', async 
 	await expect(recap(page)).toBeHidden();
 	expect(await isEmpty(page, second)).toBe(false);
 
-	isCut = true;
-	for (const connection of connections.splice(0)) await connection.close();
+	await cut();
 	await expect(news(page)).toContainText('There is no connection');
 	await goOn(others, 2);
-	isCut = false;
+	restore();
 	await expect(recap(page)).toContainText('While you were away: 2 Turns', { timeout: 10_000 });
 	await expect(recap(page)).toBeHidden({ timeout: 6000 });
 });
@@ -158,7 +151,7 @@ test('looking at another tab or losing the connection is being away too', async 
 test('the Recap leads to the end, and nothing gives it away before', async ({ page, browser }) => {
 	const { players, path } = await startMatch(browser, { page, Size: '6×6' });
 	const ben = players.find((player) => player.page !== page)!;
-	await goHome(page);
+	await goAway(page);
 	await press(ben.page, 'Menu');
 	await press(ben.page, 'Leave the Match');
 	await ben.page.getByRole('dialog').getByRole('button', { name: 'Leave' }).click();
@@ -287,7 +280,7 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
 		await page.emulateMedia({ reducedMotion });
 		const moved = await watchMovement(page);
 		const { others, path } = await startWithoutAda(browser, page);
-		await goHome(page);
+		await goAway(page);
 		await goOn(others, 2);
 		const shown = await readBoard(others[0].page);
 		expect(quietCells(shown).length).toBeGreaterThan(0);

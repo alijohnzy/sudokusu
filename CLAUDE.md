@@ -44,13 +44,13 @@ Browser tests need `bunx playwright install chromium` once per Playwright versio
 
 ## Architecture
 
-There are seven routes for the game, all with `ssr = false`. Everything they show lives in `src/lib/components/game/`, except the rules.
+There are eight routes for the game, all with `ssr = false`. Everything they show lives in `src/lib/components/game/`, except the rules.
 
 - `/` renders `StartPage.svelte`.
 - `/play` renders `Sudoku.svelte` with the normal game, and goes to `/` when there is none.
 - `/classic/[size]/[[symbols]]/[board]` and `/daily/[day]/[size]` are Levels. They render `LevelPage.svelte`, and `Sudoku.svelte` once the Attempt is started.
 - `/ranking` renders `RankingPage.svelte`, and does not exist without a backend.
-- `/match/new` renders `NewMatch.svelte`, and `/match/[code]` renders `MatchPage.svelte`. They do not exist without a backend, nor before the owner opens Matches.
+- `/match` renders `MatchesPage.svelte`, `/match/new` renders `NewMatch.svelte`, and `/match/[code]` renders `MatchPage.svelte`. They do not exist without a backend, nor before the owner opens Matches.
 - Change pages with `travel()` (`utils/travel.ts`). It lets the element with `view-transition-name: game` grow or shrink into the one on the other page, and lets taps through meanwhile.
 - The clock starts when a player opens `/play` from the start page, and stays paused after a reload, the Back button, or sharing.
 
@@ -104,7 +104,7 @@ There are seven routes for the game, all with `ssr = false`. Everything they sho
 **Persistence** is in the browser only:
 
 - IndexedDB `sudokusuDB` (`ts/indexedDB.ts`): the game is stored under key `gameState` and the statistics under key `statistics`, both in the `gameState` store. Its time is in `timeState`, together with the playing time of all games. Started Levels are under `started:<path>`, with their time, and Results under `result:<path>`. What the device knows about the account is under `account`, and the boards of Daily Levels are under `board:<path>`, with their Symbols under `symbols:<path>`. `changeSaved` changes everything except Levels in one step. The `statsState` store is unused. One connection stays open, and every save commits at once: a save made while the page closes is lost if it has to open the database first. For the same reason, save what belongs together with one call of `save`, because a closing page may lose the second one. Values go through `JSON.stringify`, so the `guess` sets are converted to arrays on save and rebuilt as `SvelteSet` in `load`. A new object store needs a higher `DB_VERSION`, and then older versions of the game cannot open the database any more.
-- `localStorage`: `gamemode-size`, `tutorial-completed`, `whats-new`, `symbols`, `symbols-tried` (the season in which the player last took a suggestion), `match-settings` and `match-colour` with what the player chose for the last Match, and `theme` only when the player picked other colours than the device. `sudoku-dark-mode` from older versions means nothing, because the button never worked then.
+- `localStorage`: `gamemode-size`, `tutorial-completed`, `whats-new`, `symbols`, `symbols-tried` (the season in which the player last took a suggestion), `match-settings` and `match-colour` with what the player chose for the last Match, `has-matches` once the backend has said that there are Matches, and `theme` only when the player picked other colours than the device. `sudoku-dark-mode` from older versions means nothing, because the button never worked then.
 
 **Service worker** (`src/service-worker/index.ts`) makes the game open without a connection after one visit.
 
@@ -211,9 +211,14 @@ There are seven routes for the game, all with `ssr = false`. Everything they sho
   - `isKnown` is false until the page knows whether there is a Recap. Show nothing about the board before, because it would give away what the Recap is going to show.
   - What a player has seen is sent when they go away (`turns.watched`), and every own move says it too. The page never sends it after each Turn, because every call counts. Only the end is sent at once: a Match counts once its player has seen it.
 - **"Play again"** makes the next Match, or joins it when another player was quicker (`matches.playAgain`), so there is always one next Match for everybody.
+- **The Matches page and the card on the start page** (`MatchesPage.svelte`, `MatchesCard.svelte`, `ts/matches.svelte.ts`, `e2e/online/matches.test.ts`) both show `matches.mine`, which is live while one of them is on the screen.
+  - They never say who is ahead or who won, because the Recap tells that. A finished Match is only "See the end" until its player has seen it.
+  - `isListed` in `matchPlaces` says what is on the page of a player, so that the backend does not read every old Match. `hasTurn` is there for `matches.waiting`, the number in the title of the tab. That one is live on every page, so it only reads the places that have the Turn: "I am here" writes to the others every 10 seconds.
+  - Whether there are Matches at all is in `src/lib/hasMatches.svelte.ts`. It comes along with `daily.today`, because a question of its own would cost more, and with a Match that somebody opens from a link. Pages that would otherwise not exist yet ask with `askForMatches`.
+  - What the page knows belongs to one sign-in: `ts/matches.svelte.ts` forgets it as soon as there is another connection.
 - **Joining and creating need an account and a Nickname.** The player says once what they want (`utils/wish.svelte.ts`), and `WishWindow.svelte` asks for what is missing. The wish is in `sessionStorage`, so it survives the way to Google. Whoever says "Not now" or cancels at Google never joins later by accident.
 - **In a quick Match only those who are here play.** The waiting page says "I am here" every 10 seconds while it is in sight, and keeps the screen on. Browser tests use `testPlayers:goAway` in place of waiting for 25 seconds.
-- **Times come from the server** (`utils/serverTime.svelte.ts`), because the clock of a device can be wrong. So everyone sees 3, 2, 1 at the same moment.
+- **Times come from the server** (`src/lib/serverTime.svelte.ts`), because the clock of a device can be wrong. So everyone sees 3, 2, 1 at the same moment.
 - The colours of the players are `--player-0` to `--player-7` in `src/app.css`, and every player also has two letters (`Face.svelte`).
 - **Simulated players**: `bun scripts/play-matches.ts` plays many Matches at once against `bun run backend`, with lost connections and deleted accounts. Run it after every change to the backend of Matches.
 

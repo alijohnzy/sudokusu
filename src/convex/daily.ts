@@ -8,6 +8,7 @@ import { monthOf } from '../lib/rules/points.ts';
 import { internal } from './_generated/api';
 import { internalMutation, query, type MutationCtx, type QueryCtx } from './_generated/server';
 import { findMyPlace, summarize } from './leaderboards';
+import { readSwitch } from './matchSwitch';
 import { readMonth, vMonth } from './monthlyRanking';
 
 /** For how many days the boards are ready before they are needed */
@@ -39,7 +40,9 @@ export const today = query({
 				})
 			),
 			yesterday: v.array(v.object({ level: v.string(), place: vPlace })),
-			ranking: vMonth
+			ranking: vMonth,
+			/** Whether the start page leads to Matches. In here, because a question of its own costs more. */
+			hasMatches: v.boolean()
 		}),
 		v.null()
 	),
@@ -78,7 +81,8 @@ export const today = query({
 					place: await findMyPlace(ctx, level)
 				}))
 			),
-			ranking: await readMonth(ctx, monthOf(day), day, TOP)
+			ranking: await readMonth(ctx, monthOf(day), day, TOP),
+			hasMatches: (await readSwitch(ctx)).state !== 'closed'
 		};
 	}
 });

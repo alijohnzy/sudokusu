@@ -15,9 +15,10 @@ export const countName = (number: number, one: string, many = `${one}s`) =>
 export const timeName = (seconds: number) =>
 	seconds < HOUR ? countName(seconds / MINUTE, 'minute') : countName(seconds / DAY, 'day');
 
-/** What is left of a Turn, such as "0:42", "35 min" or "23 h" */
+/** What is left of a Turn, such as "0:42", "35 min", "23 h" or "2 days" */
 export function leftName(milliseconds: number): string {
 	const seconds = Math.ceil(milliseconds / 1000);
+	if (seconds > 2 * DAY) return `${Math.floor(seconds / DAY)} days`;
 	if (seconds > 2 * HOUR) return `${Math.floor(seconds / HOUR)} h`;
 	if (seconds > 10 * MINUTE) return `${Math.floor(seconds / MINUTE)} min`;
 	return `${Math.floor(seconds / MINUTE)}:${String(seconds % MINUTE).padStart(2, '0')}`;
@@ -69,6 +70,9 @@ export function endName(winners: string[]): string {
 	return `${winners[0]} won${winners[0] === 'You' ? '!' : ''}`;
 }
 
-/** Such as "Ada, Ben and Zoe" */
-export const listOf = (names: string[]) =>
-	names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+/** Such as "Ada, Ben and Zoe", or "Ada, Ben and 2 others" */
+export function listOf(names: string[], most = Infinity): string {
+	if (names.length > most)
+		return listOf([...names.slice(0, most - 1), `${names.length - most + 1} others`]);
+	return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+}

@@ -121,6 +121,8 @@ export default defineSchema({
 		until: v.union(v.number(), v.null()),
 		/** The one that "Play again" has made */
 		next: v.optional(v.id('matches')),
+		/** The one whose "Play again" has made this one */
+		previous: v.optional(v.id('matches')),
 		/**
 		 * In the order in which they joined, with the Creator first. Everything else only knows the
 		 * number of a player in here, so a deleted account only has to go from this list.
@@ -177,6 +179,13 @@ export default defineSchema({
 		player: v.id('players'),
 		/** False when they are out, and after the end. A player can be in 10 Matches at once. */
 		isPlaying: v.boolean(),
+		/** Whether it is their Turn */
+		hasTurn: v.boolean(),
+		/**
+		 * Whether the Match is on their Matches page: until they have seen the end, and again when
+		 * somebody wants to play again. Not once they have left.
+		 */
+		isListed: v.boolean(),
 		/** How many Steps they have watched */
 		seen: v.number(),
 		/** Whether the Match counts for them. Before that, nothing may tell them who won. */
@@ -187,7 +196,9 @@ export default defineSchema({
 		timer: v.optional(v.id('_scheduled_functions'))
 	})
 		.index('by_match_player', ['match', 'player'])
-		.index('by_player_isPlaying', ['player', 'isPlaying']),
+		.index('by_player_isPlaying', ['player', 'isPlaying'])
+		.index('by_player_hasTurn', ['player', 'hasTurn'])
+		.index('by_player_isListed', ['player', 'isListed']),
 	/** The final ranking, with one row for every player. It stays for good. */
 	matchRankings: defineTable({
 		match: v.id('matches'),

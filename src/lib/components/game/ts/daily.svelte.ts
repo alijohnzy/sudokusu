@@ -1,5 +1,6 @@
 import type { FunctionReturnType } from 'convex/server';
 import type { Account, Connection } from '#lib/account.svelte.ts';
+import { learnMatches } from '#lib/hasMatches.svelte.ts';
 import { findSolution, type Cells } from '#lib/rules/board.ts';
 import { addDays, dailyPath, dayOf, keptSince, readDaily } from '#lib/rules/daily.ts';
 import { levelAt, LEVEL_SIZES, type Level, type LevelPath } from '#lib/rules/level.ts';
@@ -52,6 +53,7 @@ export class Daily {
 		if (question !== this.questions) return;
 		this.isReachable = answer !== null;
 		if (!answer) return;
+		learnMatches(answer.hasMatches);
 
 		const levels = answer.levels.map(({ level, givens, symbols, ...numbers }) => ({
 			...boardFrom(level as LevelPath, { givens, symbols }),
