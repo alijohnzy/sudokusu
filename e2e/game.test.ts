@@ -68,16 +68,23 @@ test('the number pad offers only what fits in the row, column and box', async ({
 	await select('1-1');
 	await expect.poll(offered).toEqual([2, 4]);
 
-	// A Pencil Mark can still be removed after its number was used in the row
+	// A correct number takes its Pencil Marks away in the whole row, also outside the box
+	const marks = page.locator('[data-cell="4-1"] .guess');
 	await select('4-1');
 	await guessMode.click();
 	await key(2).click();
+	await key(4).click();
+	await expect(marks).toHaveText(['2', '4']);
 	await guessMode.click();
 	await select('2-1');
 	await key(2).click();
+	await expect(marks).toHaveText(['4']);
 	await select('4-1');
 	await expect.poll(offered).toEqual([1, 4]);
-	await guessMode.click();
+
+	// One that a keyboard writes anyway can be removed here too
+	await page.keyboard.press('c');
+	await page.keyboard.press('2');
 	await expect.poll(offered).toEqual([1, 2, 4]);
 	await key(2).click();
 	await expect.poll(offered).toEqual([1, 4]);
