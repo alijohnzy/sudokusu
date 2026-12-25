@@ -12,6 +12,7 @@ import type * as auth from "../auth.js";
 import type * as blockedWords from "../blockedWords.js";
 import type * as crons from "../crons.js";
 import type * as daily from "../daily.js";
+import type * as devices from "../devices.js";
 import type * as headToHead from "../headToHead.js";
 import type * as leaderboards from "../leaderboards.js";
 import type * as limits from "../limits.js";
@@ -19,12 +20,14 @@ import type * as matchShapes from "../matchShapes.js";
 import type * as matchSwitch from "../matchSwitch.js";
 import type * as matches from "../matches.js";
 import type * as monthlyRanking from "../monthlyRanking.js";
+import type * as notifications from "../notifications.js";
 import type * as owner from "../owner.js";
 import type * as players from "../players.js";
 import type * as signedIn from "../signedIn.js";
 import type * as sync from "../sync.js";
 import type * as testPlayers from "../testPlayers.js";
 import type * as turns from "../turns.js";
+import type * as webPush from "../webPush.js";
 
 import type {
   ApiFromModules,
@@ -37,6 +40,7 @@ declare const fullApi: ApiFromModules<{
   blockedWords: typeof blockedWords;
   crons: typeof crons;
   daily: typeof daily;
+  devices: typeof devices;
   headToHead: typeof headToHead;
   leaderboards: typeof leaderboards;
   limits: typeof limits;
@@ -44,12 +48,14 @@ declare const fullApi: ApiFromModules<{
   matchSwitch: typeof matchSwitch;
   matches: typeof matches;
   monthlyRanking: typeof monthlyRanking;
+  notifications: typeof notifications;
   owner: typeof owner;
   players: typeof players;
   signedIn: typeof signedIn;
   sync: typeof sync;
   testPlayers: typeof testPlayers;
   turns: typeof turns;
+  webPush: typeof webPush;
 }>;
 
 /**

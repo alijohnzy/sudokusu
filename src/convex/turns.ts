@@ -17,6 +17,7 @@ import {
 import { countMatch, saveRanking } from './headToHead';
 import { vGame, vMove, vStep } from './matchShapes';
 import { isRunning, readSwitch } from './matchSwitch';
+import { noteLook, tellEnd, tellTurn } from './notifications';
 import { signedInPlayer } from './signedIn';
 
 const SECOND = 1000;
@@ -100,7 +101,10 @@ export const visit = mutation({
 			/** Everything that happened, when there is something that they have not watched */
 			history: v.union(vHistory, v.null()),
 			/** Their Secret Pencil Marks for every cell, or null without any */
-			marks: v.union(v.array(v.array(v.number())), v.null())
+			marks: v.union(v.array(v.array(v.number())), v.null()),
+			/** Whether they get notifications on any device, and not about this Match */
+			isNotified: v.boolean(),
+			isMuted: v.boolean()
 		}),
 		v.null()
 	),
@@ -108,11 +112,13 @@ export const visit = mutation({
 		const mine = await findMine(ctx, code);
 		if (!mine) return null;
 		const { match, player } = mine;
-		const { seen } = (await findPlace(ctx, match._id, player))!;
+		const place = (await findPlace(ctx, match._id, player))!;
+		const { seen, isMuted = false } = place;
+		const isNotified = await noteLook(ctx, place);
 		const marks = await findMarks(ctx, match._id, player);
 		const playing = match.state === 'closed' ? null : await findGame(ctx, match._id);
 		const history = playing && playing.steps > seen ? await historyOf(ctx, playing) : null;
-		return { now: Date.now(), seen, history, marks: marks?.marks ?? null };
+		return { now: Date.now(), seen, history, marks: marks?.marks ?? null, isNotified, isMuted };
 	}
 });
 
@@ -197,15 +203,18 @@ export async function begin(ctx: MutationCtx, match: Doc<'matches'>): Promise<vo
 	const { size, lives, hasOpenMarks } = match.settings;
 	const { givens, solution } = makeBoard(size);
 	const game = startMatch({ size, lives, hasOpenMarks }, givens, match.players.length);
+	const earliest = isQuick(match.settings) ? Date.now() + COUNTDOWN * SECOND : 0;
+	const clock = await startClock(ctx, match, earliest);
 	await ctx.db.insert('matchSolutions', { match: match._id, solution });
 	await ctx.db.insert('matchGames', {
 		match: match._id,
 		game,
 		order: game.toPlay,
 		steps: 0,
-		...(await startClock(ctx, match, isQuick(match.settings) ? Date.now() + COUNTDOWN * SECOND : 0))
+		...clock
 	});
 	await setPlace(ctx, match, game.toPlay[0], { hasTurn: true });
+	await tellTurn(ctx, match, game.toPlay[0], clock.until);
 }
 
 /** Nobody has a place any more after deleting their account. */
@@ -243,12 +252,13 @@ async function take(
 	await ctx.db.insert('matchSteps', { match: match._id, number: playing.steps, step });
 	const isNextTurn = !game.winners && game.turn !== playing.game.turn;
 	if (isNextTurn) await stopTimer(ctx, playing.timer);
+	// A move during the countdown takes no time from the next player
+	const clock = isNextTurn ? await startClock(ctx, match, playing.began) : null;
 	// Only once, because the whole board counts for the traffic of the month, see matchSwitch.ts
 	await ctx.db.patch('matchGames', playing._id, {
 		game,
 		steps: playing.steps + 1,
-		// A move during the countdown takes no time from the next player
-		...(isNextTurn && (await startClock(ctx, match, playing.began)))
+		...clock
 	});
 	const { out } = step.standing;
 	if (out)
@@ -261,6 +271,7 @@ async function take(
 	if (game.winners) {
 		await saveRanking(ctx, match, game);
 		await stop(ctx, match, 'over');
+		await tellEnd(ctx, match);
 		return;
 	}
 	const [before, now] = [playing.game.toPlay[0], game.toPlay[0]];
@@ -268,6 +279,7 @@ async function take(
 		await setPlace(ctx, match, before, { hasTurn: false });
 		await setPlace(ctx, match, now, { hasTurn: true });
 	}
+	if (clock) await tellTurn(ctx, match, now, clock.until);
 }
 
 /** Ends an Invite or a Match. What only a running one needs goes away. */
@@ -387,7 +399,9 @@ async function startAgain(
 	playing: Playing
 ): Promise<void> {
 	await stopTimer(ctx, playing.timer);
-	await ctx.db.patch('matchGames', playing._id, await startClock(ctx, match));
+	const clock = await startClock(ctx, match);
+	await ctx.db.patch('matchGames', playing._id, clock);
+	await tellTurn(ctx, match, playing.game.toPlay[0], clock.until, false);
 }
 
 /** After a pause, every running Turn starts again. */

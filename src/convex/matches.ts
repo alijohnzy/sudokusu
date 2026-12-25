@@ -23,6 +23,7 @@ import { countMatch, forgetRankings } from './headToHead';
 import { limits } from './limits';
 import { vSettings } from './matchShapes';
 import { countTraffic, isRunning, readSwitch, vNoNew, whyNoNew } from './matchSwitch';
+import { tellAgain, tellClosing, tellJoined } from './notifications';
 import { signedInPlayer } from './signedIn';
 import {
 	begin,
@@ -530,6 +531,7 @@ async function askToPlayAgain(
 		if (!player || player === by || hasLeft(game, seat)) continue;
 		const place = (await findPlace(ctx, match._id, player))!;
 		await ctx.db.patch('matchPlaces', place._id, { isListed: true });
+		await tellAgain(ctx, match, player);
 	}
 }
 
@@ -598,7 +600,9 @@ async function makeMatch(
 		players: []
 	});
 	await addPlayer(ctx, match, player, colour);
-	return (await ctx.db.get('matches', match))!;
+	const made = (await ctx.db.get('matches', match))!;
+	await tellClosing(ctx, made);
+	return made;
 }
 
 /** Joining twice changes nothing. */
@@ -617,6 +621,7 @@ async function joinMatch(
 	const problem = await whyNotMe(ctx, player, 'joinMatch');
 	if (problem) return problem;
 	await addPlayer(ctx, match._id, player, colour);
+	await tellJoined(ctx, match, player);
 	return null;
 }
 

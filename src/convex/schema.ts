@@ -30,6 +30,9 @@ export const vPlace = vResult.extend({
 	pencilMarks: v.array(v.array(v.number()))
 });
 
+/** Where a browser gets its messages, see webPush.ts */
+export const vAddress = v.object({ endpoint: v.string(), p256dh: v.string(), auth: v.string() });
+
 export const vStreak = v.object({ last: v.string(), days: v.number(), longest: v.number() });
 
 // Everything of a player has to go in removePlayer
@@ -192,6 +195,12 @@ export default defineSchema({
 		hasSeenEnd: v.boolean(),
 		/** They said "No thanks" to playing again. */
 		saysNo: v.optional(v.boolean()),
+		/** They want no notifications about this Match. */
+		isMuted: v.optional(v.boolean()),
+		/** When the Match was last on their screen. Only for players who get notifications. */
+		lookedAt: v.optional(v.number()),
+		/** When the Creator last got the message that somebody has joined */
+		toldAt: v.optional(v.number()),
 		/** Notices when their waiting page has not said "I am here" for a while */
 		timer: v.optional(v.id('_scheduled_functions'))
 	})
@@ -226,6 +235,17 @@ export default defineSchema({
 	})
 		.index('by_player_opponent', ['player', 'opponent'])
 		.index('by_opponent', ['opponent']),
+	/** Where players get notifications. The address belongs to one browser on one device. */
+	devices: defineTable({
+		player: v.id('players'),
+		/** Such as https://sudokusu.app, which a tap on a notification opens */
+		site: v.string(),
+		...vAddress.fields,
+		/** How many messages it got since the player last opened the game anywhere */
+		unanswered: v.number()
+	})
+		.index('by_player', ['player'])
+		.index('by_endpoint', ['endpoint']),
 	/** One row at most, see matchSwitch.ts */
 	matchSwitch: defineTable({
 		state: vSwitch,

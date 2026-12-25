@@ -1,6 +1,7 @@
 // Runs the backend on this computer only, with test players and without a Convex account.
 // Everything after "bun run backend" goes on to "convex dev".
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
+import { pushKeys } from './push-keys.ts';
 
 const env = { ...process.env, CONVEX_AGENT_MODE: 'anonymous' };
 const convex = ['bun', '--bun', 'node_modules/convex/bin/main.js'];
@@ -10,7 +11,8 @@ const SETTINGS = {
 	AUTH_GOOGLE_CLIENT_ID: 'none',
 	AUTH_GOOGLE_CLIENT_SECRET: 'none',
 	SITES: 'http://localhost:5173,http://localhost:4173,http://localhost:4174',
-	TEST_PLAYERS: 'yes'
+	TEST_PLAYERS: 'yes',
+	...(await pushKeys())
 };
 
 // Convex takes settings only once there is a backend, and the first start fails without them

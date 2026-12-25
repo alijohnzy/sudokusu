@@ -32,6 +32,8 @@ type Env = {
   readonly CONVEX_SITE_URL: string;
   readonly AUTH_GOOGLE_CLIENT_ID: string;
   readonly AUTH_GOOGLE_CLIENT_SECRET: string;
+  readonly PUSH_PRIVATE_KEY: string | undefined;
+  readonly PUSH_PUBLIC_KEY: string | undefined;
   readonly SITES: string;
   readonly TEST_PLAYERS: string | undefined;
 };

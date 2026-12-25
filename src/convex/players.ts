@@ -14,6 +14,7 @@ import {
 	type QueryCtx
 } from './_generated/server';
 import { hasBlockedWord } from './blockedWords';
+import { countAnswer, forgetDevices } from './devices';
 import { followNickname, removeResult } from './leaderboards';
 import { forgetLimits, limits } from './limits';
 import { forgetInMatches, leaveAll } from './matches';
@@ -90,6 +91,7 @@ export const visit = mutation({
 		const player = await ctx.db.get('players', id);
 		if (player && player.lastVisit !== thisMonth())
 			await ctx.db.patch('players', id, { lastVisit: thisMonth() });
+		if (player) await countAnswer(ctx, player._id);
 		return Date.now();
 	}
 });
@@ -177,6 +179,7 @@ async function removePlayer(ctx: MutationCtx, player: Id<'players'>): Promise<vo
 	await leaveAll(ctx, player);
 	await ctx.db.delete('players', player);
 	await forgetLimits(ctx, player);
+	await forgetDevices(ctx, player);
 	await ctx.runMutation(components.authGoogle.provider.deleteUser, { userId: player });
 	const sessions = await ctx.runQuery(components.auth.public.listSessions, { userId: player });
 	await ctx.runMutation(components.auth.public.revokeSessions, {
