@@ -13,6 +13,7 @@ import type * as blockedWords from "../blockedWords.js";
 import type * as crons from "../crons.js";
 import type * as daily from "../daily.js";
 import type * as devices from "../devices.js";
+import type * as finishedMatches from "../finishedMatches.js";
 import type * as headToHead from "../headToHead.js";
 import type * as leaderboards from "../leaderboards.js";
 import type * as limits from "../limits.js";
@@ -41,6 +42,7 @@ declare const fullApi: ApiFromModules<{
   crons: typeof crons;
   daily: typeof daily;
   devices: typeof devices;
+  finishedMatches: typeof finishedMatches;
   headToHead: typeof headToHead;
   leaderboards: typeof leaderboards;
   limits: typeof limits;

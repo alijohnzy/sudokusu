@@ -4,6 +4,7 @@ The address of a Match, which is its Invite, the running Match and its end.
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { navigating } from '$app/state';
 	import type { Account, Connection } from '#lib/account.svelte.ts';
 	import { learnMatches } from '#lib/hasMatches.svelte.ts';
 	import { MOST_PLAYERS } from '#lib/rules/match.ts';
@@ -22,6 +23,9 @@ The address of a Match, which is its Invite, the running Match and its end.
 	const match = untrack(() => new LiveMatch(account, code));
 	const board = new Live<Connection['api']['turns']['board']>();
 	const { answer } = $derived(match);
+	const back = untrack(() =>
+		navigating.from?.route.id === '/match/finished' ? '/match/finished' : '/match'
+	);
 	const isReachable = $derived(match.isReachable && board.isReachable);
 	const shown = $derived(answer?.settings ? answer : null);
 	const settings = $derived(shown && areSettings(shown.settings) ? shown.settings : null);
@@ -66,7 +70,7 @@ The address of a Match, which is its Invite, the running Match and its end.
 {#if answer === null}
 	<MessagePage text="This page does not exist" />
 {:else if shown && settings && hasStarted && board.answer}
-	<RunningMatch {match} {shown} {settings} board={board.answer} />
+	<RunningMatch {match} {shown} {settings} {back} board={board.answer} />
 {:else}
 	<div
 		class="min-h-screen bg-yellow-50 p-4 dark:bg-gray-900 dark:text-white"

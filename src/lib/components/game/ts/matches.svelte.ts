@@ -9,6 +9,11 @@ type Question = Connection['api']['matches'];
 /** A Match on the Matches page */
 export type ListedMatch = NonNullable<FunctionReturnType<Question['mine']>>['matches'][number];
 
+/** A Match on the page of the finished ones */
+export type FinishedMatch = NonNullable<
+	FunctionReturnType<Connection['api']['finishedMatches']['list']>
+>['page'][number];
+
 const HOUR = 60 * 60 * 1000;
 
 /** All Matches of the player, for the Matches page, the start page and the title of the tab */
@@ -81,7 +86,8 @@ function whoseTurn(match: ListedMatch): 'mine' | 'theirs' | null {
 }
 
 export const isMine = ({ me }: ListedMatch) => me === 0;
-export const othersIn = ({ players, me }: ListedMatch) => players.filter((_, i) => i !== me);
+export const othersIn = ({ players, me }: Pick<ListedMatch, 'players' | 'me'>) =>
+	players.filter((_, i) => i !== me);
 /** Whether the player made this Match and can start it */
 export const canStart = (match: ListedMatch) =>
 	match.state === 'invite' && isMine(match) && match.players.length > 1;

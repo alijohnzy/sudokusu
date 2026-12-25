@@ -30,7 +30,8 @@ function address(path: PagePath) {
 	if (path === '/' || path === '/play' || path === '/ranking' || path === '/match')
 		return resolve(path);
 	const [, mode, first, ...rest] = path.split('/');
-	if (path === '/match/new') return resolve(path);
+	if (path === '/match/new' || path === '/match/finished' || path === '/match/players')
+		return resolve(path);
 	if (mode === 'match') return resolve('/match/[code]', { code: first });
 	if (mode === 'daily') return resolve('/daily/[day]/[size]', { day: first, size: rest[0] });
 	const symbols = rest.length > 1 ? (rest[0] as SymbolSet) : undefined;

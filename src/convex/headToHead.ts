@@ -58,7 +58,8 @@ export async function countMatch(
 		const counts = {
 			ahead: (row?.ahead ?? 0) + Number(mine.place < place),
 			behind: (row?.behind ?? 0) + Number(mine.place > place),
-			last: Date.now()
+			// They can see the ends in another order, or never look at one
+			last: Math.max(row?.last ?? 0, mine._creationTime)
 		};
 		if (row) await ctx.db.patch('headToHeads', row._id, counts);
 		else await ctx.db.insert('headToHeads', { player, opponent, ...counts });

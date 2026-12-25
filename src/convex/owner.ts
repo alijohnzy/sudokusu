@@ -59,12 +59,14 @@ export const removeResult = internalMutation({
 
 /**
  * Opens, pauses or closes Matches for everyone, at once. `mostTraffic` is what they may read and write in
- * a month, in megabytes. What is left out stays as it is.
+ * a month, in megabytes. `hasExtras` opens finished Matches, "Played with" and the Head-to-Head. What is
+ * left out stays as it is.
  */
 export const setMatches = internalMutation({
 	args: {
 		state: v.optional(vSwitch),
-		mostTraffic: v.optional(v.number())
+		mostTraffic: v.optional(v.number()),
+		hasExtras: v.optional(v.boolean())
 	},
 	returns: v.null(),
 	handler: async (ctx, changes) => {

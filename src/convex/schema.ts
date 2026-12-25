@@ -230,10 +230,11 @@ export default defineSchema({
 		/** How often the player finished ahead of the opponent, and behind */
 		ahead: v.number(),
 		behind: v.number(),
-		/** When the player saw the end of the last Match */
+		/** When their last Match ended */
 		last: v.number()
 	})
 		.index('by_player_opponent', ['player', 'opponent'])
+		.index('by_player_last', ['player', 'last'])
 		.index('by_opponent', ['opponent']),
 	/** Where players get notifications. The address belongs to one browser on one device. */
 	devices: defineTable({
@@ -251,7 +252,9 @@ export default defineSchema({
 		state: vSwitch,
 		/** When Matches last went on after a pause */
 		resumed: v.number(),
-		mostTraffic: v.optional(v.number())
+		mostTraffic: v.optional(v.number()),
+		/** Whether players see finished Matches, "Played with" and the Head-to-Head */
+		hasExtras: v.optional(v.boolean())
 	}),
 	/** How much the Matches of a month read and write in the database, in megabytes and by our estimate */
 	matchTraffic: defineTable({

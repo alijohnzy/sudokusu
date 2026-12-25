@@ -6,6 +6,12 @@ export { listOf, nameOf } from '#lib/rules/names.ts';
 
 // What a Match is called on the screen
 
+/** How often the player finished ahead of somebody, and behind */
+export interface HeadToHead {
+	ahead: number;
+	behind: number;
+}
+
 const MINUTE = 60;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
@@ -26,14 +32,36 @@ export function leftName(milliseconds: number): string {
 	return `${Math.floor(seconds / MINUTE)}:${String(seconds % MINUTE).padStart(2, '0')}`;
 }
 
-/** Where the player is, such as "today at 14:20" or "Monday at 09:05" */
-export function momentName(moment: number, now: number): string {
+/** How many days there are from now to another moment, where the player is */
+function daysTo(moment: number, now: number): number {
 	const midnight = (time: number) => new Date(time).setHours(0, 0, 0, 0);
-	const days = Math.round((midnight(moment) - midnight(now)) / 1000 / DAY);
-	const format = (options: Intl.DateTimeFormatOptions) =>
-		new Intl.DateTimeFormat('en-GB', options).format(moment);
-	const day = ['today', 'tomorrow'][days] ?? format({ weekday: 'long' });
-	return `${day} at ${format({ hour: '2-digit', minute: '2-digit' })}`;
+	return Math.round((midnight(moment) - midnight(now)) / 1000 / DAY);
+}
+const format = (moment: number, options: Intl.DateTimeFormatOptions) =>
+	new Intl.DateTimeFormat('en-GB', options).format(moment);
+
+/** Such as "today at 14:20" or "Monday at 09:05" */
+export function momentName(moment: number, now: number): string {
+	const day = ['today', 'tomorrow'][daysTo(moment, now)] ?? format(moment, { weekday: 'long' });
+	return `${day} at ${format(moment, { hour: '2-digit', minute: '2-digit' })}`;
+}
+
+/** When something was, such as "today", "yesterday" or "23 December" */
+export function dateName(moment: number, now = Date.now()): string {
+	const days = -daysTo(moment, now);
+	// The clock of the device can be late
+	if (days < 2) return days === 1 ? 'yesterday' : 'today';
+	const isLongAgo = days > 300;
+	return format(moment, { day: 'numeric', month: 'long', ...(isLongAgo && { year: 'numeric' }) });
+}
+
+/** Such as "You were ahead 3 times, Ben 2" */
+export function headToHeadName({ ahead, behind }: HeadToHead, name: string): string {
+	const times = (number: number) => (number === 1 ? 'once' : number ? `${number} times` : 'never');
+	if (!ahead && !behind) return 'So far, nobody was ahead';
+	if (!ahead) return `You were never ahead, ${name} ${times(behind)}`;
+	const isShort = ahead > 1 && behind > 1;
+	return `You were ahead ${times(ahead)}, ${name} ${isShort ? behind : times(behind)}`;
 }
 
 export const livesName = (lives: number) => countName(lives, 'Life', 'Lives');

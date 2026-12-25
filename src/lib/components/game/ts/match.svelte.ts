@@ -11,6 +11,7 @@ import {
 } from '#lib/rules/matchSettings.ts';
 import { learnTime, serverTime } from '#lib/serverTime.svelte.ts';
 import { Live } from '../utils/live.svelte.ts';
+import type { HeadToHead } from '../utils/matchWords.ts';
 
 type Matches = Connection['api']['matches'];
 type Answer = FunctionReturnType<Matches['show']>;
@@ -121,6 +122,7 @@ export class NewMatch extends Doing {
 			const answer = {
 				state: 'invite' as const,
 				isPaused: false,
+				hasExtras: false,
 				settings,
 				until: null,
 				next: null
@@ -232,6 +234,18 @@ export class LiveMatch extends Doing {
 		} catch (error) {
 			console.error(error);
 			this.problem = 'That did not work. Please try again.';
+			return null;
+		}
+	}
+
+	/** With every player, by their number, or null when it is out of reach */
+	async headToHeads(): Promise<(HeadToHead | null)[] | null> {
+		try {
+			return await this.account.ask((client, api) =>
+				client.query(api.finishedMatches.headToHeads, { code: this.code })
+			);
+		} catch (error) {
+			console.error(error);
 			return null;
 		}
 	}

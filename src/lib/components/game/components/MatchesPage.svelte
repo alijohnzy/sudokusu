@@ -11,19 +11,18 @@ that the Recap can still tell it.
 	import type { Account } from '#lib/account.svelte.ts';
 	import { learnMatches } from '#lib/hasMatches.svelte.ts';
 	import { notifications } from '#lib/notifications.svelte.ts';
-	import { areSettings, isQuick, matchName, matchPath } from '#lib/rules/matchSettings.ts';
-	import { inSymbols } from '#lib/rules/symbols.ts';
+	import { isQuick, matchPath } from '#lib/rules/matchSettings.ts';
 	import { getPlayer } from '../ts';
 	import { LiveMatch, PROBLEMS } from '../ts/match.svelte.ts';
-	import { canStart, isMine, othersIn, type ListedMatch } from '../ts/matches.svelte.ts';
-	import { countName, leftName, listOf, nameOf, timeName } from '../utils/matchWords.ts';
+	import { canStart, isMine, type ListedMatch } from '../ts/matches.svelte.ts';
+	import { countName, leftName, nameOf } from '../utils/matchWords.ts';
 	import { moveTime } from '../utils/motion';
 	import { travel } from '../utils/travel';
 	import { Wish } from '../utils/wish.svelte.ts';
 	import AccountWindow from './AccountWindow.svelte';
 	import CodeWindow from './CodeWindow.svelte';
 	import Dialog from './Dialog.svelte';
-	import Face from './Face.svelte';
+	import MatchRow from './MatchRow.svelte';
 	import MessagePage from './MessagePage.svelte';
 	import NotificationSwitch from './NotificationSwitch.svelte';
 	import PlayAgain from './PlayAgain.svelte';
@@ -62,6 +61,11 @@ that the Recap can still tell it.
 		if (matches.isFull) opened = 'full';
 		else travel('/match/new');
 	}
+	/** The whole page turns into the other one */
+	function goTo(path: '/' | '/match/finished' | '/match/players') {
+		shared = undefined;
+		travel(path);
+	}
 
 	/** The one that somebody wants to play again, once the player has answered */
 	let answered: LiveMatch | null = $state.raw(null);
@@ -76,9 +80,6 @@ that the Recap can still tell it.
 		answered = new LiveMatch(account, code);
 		answered.sayNo();
 	}
-
-	const titleOf = (match: ListedMatch) =>
-		listOf(othersIn(match).map(nameOf), 3) || 'Nobody has joined yet';
 
 	/** What the player can do there, or what is new */
 	function invitation(match: ListedMatch): string {
@@ -110,10 +111,7 @@ that the Recap can still tell it.
 				<button
 					class="-ml-2 size-11 text-2xl"
 					aria-label="Back to the start page"
-					onclick={() => {
-						shared = undefined;
-						travel('/');
-					}}
+					onclick={() => goTo('/')}
 				>
 					‹
 				</button>
@@ -172,6 +170,17 @@ that the Recap can still tell it.
 
 			{#if notifications && account.isSignedIn}<NotificationSwitch {notifications} />{/if}
 
+			{#if answer?.hasExtras && account.isSignedIn}
+				<div class="mt-6 flex justify-center gap-6 text-sm">
+					<button class="min-h-11 underline" onclick={() => goTo('/match/finished')}>
+						Finished Matches
+					</button>
+					<button class="min-h-11 underline" onclick={() => goTo('/match/players')}>
+						Played with
+					</button>
+				</div>
+			{/if}
+
 			<div
 				class="sticky bottom-0 -mx-4 mt-auto flex gap-2 bg-linear-to-t from-yellow-50 from-80% p-4 pt-8 dark:from-gray-900"
 			>
@@ -192,9 +201,8 @@ that the Recap can still tell it.
 	{@const isRunning = state === 'running'}
 	{@const isMyTurn = isRunning && match.current === me}
 	{@const isLate = isMyTurn && !isPaused && matches.isLate(match)}
-	<button class="block w-full p-3 text-left" onclick={() => open(code)}>
-		<span class="flex items-baseline justify-between gap-2">
-			<b class="line-clamp-2 wrap-anywhere">{titleOf(match)}</b>
+	<MatchRow {match} current={isRunning ? match.current : null} onOpen={() => open(code)}>
+		{#snippet corner()}
 			{#if isRunning && !isPaused}
 				<span
 					class="flex-none text-sm tabular-nums {isLate
@@ -204,43 +212,25 @@ that the Recap can still tell it.
 					{leftName(matches.left(match))} left
 				</span>
 			{/if}
-		</span>
-		<span class="block text-sm {quiet}">
-			{#if areSettings(settings)}
-				{matchName(settings)}{inSymbols(settings.symbols)}, {timeName(settings.seconds)} per Turn
-			{:else}
-				Needs the new version of SudokuSu
-			{/if}
-		</span>
-		<span class="mt-2 flex flex-wrap items-center gap-x-0.5 gap-y-1">
-			{#each players as player, i (i)}
-				<span
-					class="p-0.5 {i === me ? 'rounded-[32%]' : 'rounded-full'} {isRunning &&
-					match.current === i
-						? 'ring-2'
-						: ''}"
-					style:--tw-ring-color="var(--player-{player.colour})"
-				>
-					<span class="flex"><Face {player} isMe={i === me} size={26} /></span>
-				</span>
-			{/each}
-			{#if isRunning && !isMyTurn}
-				<span class="sr-only">{nameOf(players[match.current])} has the Turn.</span>
-			{/if}
-			<span class="ml-auto text-sm {quiet}">
-				{describe(match)}
-				<b class="text-blue-600 dark:text-blue-400">{invitation(match)}</b>
-			</span>
-		</span>
-		{#if isMyTurn && match.hasMissed}
-			<b class="mt-1 block text-sm text-red-600 dark:text-red-400">
-				Miss this one too and you are out
-			</b>
+		{/snippet}
+		{#if isRunning && !isMyTurn}
+			<span class="sr-only">{nameOf(players[match.current])} has the Turn.</span>
 		{/if}
-		{#if state === 'invite' && isQuick(settings)}
-			<span class="mt-1 block text-sm {quiet}">Only those who have it open can play.</span>
-		{/if}
-	</button>
+		<span class="ml-auto text-sm {quiet}">
+			{describe(match)}
+			<b class="text-blue-600 dark:text-blue-400">{invitation(match)}</b>
+		</span>
+		{#snippet below()}
+			{#if isMyTurn && match.hasMissed}
+				<b class="mt-1 block text-sm text-red-600 dark:text-red-400">
+					Miss this one too and you are out
+				</b>
+			{/if}
+			{#if state === 'invite' && isQuick(settings)}
+				<span class="mt-1 block text-sm {quiet}">Only those who have it open can play.</span>
+			{/if}
+		{/snippet}
+	</MatchRow>
 	{#if state === 'again'}
 		<div class="border-t border-gray-200 p-3 text-center dark:border-gray-700">
 			<PlayAgain

@@ -4,9 +4,10 @@ One line below the players: what happened last, what the player has just asked f
 -->
 <script lang="ts">
 	import { notifications } from '#lib/notifications.svelte.ts';
+	import type { Standing } from '#lib/rules/match.ts';
 	import { isQuick } from '#lib/rules/matchSettings.ts';
 	import type { MatchGame } from '../ts/matchGame.svelte.ts';
-	import { endName, momentName } from '../utils/matchWords.ts';
+	import { endName, headToHeadName, momentName } from '../utils/matchWords.ts';
 	import MatchTip from './MatchTip.svelte';
 	import Sign from './Sign.svelte';
 	import TellMe from './TellMe.svelte';
@@ -59,7 +60,7 @@ One line below the players: what happened last, what the player has just asked f
 	{:else if isOffering && notifications}
 		<TellMe {notifications} onAsk={() => (askedStep = game.steps)} />
 	{:else}
-		<p role="status" class={tip && 'w-full'}>
+		<p role="status" class={tip ? 'w-full' : 'min-w-0'}>
 			{#if tip}
 				<MatchTip {game} name={tip} {onExplain} />
 			{:else if !match.isReachable}
@@ -67,9 +68,17 @@ One line below the players: what happened last, what the player has just asked f
 			{:else if game.missing === 'break'}
 				Matches are having a short break. This Turn starts again afterwards.
 			{:else if person !== null}
-				{@const { score, biggestCombo, mistakes } = now.players[person]}
-				{@render name(person)}: Score {score}, biggest Combo {biggestCombo}, {mistakes || 'no'}
-				{mistakes === 1 ? 'Mistake' : 'Mistakes'}
+				{@const headToHead = game.headToHead(person)}
+				{#if headToHead}
+					<!-- Two lines at most, so that the board stays where it is. The second one has the whole name. -->
+					<span class="flex justify-center">
+						<span class="truncate">{@render name(person)}</span>
+						<span class="flex-none">: {@render numbers(now.players[person])}</span>
+					</span>
+					{headToHeadName(headToHead, game.nameOf(person))}
+				{:else}
+					{@render name(person)}: {@render numbers(now.players[person])}
+				{/if}
 			{:else if filledBy !== null}
 				{@render name(filledBy)} entered this{turn ? ` in Turn ${turn}` : ''}
 			{:else if isMyTurn && mine.missedLast}
@@ -101,7 +110,7 @@ One line below the players: what happened last, what the player has just asked f
 				{/if}
 			{/if}
 		</p>
-		{#if game.canShowAgain && match.isReachable && !tip}
+		{#if game.canShowAgain && match.isReachable && !tip && !(game.hasExtras && person !== null)}
 			<button
 				class="ml-2 min-h-10 flex-none px-1 text-blue-700 underline dark:text-blue-300"
 				onclick={game.showAgain}
@@ -114,6 +123,11 @@ One line below the players: what happened last, what the player has just asked f
 
 {#snippet name(player: number)}
 	<b class="wrap-anywhere" style:color={game.colorOf(player)}>{game.nameOf(player)}</b>
+{/snippet}
+
+{#snippet numbers({ score, biggestCombo, mistakes }: Standing)}
+	Score {score}, biggest Combo {biggestCombo}, {mistakes || 'no'}
+	{mistakes === 1 ? 'Mistake' : 'Mistakes'}
 {/snippet}
 
 {#snippet sign(number: number)}

@@ -98,6 +98,8 @@ export const show = query({
 		v.object({
 			state: v.union(v.literal('invite'), v.literal('running'), v.literal('over')),
 			isPaused: v.boolean(),
+			/** Whether players see the Head-to-Head */
+			hasExtras: v.boolean(),
 			settings: vSettings,
 			/** The Creator is the first one. */
 			players: v.array(vPlayer),
@@ -133,9 +135,11 @@ export const show = query({
 			if (state !== 'invite') return { state: 'started' as const };
 			if (player && (await findPlace(ctx, match._id, player))) return { state: 'removed' as const };
 		}
+		const { state: now, hasExtras } = await readSwitch(ctx);
 		return {
 			state,
-			isPaused: !isRunning((await readSwitch(ctx)).state),
+			isPaused: !isRunning(now),
+			hasExtras,
 			settings,
 			players: await showPlayers(ctx, match),
 			me: me < 0 ? null : me,
@@ -145,7 +149,7 @@ export const show = query({
 	}
 });
 
-const vListed = v.object({
+export const vListed = v.object({
 	code: v.string(),
 	settings: vSettings,
 	players: v.array(vPlayer),
@@ -161,6 +165,8 @@ export const mine = query({
 	returns: v.union(
 		v.object({
 			isPaused: v.boolean(),
+			/** Whether players see finished Matches, and who they played with */
+			hasExtras: v.boolean(),
 			matches: v.array(
 				v.union(
 					vListed.extend({ state: v.literal('invite'), until: v.number() }),
@@ -185,7 +191,7 @@ export const mine = query({
 		v.null()
 	),
 	handler: async (ctx) => {
-		const { state } = await readSwitch(ctx);
+		const { state, hasExtras } = await readSwitch(ctx);
 		if (state === 'closed') return null;
 		const player = await getAuthUserId<'players'>(ctx);
 		const places =
@@ -196,7 +202,8 @@ export const mine = query({
 				.order('desc')
 				.take(MOST_LISTED));
 		const rows = await Promise.all((places || []).map((place) => showListed(ctx, place)));
-		return { isPaused: !isRunning(state), matches: rows.filter((row) => row !== null) };
+		const matches = rows.filter((row) => row !== null);
+		return { isPaused: !isRunning(state), hasExtras, matches };
 	}
 });
 
@@ -547,7 +554,7 @@ async function answerAsk(
 	await ctx.db.patch('matchPlaces', place._id, { isListed, saysNo: !isYes });
 }
 
-const showPlayers = (ctx: QueryCtx, { players }: Doc<'matches'>) =>
+export const showPlayers = (ctx: QueryCtx, { players }: Doc<'matches'>) =>
 	Promise.all(
 		players.map(async ({ player, colour, isHere }) => {
 			const known = player && (await ctx.db.get('players', player));

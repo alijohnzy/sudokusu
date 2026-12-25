@@ -4,7 +4,7 @@ import { comboAfter } from '#lib/rules/combo.ts';
 import { canBe, hasExtraMove, type Match } from '#lib/rules/match.ts';
 import { isQuick, REMINDER, type MatchSettings } from '#lib/rules/matchSettings.ts';
 import { glowAfter } from '../utils/glow';
-import { nameOf } from '../utils/matchWords.ts';
+import { nameOf, type HeadToHead } from '../utils/matchWords.ts';
 import { TurnClock } from '../utils/turnClock.svelte.ts';
 import { Film, type Moment } from './film.svelte.ts';
 import type { LiveBoard, LiveMatch, ShownMatch } from './match.svelte.ts';
@@ -123,6 +123,12 @@ export class MatchGame {
 	#noticed = '';
 	/** Whether the end has just come */
 	isNewEnd = $state(false);
+	/** Whether this Match counts for the player, who has seen its end */
+	#isCounted = $state(false);
+	/** The Head-to-Head with every player, by their number, and whether this Match is in it */
+	#headToHeads: { isCounted: boolean; all: (HeadToHead | null)[] } | null = $state.raw(null);
+	/** Whether this Match counted when we last asked for them. Null before that. */
+	#asked: boolean | null = null;
 
 	constructor(
 		readonly match: LiveMatch,
@@ -221,6 +227,7 @@ export class MatchGame {
 			this.#saved = seen;
 			from = Math.max(seen, this.#seen);
 			if (history) this.film.fill(this.now, history);
+			this.#isCounted = this.isOver && seen === this.#board.steps;
 		} catch (error) {
 			console.error(error);
 			from = Infinity;
@@ -262,10 +269,39 @@ export class MatchGame {
 	};
 
 	/** The Match counts for the player once they have seen its end. */
-	#saveSeen = (): void => {
+	#saveSeen = async (): Promise<void> => {
 		if (this.#seen <= this.#saved) return;
 		this.#saved = this.#seen;
-		this.match.watched(this.#seen).catch(console.error);
+		const isEnd = this.isOver && this.#seen === this.#board.steps;
+		try {
+			await this.match.watched(this.#seen);
+			if (isEnd) this.#isCounted = true;
+		} catch (error) {
+			console.error(error);
+		}
+	};
+
+	/** Whether the owner has opened the Head-to-Head */
+	hasExtras = $derived.by(() => this.#shown.hasExtras);
+	/** Whether the end shows it without a tap on a player */
+	isDuel = $derived.by(() => this.hasExtras && this.players.length === 2);
+	/** Null when there is none, or it is not known. After the end, this Match has to be in it. */
+	headToHead = (player: number): HeadToHead | null => {
+		const known = this.#headToHeads;
+		return known?.isCounted === this.isOver ? known.all[player] : null;
+	};
+	/** For an effect. Asks for the Head-to-Head once it has a place on the screen, and again after the end. */
+	compare = (): void => {
+		const isCounted = this.#isCounted;
+		const isShown = (this.person ?? this.me) !== this.me || (this.isDuel && this.isOver);
+		if (!isShown || !this.hasExtras || isCounted !== this.isOver) return;
+		if (!this.match.isReachable || this.#asked === isCounted) return;
+		this.#asked = isCounted;
+		untrack(() => this.match.headToHeads()).then((all) => {
+			if (this.#asked !== isCounted) return;
+			if (all) this.#headToHeads = { isCounted, all };
+			else this.#asked = null;
+		});
 	};
 
 	/** The own Turn, that it ends soon, the end, and that somebody wants to play again */
