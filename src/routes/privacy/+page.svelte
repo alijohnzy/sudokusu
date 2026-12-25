@@ -86,7 +86,8 @@ date at the end too. A site with a backend says more, see src/env.ts.
 		<p>
 			<strong>Matches.</strong> Until a Match starts, anyone with its link sees the Nicknames of everyone
 			who joined, and who is waiting there. After that, only its players see the names, the numbers and
-			the Scores.
+			the Scores, and they can watch it again for 30 days after the end. Whoever finishes a Match with
+			you can always see how often each of you finished ahead of the other. No other player can.
 		</p>
 
 		<h2 id="delete">Deleting your account</h2>

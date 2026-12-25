@@ -195,7 +195,7 @@ There are ten routes for the game, all with `ssr = false`. Everything they show 
 - A month is over when the boards of the next one open, so its ranking is final. The Streak only shows for this month, because it goes on.
 - It looks like a Leaderboard: both use `RankedList.svelte` for the rows and `JoinList.svelte` for the way onto the list.
 
-**Matches** (`src/lib/rules/match.ts`) follow [the spec](https://github.com/alijohnzy/sudokusu/issues/78), which opens them in three parts. The extras (finished Matches, "Played with" and the Head-to-Head) are not open yet, so players see nothing of them.
+**Matches** (`src/lib/rules/match.ts`) follow [the spec](https://github.com/alijohnzy/sudokusu/issues/78), which opened them in three parts.
 
 - Only the server calls `play`, because only it knows the solution. It answers with a `Step`, which says everything that happened and is saved. `after` adds a Step to a Match, and is all that a device needs.
 - So a device never knows why something happened, only what. Keep it that way: a running Match keeps the rules it started with, also when they change.
