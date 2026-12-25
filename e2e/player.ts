@@ -1,4 +1,4 @@
-import { expect, type Browser, type Page } from '@playwright/test';
+import { expect, type Browser, type Page, type WebSocketRoute } from '@playwright/test';
 import { findSolution } from '../src/lib/rules/board.ts';
 
 // What a player does, shared by all tests
@@ -139,6 +139,17 @@ export async function signIn(page: Page, name = newName()) {
 	await expect(accountButton(page)).toBeVisible();
 }
 
+/** As when the sign-in ran out, or the browser lost it */
+export async function endSignIn(page: Page) {
+	await page.evaluate(() => {
+		for (const key of Object.keys(localStorage)) {
+			if (key.includes('sudokusu')) localStorage.removeItem(key);
+		}
+	});
+	await page.reload();
+	await expect(signInButton(page)).toBeVisible();
+}
+
 /** Signs in for the first time, and stays hidden */
 export async function signUp(page: Page, name?: string) {
 	await signIn(page, name);
@@ -205,6 +216,24 @@ export async function signInOnTheWay(page: Page, name: string, nickname?: string
 	await page.getByLabel('Test player').fill(name);
 	await press(page, 'Test player');
 	if (nickname) await pick(page, nickname);
+}
+
+/** Returns functions that cut the live connection and let it come back. Call this before the page opens. */
+export async function holdConnection(page: Page) {
+	let isCut = false;
+	const connections: WebSocketRoute[] = [];
+	await page.routeWebSocket(/./, (connection) => {
+		if (isCut) return void connection.close();
+		connection.connectToServer();
+		connections.push(connection);
+	});
+	return {
+		cut: async () => {
+			isCut = true;
+			for (const connection of connections.splice(0)) await connection.close();
+		},
+		restore: () => (isCut = false)
+	};
 }
 
 /** Returns a function that says what has moved since then. Call this before the page opens. */

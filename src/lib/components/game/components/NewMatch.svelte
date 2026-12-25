@@ -120,7 +120,11 @@ What the next Match is like. Everything is chosen already, and a line opens its 
 >
 	<main class="mx-auto flex min-h-[calc(100dvh-1rem)] max-w-xl flex-col">
 		<div class="flex items-center">
-			<button class="-ml-2 size-11 text-2xl" aria-label="Home" onclick={() => travel('/')}>
+			<button
+				class="-ml-2 size-11 text-2xl"
+				aria-label="Back to your Matches"
+				onclick={() => travel('/match')}
+			>
 				‹
 			</button>
 			<h1 class="text-2xl font-bold">New Match</h1>

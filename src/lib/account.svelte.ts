@@ -3,9 +3,11 @@ import type { ConnectionState, ConvexClient } from 'convex/browser';
 import { browser } from '$app/env';
 import { PUBLIC_CONVEX_URL } from '$app/env/public';
 import type { NicknameProblem } from '../convex/players.ts';
+import { hasMatches } from './hasMatches.svelte.ts';
 import { isOldAddress } from './moving.ts';
 import type { Streak } from './rules/daily.ts';
 import { tidyNickname } from './rules/nickname.ts';
+import { learnTime } from './serverTime.svelte.ts';
 
 /** What the browser remembers while the player is at Google */
 const AT_GOOGLE = 'at-google';
@@ -240,7 +242,9 @@ export class Account {
 				this.#update(me.nickname, me.nickname === undefined);
 				this.streak = me.streak ?? null;
 			});
-			client.mutation(api.players.visit, {}).catch(console.error);
+			// Only Matches need the exact time, and every try is a call
+			const tries = hasMatches() ? 3 : 1;
+			learnTime(() => client.mutation(api.players.visit, {}), tries).catch(console.error);
 			client.subscribeToConnectionState((state) => (this.isReachable = isUp(state)));
 			this.connection = { client, api };
 		} else if (!this.isSignedIn && this.connection) {

@@ -56,7 +56,7 @@ Creator can send the link and start, and everyone else waits.
 
 	async function leave() {
 		isLeaving = false;
-		if ((await match.leave()) && isMine) await travel('/');
+		if ((await match.leave()) && isMine) await travel('/match');
 	}
 	async function start(count: number) {
 		isStarting = false;
@@ -222,7 +222,11 @@ Creator can send the link and start, and everyone else waits.
 			Leave the Match
 		</button>
 	{/if}
-	<button class={outlined} onclick={() => travel('/')}>Home</button>
+	{#if isIn}
+		<button class={outlined} onclick={() => travel('/match')}>Your Matches</button>
+	{:else}
+		<button class={outlined} onclick={() => travel('/')}>Home</button>
+	{/if}
 </div>
 
 {#snippet code(style: string, text = match.code)}

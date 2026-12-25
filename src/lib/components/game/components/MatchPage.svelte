@@ -5,6 +5,7 @@ The address of a Match, which is its Invite, the running Match and its end.
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import type { Account, Connection } from '#lib/account.svelte.ts';
+	import { learnMatches } from '#lib/hasMatches.svelte.ts';
 	import { MOST_PLAYERS } from '#lib/rules/match.ts';
 	import { areSettings } from '#lib/rules/matchSettings.ts';
 	import { LiveMatch } from '../ts/match.svelte.ts';
@@ -26,6 +27,10 @@ The address of a Match, which is its Invite, the running Match and its end.
 	const settings = $derived(shown && areSettings(shown.settings) ? shown.settings : null);
 
 	$effect(match.follow);
+	// Many players come here from a link, before they have seen the start page
+	$effect(() => {
+		if (answer) learnMatches(true);
+	});
 
 	const hasStarted = $derived(!!shown && shown.state !== 'invite');
 	$effect(() => {

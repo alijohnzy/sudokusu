@@ -10,6 +10,7 @@ import {
 	cells,
 	emptyCells,
 	finishGame,
+	endSignIn,
 	finishScreen,
 	knowsTutorial,
 	leaderboard,
@@ -90,17 +91,6 @@ async function gamesWon(page: Page) {
 	await dialog.getByRole('button', { name: 'Close' }).click();
 	await expect(dialog).toBeHidden();
 	return Number(number);
-}
-
-/** As when the sign-in ran out, or the browser lost it */
-async function endSignIn(page: Page) {
-	await page.evaluate(() => {
-		for (const key of Object.keys(localStorage)) {
-			if (key.includes('sudokusu')) localStorage.removeItem(key);
-		}
-	});
-	await page.reload();
-	await expect(signInButton(page)).toBeVisible();
 }
 
 test.beforeEach(async ({ page }) => {

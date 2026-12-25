@@ -1,9 +1,9 @@
-import { serverTime } from './serverTime.svelte.ts';
+import { serverTime } from '#lib/serverTime.svelte.ts';
 
 const SECOND = 1000;
 
 /** The end is shown this much too early, so that a number from the last moment still arrives in time. */
-const EARLY = 2 * SECOND;
+export const TURN_ENDS_EARLY = 2 * SECOND;
 
 /** The time of the running Turn, by the clock of the server */
 export class TurnClock {
@@ -22,7 +22,7 @@ export class TurnClock {
 	/** The end as players see it, or null at the end of the Match */
 	end = $derived.by(() => {
 		const { until } = this.turn();
-		return until === null ? null : until - EARLY;
+		return until === null ? null : until - TURN_ENDS_EARLY;
 	});
 	/** In milliseconds, or null while it is not known */
 	left = $derived.by(() => {

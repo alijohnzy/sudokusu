@@ -81,16 +81,16 @@ export const find = query({
 	}
 });
 
-/** The game calls this when a signed-in player opens it. */
+/** The game calls this when a signed-in player opens it. Returns the time on the server. */
 export const visit = mutation({
 	args: {},
-	returns: v.null(),
+	returns: v.number(),
 	handler: async (ctx) => {
 		const id = await signedInPlayer(ctx);
 		const player = await ctx.db.get('players', id);
 		if (player && player.lastVisit !== thisMonth())
 			await ctx.db.patch('players', id, { lastVisit: thisMonth() });
-		return null;
+		return Date.now();
 	}
 });
 

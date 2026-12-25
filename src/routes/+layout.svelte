@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import { account } from '#lib/account.svelte.ts';
 	import { setPlayer } from '#lib/components/game/ts/index.ts';
+	import { hasMatches } from '#lib/hasMatches.svelte.ts';
 	import { theme } from '#lib/theme.svelte.ts';
 	let { children } = $props();
 
@@ -14,12 +15,20 @@
 	});
 
 	$effect(() => {
+		if (account?.isSignedIn && hasMatches()) return player.matches.countWaiting(account);
+	});
+	/** Such as "(2) ", so that a player also sees it from another tab */
+	const waiting = $derived(
+		account?.isSignedIn && player.matches.waiting ? `(${player.matches.waiting}) ` : ''
+	);
+
+	$effect(() => {
 		document.documentElement.classList.toggle('dark', theme.isDark);
 	});
 </script>
 
 <svelte:head>
-	<title>{page.data.title ?? 'Sudokusu'}</title>
+	<title>{waiting}{page.data.title ?? 'Sudokusu'}</title>
 	<meta name="description" content={page.data.description ?? 'A short sudoku treat'} />
 </svelte:head>
 

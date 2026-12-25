@@ -1,4 +1,4 @@
-import { expect, test, type Page, type WebSocketRoute } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { findSolution } from '../../src/lib/rules/board.ts';
 import { groupsOf } from '../../src/lib/rules/combo.ts';
 import {
@@ -22,7 +22,7 @@ import {
 	type Shown,
 	startMatch
 } from '../match';
-import { cells, heading, newPage, press, signIn, startPage, watchMovement } from '../player';
+import { cells, heading, holdConnection, newPage, press, signIn, watchMovement } from '../player';
 
 const colourOf = (page: Page, cell: number) =>
 	cells(page)
@@ -270,8 +270,8 @@ test('Secret Pencil Marks are free, stay secret and are saved', async ({ browser
 	await expect(marks(ada.page)).toHaveCount(0);
 
 	// Going to another page saves them, and they are on every device of this player
-	await press(ben.page, 'Back to the start page');
-	await expect(startPage(ben.page)).toBeVisible();
+	await press(ben.page, 'Back to your Matches');
+	await expect(heading(ben.page)).toHaveText('Matches');
 	const other = await newPage(browser);
 	await signIn(other, ben.name);
 	await other.goto(path);
@@ -285,14 +285,14 @@ test('Secret Pencil Marks are free, stay secret and are saved', async ({ browser
 	await cells(other).nth(next).click();
 	await marksKey(other).click();
 	await key(other, third).click();
-	await press(other, 'Back to the start page');
+	await press(other, 'Back to your Matches');
 	await cells(ben.page).nth(cell).click();
 	await marksKey(ben.page).click();
 	const isRight = first === shown.solution[cell];
 	const [right, wrong] = isRight ? [first, second] : [second, first];
 	await key(ben.page, right).click();
-	await press(ben.page, 'Back to the start page');
-	await expect(startPage(ben.page)).toBeVisible();
+	await press(ben.page, 'Back to your Matches');
+	await expect(heading(ben.page)).toHaveText('Matches');
 	await other.goto(path);
 	await expect(marks(other)).toHaveText([String(wrong)]);
 	await expect(cells(other).nth(next).locator('.guess')).toHaveText([String(third)]);
@@ -409,6 +409,7 @@ test('a tap on a player shows only their numbers', async ({ browser }) => {
 	const shown = await readBoard(ada.page);
 	const [first] = quietCells(shown);
 	await play(ada.page, first, shown.solution[first]);
+	await expect(cells(ben.page).nth(first)).not.toHaveAttribute('data-empty');
 	const theirs = line(ben.page).filter({ hasNotText: 'You' }).first();
 	await expect(theirs).toHaveAccessibleName(new RegExp(ada.nickname));
 	await theirs.click();
@@ -459,16 +460,9 @@ test('a Turn counts once, whichever device of a player is quicker', async ({ bro
 });
 
 test('without a connection a Match says so, and goes on afterwards', async ({ page, browser }) => {
-	let isCut = false;
-	const connections: WebSocketRoute[] = [];
-	await page.routeWebSocket(/./, (connection) => {
-		if (isCut) return void connection.close();
-		connection.connectToServer();
-		connections.push(connection);
-	});
+	const { cut, restore } = await holdConnection(page);
 	const { players } = await startMatch(browser, { page, Size: '6×6' });
-	isCut = true;
-	for (const connection of connections) await connection.close();
+	await cut();
 	await expect(news(page)).toContainText('There is no connection');
 	await expect(enter(page)).toHaveText('No connection');
 
@@ -477,7 +471,7 @@ test('without a connection a Match says so, and goes on afterwards', async ({ pa
 	const [first] = quietCells(shown);
 	const [ada] = players;
 	if (ada.page !== page) await play(ada.page, first, shown.solution[first]);
-	isCut = false;
+	restore();
 	await expect(news(page)).toContainText(ada.page === page ? 'Your Turn.' : ada.nickname, {
 		timeout: 10_000
 	});

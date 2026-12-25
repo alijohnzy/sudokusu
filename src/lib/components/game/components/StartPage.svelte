@@ -6,7 +6,9 @@ of the Monthly Ranking.
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { navigating } from '$app/state';
+	import { slide } from 'svelte/transition';
 	import { account } from '#lib/account.svelte.ts';
+	import { hasMatches } from '#lib/hasMatches.svelte.ts';
 	import { hasArrived, isApple, isInstalled, isOldAddress, pasteData } from '#lib/moving.ts';
 	import { unreadNews } from '#lib/news.ts';
 	import { SIZES, type Size } from '#lib/rules/board.ts';
@@ -20,11 +22,13 @@ of the Monthly Ranking.
 	import { chosenSymbols } from '../utils/chosenSymbols.svelte.ts';
 	import { dayName } from '../utils/day.svelte.ts';
 	import { formatTime } from '../utils/formatTime';
+	import { moveTime } from '../utils/motion';
 	import { travel, type GamePath, type PagePath } from '../utils/travel';
 	import AccountWindow from './AccountWindow.svelte';
 	import DailyLevels from './DailyLevels.svelte';
 	import Dialog from './Dialog.svelte';
 	import Logo from './Logo.svelte';
+	import MatchesCard from './MatchesCard.svelte';
 	import MonthlyRanking from './MonthlyRanking.svelte';
 	import MovedWindow from './MovedWindow.svelte';
 	import Sign from './Sign.svelte';
@@ -123,6 +127,16 @@ of the Monthly Ranking.
 			</button>
 		{/if}
 	</header>
+
+	{#if account && hasMatches()}
+		<div transition:slide={{ duration: moveTime(200) }}>
+			<MatchesCard
+				{account}
+				isShared={String(shared).startsWith('/match')}
+				onOpen={() => open('/match', '/match')}
+			/>
+		</div>
+	{/if}
 
 	{#if hasArrived}{@render good('Your games from the old address are here.')}{/if}
 	{#if player.sync.added}

@@ -272,14 +272,17 @@ describe('the switch of the owner', () => {
 		const { backend, players } = await start('Ada', 'Ben');
 		const [ada, ben] = players;
 		const code = await invite(ada);
+		await backend.mutation(internal.daily.keepUp);
 		expect(await backend.query(api.matches.exist)).toBe(true);
 		await set(backend, { state: 'closed' });
 		expect(await backend.query(api.matches.exist)).toBe(false);
+		expect((await backend.query(api.daily.today))!.hasMatches).toBe(false);
 		expect(await show(ada, code)).toBeNull();
 		expect(await enter(ben, code)).toBe('CLOSED');
 		expect(await create(ada)).toEqual({ problem: 'PAUSED' });
 		await set(backend, { state: 'open' });
 		expect((await look(ada, code)).names).toEqual(['Ada']);
+		expect((await backend.query(api.daily.today))!.hasMatches).toBe(true);
 	});
 
 	test('closed is what it is until the owner opens it', async () => {

@@ -60,6 +60,9 @@ export const matchName = ({ kind, size }: Pick<MatchSettings, 'kind' | 'size'>) 
 /** In a quick Match everyone plays at the same time, so only those who are there take part. */
 export const isQuick = ({ seconds }: Pick<MatchSettings, 'seconds'>) => seconds < DAY;
 
+/** Running and not started Matches together, for one player */
+export const MOST_AT_ONCE = 10;
+
 /** Seconds between Start and the first Turn of a quick Match */
 export const COUNTDOWN = 3;
 
@@ -74,7 +77,7 @@ export function freeColour(taken: number[], wanted?: number): number {
 
 /** Numbers and capital letters, without those that look alike */
 const CHARACTERS = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
-const CODE_LENGTH = 6;
+export const CODE_LENGTH = 6;
 
 /** What stands in the link of a Match, such as K7RM4P */
 export const makeCode = () =>
