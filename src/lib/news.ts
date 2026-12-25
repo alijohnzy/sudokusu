@@ -68,7 +68,13 @@ const RELEASES = [
 			'Cleaner pencil marks',
 			'A correct number now also clears its pencil marks from the row and column, not only from the box.'
 		]
-	]
+	],
+	PUBLIC_CONVEX_URL
+		? [
+				['Played with', 'See everyone you have played with, and who finished ahead more often.'],
+				['Finished Matches', 'Watch a Match again for 30 days. You find both under "Matches".']
+			]
+		: []
 ];
 
 /** How many releases the player has read about */

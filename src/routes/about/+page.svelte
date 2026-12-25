@@ -51,6 +51,10 @@
 			Match needs an account and a Nickname.
 		</p>
 		<p>
+			You can watch a finished Match again for 30 days. “Played with” shows everyone you have
+			finished a Match with, and who was ahead more often. Only the two of you see that.
+		</p>
+		<p>
 			Your phone or computer can tell you when it is your Turn. Turn on notifications under
 			“Matches”. On an iPhone or iPad, add SudokuSu to your Home Screen first.
 		</p>
