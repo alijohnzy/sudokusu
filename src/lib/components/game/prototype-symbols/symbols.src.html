@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sudoku with Symbols</title>
+<meta name="claude:search" content="A playable prototype of a sudoku with Greek letters, Japanese letters, shapes, colours, Christmas and Halloween pictures in place of the numbers, with a view for colour-blind players.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- PROTOTYPE, never merge. The question: which Symbols come first, and can everyone tell them apart?
+Three versions: One colour, Own colours, With numbers. Built by build.ts from symbols.src.html. -->
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fefce8,#111827);--bgmark:light-dark(#f0fdf4,#08130b);--ink:light-dark(#111827,#f3f4f6);--soft:light-dark(#4b5563,#a3acba);
+--line:light-dark(#d1d5db,#4b5563);--thick:light-dark(#111827,#854d0e);--cell:light-dark(#fff,#1f2937);--given:light-dark(#e5e7eb,#374151);
+--same:light-dark(#fef08a,#713f12);--near:light-dark(#edf5ff,#223150);--neargiven:light-dark(#d9e2ee,#3a4a68);
+--guess:light-dark(#15803d,#4ade80);--guessbg:light-dark(#bbf7d0,#14532d);--blue:light-dark(#2563eb,#60a5fa);--onblue:light-dark(#fff,#0b1220);--red:light-dark(#dc2626,#f87171);
+--p0:light-dark(#1d4ed8,#93c5fd);--p1:light-dark(#c2410c,#fdba74);--p2:light-dark(#7e22ce,#d8b4fe);--p3:light-dark(#0f766e,#5eead4);
+--pop:cubic-bezier(.2,.8,.2,1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}html{overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 ui-sans-serif,system-ui,sans-serif;overflow-x:clip}
+p,h1,h2,h3{margin:0}
+button,select{font:inherit;color:inherit;--here:var(--cell);background:var(--here);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:6px 12px;cursor:pointer;touch-action:manipulation}
+button:disabled{cursor:not-allowed}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+
+/* The prototype's own controls: dark, so that nobody takes them for the game */
+#proto{background:#1e1b4b;color:#e0e7ff;padding:8px 10px;font-size:14px;display:grid;gap:6px}
+#proto select,#proto button{background:#312e81;border-color:#4f46e5;color:#fff;min-height:36px;padding:2px 7px;font-size:14px}
+#proto button[aria-pressed=true]{background:#fde047;border-color:#fde047;color:#1e1b4b;font-weight:700}
+#proto .set{display:flex;gap:5px;align-items:center}#proto .set button,#proto .set select{flex:1 1 auto;width:0}#proto #scene,#proto #eyes{flex-grow:2.4;font-weight:600}#proto #theme{flex-grow:.8}
+#proto #why{line-height:1.3;min-height:37px}
+@media(min-width:900px){.all{display:grid;grid-template-columns:minmax(0,440px) minmax(300px,420px);gap:48px;justify-content:center;padding:20px}.all.wide{grid-template-columns:minmax(0,720px) 340px}.all #game{order:-1}#proto{border-radius:12px;padding:16px;align-self:start;gap:12px;font-size:15px}#proto .set{flex-wrap:wrap}}
+
+#game{width:100%;max-width:440px;margin-inline:auto;padding:8px 10px 28px;position:relative;background:var(--bg);--here:var(--bg)}
+.wide #game{max-width:720px}
+#game.marking{background:var(--bgmark);--here:var(--bgmark)}
+.s{display:block;width:1em;height:1em;overflow:visible;flex:none}
+.say{display:inline-flex;vertical-align:-.18em;font-size:1.15em;font-weight:700;line-height:1}
+
+#top{display:flex;align-items:center;justify-content:space-between;font-size:15px;margin-bottom:6px;min-height:44px}#top .stars{color:light-dark(#ca8a04,#facc15);letter-spacing:1px}#top button{background:#075985;color:#fff;border:0}
+#left{display:flex;justify-content:center;gap:clamp(6px,2.2vw,14px);margin-bottom:8px}#left span{display:grid;justify-items:center;font-size:13px;line-height:1.2;color:var(--soft);padding:2px 3px;border-radius:5px}#left b{font-size:21px;line-height:1.15;color:var(--ink);display:grid;place-items:center;height:25px}#left .pic b{font-size:22px}#left .shown{background:var(--same);--here:var(--same)}#left .done,#left .done b{color:var(--guess)}
+
+#board{display:grid;grid-auto-rows:minmax(0,1fr);aspect-ratio:1;border:1px solid var(--line);border-radius:6px;overflow:hidden}#game.marking #board{border-color:var(--guess)}
+#board button{all:unset;box-sizing:border-box;position:relative;width:100%;height:100%;display:grid;place-items:center;font-weight:700;font-size:clamp(17px,5.2vw,23px);background:var(--here);border:1px solid var(--line);cursor:pointer;touch-action:manipulation;--here:var(--cell);container-type:size;line-height:1;isolation:isolate}
+#board button>*{pointer-events:none}
+#board .given{--here:var(--given)}#board .near{--here:var(--near)}#board .near.given{--here:var(--neargiven)}
+#board .by{--here:color-mix(in srgb,var(--c) 26%,var(--cell))}#board .same{--here:var(--same)}
+#board .right{border-right:3px solid var(--thick)}#board .bottom{border-bottom:3px solid var(--thick)}
+#board .picked{box-shadow:inset 0 0 0 3px var(--blue)}.marking #board .picked{box-shadow:inset 0 0 0 3px var(--guess)}
+#board .val{display:grid;place-items:center}
+.pic #board .val{font-size:64cqw}.letters #board .val{font-size:56cqw}
+.four #board .val,.six #board .val{font-size:54cqw}.four.num #board .val,.six.num #board .val{font-size:26px}
+#board .player{color:var(--c)}#board .oops{color:var(--red)}
+/* The line is behind the picture and sticks out: in front of it, a small picture cannot be recognised any more */
+#board .cross::before{content:'';position:absolute;z-index:-1;left:-22%;right:-22%;top:50%;height:max(1.5px,7%);margin-top:-1px;background:var(--red);transform:rotate(-38deg);border-radius:2px}#board .val.cross::before{left:4%;right:4%}
+#board .corner{position:absolute;right:2px;bottom:1px;font-size:max(9px,25cqw);font-weight:600;color:var(--soft)}
+#board .bar{position:absolute;left:0;right:0;bottom:0;height:max(3px,9%);background:var(--c)}
+#board .marks{position:absolute;inset:1.5px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);place-items:center;color:var(--guess);font-weight:600;font-size:max(9px,28cqw)}
+#board .marks i{font-style:normal;position:relative;display:grid;place-items:center}
+.pic:not(.v2) #board .marks{font-size:28.5cqw}.letters:not(.v2) #board .marks{font-size:26cqw}
+.four:not(.v2):not(.num) #board .marks,.six:not(.v2):not(.num) #board .marks{font-size:25cqw}
+#board .who{position:absolute;right:2px;bottom:1px;font-size:max(9px,24cqw);color:var(--c);font-weight:700}
+
+#news{display:flex;align-items:center;min-height:40px;font-size:15px;line-height:1.25}#news b{color:var(--c,inherit)}
+#who{display:flex;gap:4px;margin-bottom:2px}#who span{flex:1;display:flex;gap:6px;align-items:center;justify-content:center;border-radius:9px;padding:5px 2px;border:2px solid transparent;font-size:14px;font-weight:700}#who .now{border-color:var(--c);background:var(--cell)}
+#who i{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--c);color:var(--bg);font-weight:800;font-size:12px;font-style:normal}
+
+#pad{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin-top:10px}
+#pad button{position:relative;min-height:58px;padding:2px;display:grid;place-items:center;align-content:center;gap:2px;font-size:21px;font-weight:700;line-height:1.1}
+#pad .key{display:grid;place-items:center}.pic #pad .key{font-size:32px}.letters #pad .key{font-size:28px}
+#pad small{font-size:12px;font-weight:500;color:var(--soft);line-height:1}#pad .place{position:absolute;right:4px;top:3px;font-size:12px;font-weight:600;color:var(--soft)}
+#pad .shown{--here:var(--same)}#pad button:disabled{opacity:.25}
+#pad [aria-pressed=true]{--here:var(--guessbg);border-color:var(--guess);color:var(--guess)}
+#enter{width:100%;margin-top:8px;font-weight:600}#enter:not(:disabled){background:var(--blue);border-color:var(--blue);color:var(--onblue);--here:var(--blue)}#enter:disabled{color:var(--soft);font-weight:500}
+
+/* The start page */
+.head{display:flex;align-items:baseline;justify-content:space-between;margin-top:22px}.head h2{font-size:18px}
+.logo{font-size:30px;font-weight:600;color:#38bdf8}.logo i{font-style:normal;color:#ef4444}.logo u{text-decoration:none;color:#14b8a6}
+.sub{font-size:14px;color:var(--soft)}
+.sizes{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:8px}.sizes button{background:#2563eb;color:#fff;border:0;font-weight:700;border-radius:8px;min-height:48px;padding:0}
+.pick{display:flex;align-items:center;gap:8px;width:100%;margin-top:8px;border-radius:12px;padding:8px 14px;text-align:left}.pick .few{display:flex;gap:7px;font-size:21px;font-weight:700;line-height:1;margin-left:auto;align-items:center}
+.ghost{border:1px solid var(--line);border-radius:12px;background:var(--cell);height:96px;margin-top:8px;opacity:.5}
+.window{position:absolute;inset:0;background:rgb(0 0 0/.5);padding:20px 12px;z-index:3}.window>div{background:var(--bg);border-radius:14px;padding:16px 12px;display:grid;gap:8px}
+.window h2{font-size:20px}.window .pick{display:grid;gap:5px;margin:0;padding:8px 12px}.window .pick .few{margin:0;gap:5px;justify-content:space-between;font-size:clamp(20px,6.4vw,25px)}.window .pick[aria-pressed=true]{outline:3px solid var(--blue)}.window .pick b{display:flex;justify-content:space-between}.window .pick b small{font-weight:400;color:var(--soft)}
+.done{background:#2563eb!important;color:#fff;border:0;font-weight:700}
+
+/* All of them next to each other */
+.sheet{display:grid;gap:14px}.sheet section{border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--cell);--here:var(--cell)}.sheet h3{font-size:17px}.sheet p{font-size:14px;color:var(--soft);line-height:1.35}
+.sheet .row{display:grid;grid-template-columns:repeat(9,1fr);justify-items:center;align-items:center;margin-top:6px;font-weight:700;line-height:1}.sheet .big{font-size:clamp(25px,7.4vw,40px)}.sheet .small{font-size:11px;color:var(--guess)}.sheet .names{font-size:clamp(8.5px,2.35vw,12px);font-weight:400;color:var(--soft);line-height:1.1;text-align:center;align-items:start}
+.sheet .num .big{font-size:26px}.sheet .num .small{font-size:12px}
+@media(prefers-reduced-motion:no-preference){#board .new{animation:land .24s var(--pop)}#board .oops.new{animation:shake .32s}}
+@keyframes land{from{opacity:0;transform:scale(.55)}}@keyframes shake{25%{transform:translateX(-14%)}60%{transform:translateX(10%)}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="defs"></defs></svg>
+<div class="all">
+<div id="proto">
+	<div class="set" id="variants"></div>
+	<div class="set"><select id="scene" aria-label="Situation"></select><select id="set" aria-label="Symbols"></select></div>
+	<div class="set"><select id="eyes" aria-label="Seen by"></select><select id="size" aria-label="Size"></select><button id="theme">Dark</button></div>
+	<p id="why" aria-live="polite"></p>
+</div>
+<main id="game"></main>
+</div>
+<script>
+/*DATA*/
+</script>
+<script>
+const $ = (s) => document.querySelector(s);
+const SIZES = [4, 6, 8, 9], BOX = { 4: [2, 2], 6: [3, 2], 8: [4, 2], 9: [3, 3] };
+const VARIANTS = ['One colour', 'Own colours', 'With 1–9'];
+const WHY = [
+	'A Symbol takes the colour that a number has today: red is wrong, green is a Pencil Mark, and in a Match it is the player.',
+	'Pictures look like themselves. A Match shows the player behind the picture, and a wrong one is red and crossed out.',
+	'Every Symbol has its number in the corner, and Pencil Marks stay numbers.'
+];
+const SCENES = ['Choosing Symbols', 'Halfway through a game', 'Full of Pencil Marks', 'In a Match', 'All side by side'];
+const EYES = { '': 'Seen by most people', d: 'Red-green colour-blind (green)', p: 'Red-green colour-blind (red)', t: 'Blue-yellow colour-blind' };
+const NIGHT = { '#2563eb': '#60a5fa', '#0891b2': '#22d3ee', '#16a34a': '#4ade80', '#dc2626': '#f87171', '#ca8a04': '#facc15', '#db2777': '#f472b6', '#7c3aed': '#a78bfa', '#64748b': '#94a3b8', '#ea580c': '#fb923c', '#92400e': '#d08a4e', '#15803d': '#4ade80', '#0ea5e9': '#7dd3fc', '#b91c1c': '#f87171', '#4b5563': '#9ca3af', '#1f2937': '#9ca3af', '#6d28d9': '#a78bfa', '#78716c': '#d6d3d1', '#111827': '#9ca3af', '#431407': '#431407' };
+const COLOURS = [['red', '#dc2626'], ['blue', '#2563eb'], ['yellow', '#ca8a04'], ['green', '#16a34a'], ['purple', '#7c3aed'], ['orange', '#ea580c'], ['pink', '#db2777'], ['cyan', '#0891b2'], ['grey', '#64748b']];
+const NAMES = { cane: 'candy cane', gingerbread: 'ginger­bread', cross: 'plus' };
+const SETS = {
+	numbers: { name: 'Numbers', kind: 'num', items: [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => [String(n)]), note: 'As today. 5, 6 and 8 look most alike.' },
+	greek: { name: 'Greek', kind: 'letters', items: ['Gamma', 'Delta', 'Theta', 'Xi', 'Pi', 'Sigma', 'Phi', 'Psi', 'Omega'].map((n, i) => [n, [{ d: LETTERS.greek[i] }]]), note: 'Most alike: Pi and Omega. They still differ 1.5 times as much as the most alike digits.' },
+	japanese: { name: 'Japanese', kind: 'letters', items: ['a', 'i', 'ke', 'ko', 'te', 'he', 'mu', 'ya', 'yo'].map((n, i) => [n, [{ d: LETTERS.japanese[i] }]]), note: 'Most alike: te and mu. They still differ 2.1 times as much as the most alike digits.' },
+	shapes: { name: 'Shapes', kind: 'pic', items: 'ring triangle cross heart bolt square star moon hourglass'.split(' ').map((n) => [NAMES[n] ?? n, DRAWINGS.shapes[n]]), note: 'Most alike: bolt and star. They still differ 1.8 times as much as the most alike digits.' },
+	colours: { name: 'Colours', kind: 'pic', own: true, items: COLOURS.map(([n, c]) => [n, [{ color: c, d: 'M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0z' }]]), note: 'For red-green colour-blind players, blue and purple are the same colour, and up to 5 of the 36 pairs are hard to tell apart.' },
+	christmas: { name: 'Christmas', kind: 'pic', items: 'tree cane gift snowflake star stocking candle bauble gingerbread'.split(' ').map((n) => [NAMES[n] ?? n, DRAWINGS.christmas[n]]), note: 'Most alike: tree and bauble. They still differ 1.8 times as much as the most alike digits.' },
+	halloween: { name: 'Halloween', kind: 'pic', items: 'pumpkin bat hat candy moon spider ghost cat skull'.split(' ').map((n) => [NAMES[n] ?? n, DRAWINGS.halloween[n]]), note: 'Most alike: ghost and skull. They still differ 1.7 times as much as the most alike digits.' }
+};
+const tint = (c) => `light-dark(${c},${NIGHT[c] ?? c})`;
+const layers = (list, own) => list.map((l) => { const c = own ? (l.cut ? l.color : tint(l.color)) : l.cut ? 'var(--here)' : 'currentColor'; return `<path d="${l.d}" style="${l.width ? `fill:none;stroke:${c};stroke-width:${l.width};stroke-linecap:round;stroke-linejoin:round` : `fill:${c}`}"/>`; }).join('');
+$('#defs').innerHTML = Object.entries(SETS).filter(([, s]) => s.kind !== 'num').map(([id, s]) => s.items.map(([, l], i) => `<symbol id="${id}-${i + 1}" viewBox="0 0 24 24" overflow="visible">${layers(l, s.own)}</symbol>` + (s.kind === 'pic' ? `<symbol id="${id}-${i + 1}-own" viewBox="0 0 24 24" overflow="visible">${layers(l, true)}</symbol>` : '')).join('')).join('')
+	+ Object.entries({ p: '.152286 1.052583 -.204868 0 0 .114503 .786281 .099216 0 0 -.003882 -.048116 1.051998 0 0', d: '.367322 .860646 -.227968 0 0 .280085 .672501 .047413 0 0 -.01182 .04294 .968881 0 0', t: '1.255528 -.076749 -.178779 0 0 -.078411 .930809 .147602 0 0 .004733 .691367 .3039 0 0' }).map(([k, m]) => `<filter id="eyes-${k}" x="0" y="0" width="100%" height="100%"><feColorMatrix type="matrix" values="${m} 0 0 0 1 0"/></filter>`).join('');
+
+const url = new URLSearchParams(location.search);
+const ui = { variant: 'ABC'.indexOf((url.get('variant') ?? 'A').toUpperCase()), set: url.get('set') ?? 'christmas', size: +(url.get('size') ?? 9), scene: +(url.get('scene') ?? 2) - 1, eyes: url.get('eyes') ?? '', theme: url.get('theme') };
+if (ui.variant < 0) ui.variant = 0; if (!SETS[ui.set]) ui.set = 'christmas'; if (!SIZES.includes(ui.size)) ui.size = 9; if (!SCENES[ui.scene]) ui.scene = 1; if (!(ui.eyes in EYES)) ui.eyes = '';
+const PLAYERS = ['You', 'Ada', 'Ben', 'Cleo'];
+let g, timers = [];
+const later = (ms, what) => timers.push(setTimeout(what, ms));
+
+/** A Symbol. In its own colours only where nothing else needs the colour. */
+function sign(n, { own = ui.variant === 1, set = ui.set } = {}) {
+	const s = SETS[set]; if (s.kind === 'num') return String(n);
+	return `<svg class="s" aria-hidden="true"><use href="#${set}-${n}${own && s.kind === 'pic' ? '-own' : ''}"/></svg>`;
+}
+const nameOf = (n) => SETS[ui.set].items[n - 1][0];
+const say = (n) => `<span class="say" role="img" aria-label="${nameOf(n)}">${sign(n)}</span>`;
+
+function deal() {
+	timers.forEach(clearTimeout); timers = [];
+	const { givens, solution } = BOARDS[ui.size], n = ui.size;
+	g = { cells: givens.map((v, i) => ({ v, by: v ? -1 : null, given: !!v, sol: solution[i], marks: new Set(), wrong: [], new: false })), pick: null, key: 0, marking: false, mistakes: 0, points: [6, 8, 5, 7], turn: 0, news: 'Your Turn. Pick a cell.', newsBy: 0 };
+	const empty = g.cells.map((c, i) => i).filter((i) => !g.cells[i].v), at = (k) => g.cells[empty[(k * 7 + 3) % empty.length]];
+	const fill = (part) => empty.forEach((i, k) => { if ((k * 5) % 11 < part * 11) { g.cells[i].v = g.cells[i].sol; g.cells[i].by = 0; } });
+	if (ui.scene === 1) fill(0.35);
+	if (ui.scene === 2) { fill(0.12); g.cells.forEach((c, i) => { if (!c.v) for (let v = 1; v <= n; v++) if (!sees(i, v)) c.marks.add(v); }); const full = g.cells.find((c, i) => !c.v && i > n * 2); for (let v = 1; v <= n; v++) full.marks.add(v); g.marking = true; }
+	if (ui.scene === 3) { let k = 0; empty.forEach((i, j) => { if ((j * 5) % 11 < 5) { g.cells[i].v = g.cells[i].sol; g.cells[i].by = k++ % 4; } }); const free = empty.filter((i) => !g.cells[i].v); for (const j of [1, Math.floor(free.length / 2)]) { const c = g.cells[free[j % free.length]]; c.wrong = [(c.sol % n) + 1]; } const m = g.cells[free[Math.min(4, free.length - 1)]]; m.marks = new Set([m.sol, (m.sol % n) + 1]); m.marksBy = 1; }
+	const near = (i) => Math.abs((i % n) - n / 2) + Math.abs(Math.floor(i / n) - n / 2);
+	g.pick = g.cells.map((c, i) => i).filter((i) => (ui.scene === 1 ? g.cells[i].v : !g.cells[i].v)).sort((a, b) => near(a) - near(b))[0] ?? null;
+	if (ui.scene === 1 && g.pick !== null) { const w = g.cells.findIndex((c, i) => !c.v && i > n); if (w > -1) { const c = g.cells[w]; for (let v = 1; v <= n; v++) if (v !== c.sol && !sees(w, v)) { c.v = v; c.bad = true; c.by = 0; g.mistakes = 1; break; } if (!c.bad) { c.v = (c.sol % n) + 1; c.bad = true; c.by = 0; g.mistakes = 1; } } }
+	if (ui.scene === 0) g.window = false;
+}
+const boxOf = (i) => { const n = ui.size, [w, h] = BOX[n]; return Math.floor((i % n) / w) + n * Math.floor(Math.floor(i / n) / h); };
+const peers = (i, j) => i % ui.size === j % ui.size || Math.floor(i / ui.size) === Math.floor(j / ui.size) || boxOf(i) === boxOf(j);
+const sees = (i, v) => g.cells.some((c, j) => j !== i && c.v === v && !c.bad && peers(i, j));
+const remaining = (v) => ui.size - g.cells.filter((c) => c.v === v && !c.bad).length;
+const isDone = () => g.cells.every((c) => c.v === c.sol);
+
+function cellHtml(c, i) {
+	const n = ui.size, [w, h] = BOX[n], x = i % n, y = Math.floor(i / n), match = ui.scene === 3, own = ui.variant === 1 || SETS[ui.set].own, picked = g.pick === i;
+	const lit = g.pick !== null && g.cells[g.pick].v, player = match && c.v && c.by >= 0;
+	const cls = [c.given && 'given', g.pick !== null && boxOf(i) === boxOf(g.pick) && 'near', player && own && 'by', c.v && c.v === lit && !c.bad && 'same', (x + 1) % w === 0 && x < n - 1 && 'right', (y + 1) % h === 0 && y < n - 1 && 'bottom', picked && 'picked'].filter(Boolean).join(' ');
+	let inside = '', label = `Row ${y + 1}, column ${x + 1}`;
+	const small = (v, extra = '') => { const plain = ui.variant === 2 || SETS[ui.set].kind === 'num'; return `<i class="${extra}" style="grid-area:${Math.floor((v - 1) / 3) + 1}/${((v - 1) % 3) + 1}">${plain ? v : sign(v, { own: own && !extra })}</i>`; };
+	const draft = match && picked && g.key;
+	if (c.v || draft) {
+		const v = c.v || draft; label += `: ${nameOf(v)}${c.bad ? ', wrong' : ''}`;
+		inside = `<span class="val ${player && !own ? 'player' : ''} ${c.bad ? 'oops' : ''} ${c.bad && own ? 'cross' : ''} ${c.new ? 'new' : ''}" ${draft && !c.v ? 'style="opacity:.55"' : ''}>${sign(v, { own: own && !c.bad })}</span>`;
+		if (ui.variant === 2 && SETS[ui.set].kind !== 'num') inside += `<span class="corner">${v}</span>`;
+		if (player && own) inside += '<span class="bar"></span>';
+	} else if (c.marks.size || c.wrong.length) {
+		inside = `<span class="marks" ${c.marksBy ? `style="color:var(--p${c.marksBy})"` : ''}>${[...c.marks].map((v) => small(v)).join('')}${c.wrong.map((v) => small(v, 'cross oops')).join('')}</span>${c.marksBy ? `<span class="who" style="--c:var(--p${c.marksBy})">${PLAYERS[c.marksBy][0]}</span>` : ''}`;
+		if (c.marks.size) label += `: marks ${[...c.marks].map(nameOf).join(', ')}`; if (c.wrong.length) label += `: not ${c.wrong.map(nameOf).join(', ')}`;
+	}
+	c.new = false;
+	return `<button data-i="${i}" class="${cls}" ${player ? `style="--c:var(--p${c.by})"` : ''} aria-label="${label}">${inside}</button>`;
+}
+function padHtml() {
+	const match = ui.scene === 3, wide = matchMedia('(min-width:900px)').matches, num = SETS[ui.set].kind === 'num', lit = g.pick !== null && g.cells[g.pick].v;
+	const cell = g.pick === null ? null : g.cells[g.pick];
+	let out = '';
+	for (let v = 1; v <= ui.size; v++) {
+		const off = remaining(v) === 0 || (cell && !cell.v && (sees(g.pick, v) || cell.wrong.includes(v)));
+		const hint = wide && !match ? [num ? '' : v, 'QWERT'[v - 5]].filter(Boolean).join(' or ') : '';
+		out += `<button data-n="${v}" ${off ? 'disabled' : ''} class="${lit === v || g.key === v ? 'shown' : ''}" aria-label="${nameOf(v)}${match ? `, ${remaining(v)} left` : ''}"><span class="key">${sign(v)}</span>${match ? `<small>${remaining(v)} left</small>` : hint ? `<small>${hint}</small>` : ''}${ui.variant === 2 && !num ? `<span class="place">${v}</span>` : ''}</button>`;
+	}
+	if (!match) out += `<button data-n="0" aria-label="Delete">⌫</button>`;
+	return `<div id="pad">${out}<button data-mark aria-pressed="${g.marking}" aria-label="Pencil Marks">﹖</button></div>` + (match ? `<button id="enter" ${g.turn === 0 && g.key ? '' : 'disabled'}>${g.turn ? `${PLAYERS[g.turn]} plays` : g.key ? `Enter ${say(g.key).replace('class="say"', 'class="say" style="--here:var(--blue)"')}` : cell && !cell.v ? 'Pick a Symbol' : 'Pick a cell'}</button>` : '');
+}
+const few = (id, k) => Array.from({ length: k }, (_, i) => sign(i + 1, { set: id, own: ui.variant === 1 })).map((x) => `<span>${x}</span>`).join('');
+const SCREEN = {
+	0: () => `<div class="logo">Su<i>do</i><u>ku</u>Su</div><div class="head"><h2>Today's Levels</h2><span class="sub">20 h left</span></div><div class="ghost"></div>
+		<div class="head"><h2>New game</h2></div><p class="sub">A fresh board, just for you. You can share it at any time.</p>
+		<div class="sizes">${[2, 4, 6, 8, 9].map((n) => `<button data-start="${n}">${n}×${n}</button>`).join('')}</div>
+		<button class="pick" data-window>Symbols: <b>${SETS[ui.set].name}</b><span class="few">${few(ui.set, 4)}</span><span aria-hidden="true">›</span></button>
+		<div class="head"><h2>Monthly Ranking</h2></div><div class="ghost" style="height:150px"></div>
+		${g.window ? `<div class="window"><div><h2>Symbols</h2><p class="sub">They take the place of 1 to 9. Smaller boards use the first ones.</p>${Object.entries(SETS).map(([id, s]) => `<button class="pick ${s.kind}" data-choose="${id}" aria-pressed="${id === ui.set}"><b>${s.name}</b><span class="few">${few(id, 9)}</span></button>`).join('')}<button class="done" data-close>Done</button></div></div>` : ''}`,
+	4: () => `<div class="sheet">${Object.entries(SETS).map(([id, s]) => `<section class="${s.kind}"><h3>${s.name}</h3><p>${s.note}</p>${['big', 'small'].map((k) => `<div class="row ${k}">${s.items.map((_, i) => `<span>${sign(i + 1, { set: id })}</span>`).join('')}</div>`).join('')}${s.kind === 'num' ? '' : `<div class="row names">${s.items.map(([n]) => `<span>${n}</span>`).join('')}</div>`}</section>`).join('')}<p class="sub" style="text-align:center">Big: a key. Small: a Pencil Mark on a phone. The words are what a screen reader says.</p></div>`
+};
+function playHtml() {
+	const match = ui.scene === 3;
+	return (match
+		? `<div id="who">${PLAYERS.map((p, i) => `<span class="${g.turn === i ? 'now' : ''}" style="--c:var(--p${i})"><i>${p.slice(0, 1)}</i>${g.points[i]}</span>`).join('')}</div><div id="news" style="--c:var(--p${g.newsBy})" aria-live="polite"><p>${g.news}</p></div>`
+		: `<div id="top"><span style="text-align:center">Mistakes: ${g.mistakes}<br><span class="stars">${'★'.repeat(4 - Math.min(3, g.mistakes))}</span></span><span>Time: 4:07</span><button data-again>Start again</button></div><div id="left">${Array.from({ length: ui.size }, (_, i) => i + 1).map((v) => `<span class="${remaining(v) ? '' : 'done'} ${g.pick !== null && g.cells[g.pick].v === v ? 'shown' : ''}"><b>${sign(v)}</b>${remaining(v)}</span>`).join('')}</div>`)
+		+ `<div id="board" role="group" aria-label="Board" style="grid-template-columns:repeat(${ui.size},minmax(0,1fr))">${g.cells.map(cellHtml).join('')}</div>${padHtml()}${isDone() ? '<p style="text-align:center;font-weight:700;margin-top:10px">Solved!</p>' : ''}`;
+}
+function draw() {
+	const s = SETS[ui.set], game = $('#game');
+	game.className = [s.kind, `v${ui.variant}`, ui.size === 4 && 'four', ui.size === 6 && 'six', g.marking && [1, 2, 3].includes(ui.scene) && 'marking'].filter(Boolean).join(' ');
+	$('.all').classList.toggle('wide', ui.scene === 4);
+	game.innerHTML = (SCREEN[ui.scene] ?? playHtml)();
+	game.style.filter = ui.eyes ? `url(#eyes-${ui.eyes})` : '';
+	$('#variants').innerHTML = VARIANTS.map((v, i) => `<button data-v="${i}" aria-pressed="${i === ui.variant}">${'ABC'[i]} ${v}</button>`).join('');
+	const options = (id, list, now) => { $(id).innerHTML = list.map(([v, t]) => `<option value="${v}" ${String(v) === String(now) ? 'selected' : ''}>${t}</option>`).join(''); };
+	options('#set', Object.entries(SETS).map(([k, x]) => [k, x.name]), ui.set); options('#size', SIZES.map((n) => [n, `${n}×${n}`]), ui.size);
+	options('#scene', SCENES.map((x, i) => [i, `${i + 1}. ${x}`]), ui.scene); options('#eyes', Object.entries(EYES), ui.eyes);
+	const dark = ui.theme ? ui.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; $('#theme').textContent = dark ? 'Light' : 'Dark';
+	$('#why').innerHTML = s.own && ui.scene !== 4 ? 'Colours cannot work in one colour, so all three versions show them as they are.' : WHY[ui.variant];
+	history.replaceState(null, '', `?${new URLSearchParams({ variant: 'ABC'[ui.variant], set: ui.set, size: ui.size, scene: ui.scene + 1, ...(ui.eyes && { eyes: ui.eyes }), ...(ui.theme && { theme: ui.theme }) })}`);
+}
+const say2 = (by, what) => { g.news = what; g.newsBy = by; };
+function others(k) {
+	if (k > 3 || isDone()) { g.turn = 0; if (!isDone()) g.news += ' <b style="color:var(--p0)">Your Turn.</b>'; draw(); return; }
+	g.turn = k; draw();
+	later(900, () => {
+		const free = g.cells.map((c, i) => i).filter((i) => !g.cells[i].v && i !== g.pick), i = free[Math.floor(Math.random() * free.length)]; if (i === undefined) return others(4);
+		const c = g.cells[i]; Object.assign(c, { v: c.sol, by: k, new: true, marks: new Set(), wrong: [] }); g.points[k]++;
+		say2(k, `<b>${PLAYERS[k]}</b> entered ${say(c.sol)}.`); if (g.pick !== null && g.cells[g.pick].v) g.pick = null; draw(); later(500, () => others(k + 1));
+	});
+}
+function enter() {
+	const c = g.cells[g.pick], v = g.key; g.key = 0; if (!c || c.v || !v) return;
+	if (v === c.sol) { Object.assign(c, { v, by: 0, new: true, marks: new Set(), wrong: [] }); g.points[0]++; say2(0, `<b>You</b> entered ${say(v)}, +1.`); }
+	else { c.wrong.push(v); g.points[0]--; say2(0, `${say(v)} is wrong there, −1.`); }
+	g.pick = null; others(1);
+}
+function press(v) {
+	const c = g.pick === null ? null : g.cells[g.pick]; if (!c || v > ui.size || c.given) return;
+	const free = !c.v || c.bad;
+	if (ui.scene === 3 && !g.marking) { if (!c.v && v) g.key = g.key === v ? 0 : v; return draw(); }
+	if (!free) return;
+	if (!v) { if (c.v) Object.assign(c, { v: 0, bad: false }); else c.marks.clear(); }
+	else if (g.marking) { if (c.v) return; c.marks.has(v) ? c.marks.delete(v) : c.marks.add(v); c.marksBy = 0; }
+	else { if (c.v === v) return; Object.assign(c, { v, by: 0, bad: v !== c.sol, new: true }); if (c.bad) g.mistakes++; else { c.marks.clear(); g.cells.forEach((o, j) => { if (!o.v && peers(j, g.pick)) o.marks.delete(v); }); } }
+	draw();
+}
+document.addEventListener('click', (e) => {
+	const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
+	if (d.v) { ui.variant = +d.v; draw(); }
+	else if (b.id === 'theme') { ui.theme = b.textContent === 'Dark' ? 'dark' : 'light'; document.documentElement.dataset.theme = ui.theme; draw(); }
+	else if (d.i) { g.pick = +d.i; g.key = 0; draw(); }
+	else if (d.n) press(+d.n);
+	else if ('mark' in d) { g.marking = !g.marking; g.key = 0; draw(); }
+	else if (b.id === 'enter') enter();
+	else if ('again' in d) { deal(); draw(); }
+	else if ('window' in d) { g.window = true; draw(); }
+	else if ('close' in d) { g.window = false; draw(); }
+	else if (d.choose) { ui.set = d.choose; draw(); }
+	else if (d.start) { ui.size = Math.max(4, +d.start); ui.scene = 1; deal(); draw(); scrollTo(0, 0); }
+});
+for (const id of ['set', 'size', 'scene', 'eyes']) $(`#${id}`).addEventListener('change', (e) => { const v = e.target.value; ui[id] = id === 'size' || id === 'scene' ? +v : v; if (id === 'size' || id === 'scene') deal(); draw(); });
+document.addEventListener('keydown', (e) => {
+	if (e.target.matches('select') || e.ctrlKey || e.metaKey || e.altKey || ![1, 2, 3].includes(ui.scene)) return;
+	const k = e.key.toLowerCase(), n = ui.size, step = { arrowleft: -1, arrowright: 1, arrowup: -n, arrowdown: n }[k];
+	if (step) { const to = (g.pick ?? 0) + step; if (to >= 0 && to < n * n && (Math.abs(step) === n || Math.floor(to / n) === Math.floor((g.pick ?? 0) / n))) { g.pick = to; g.key = 0; draw(); } e.preventDefault(); }
+	else if (/^[1-9]$/.test(k)) press(+k); else if ('qwert'.includes(k) && k.length === 1) press(5 + 'qwert'.indexOf(k));
+	else if (k === 'd' || k === 'backspace') press(0); else if (k === 'c') { g.marking = !g.marking; draw(); } else if (k === 'enter' && ui.scene === 3 && g.key && !g.turn && !e.target.closest('button')) enter();
+});
+if (ui.theme) document.documentElement.dataset.theme = ui.theme;
+deal(); draw();
+</script>
+</body>
+</html>

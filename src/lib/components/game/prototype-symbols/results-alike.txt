@@ -1,0 +1,87 @@
+                        Mark, good eyes      Mark, weaker eyes    Cell, good eyes      Cell, weaker eyes   
+digits Roboto
+  first nine            1.00 5/8             1.00 6/8             1.00 5/6             1.00 5/8            
+  first six, four       1.24 · 1.76
+digits Noto Sans
+  first nine            1.16 6/8             1.10 6/8             1.27 3/8             1.13 6/8            
+  first six, four       1.54 · 2.15
+greek
+  first nine            1.36 Δ/Λ             1.79 Ξ/Σ             2.16 Δ/Λ             2.55 Δ/Λ            
+  best nine             1.36 Δ/Λ             1.84 Π/Ω             2.16 Δ/Λ             2.55 Δ/Λ            
+    Γ Δ Π Φ Θ Ψ Λ Ξ Ω  left out: Σ
+  first six, four       2.52 · 3.16
+greeksmall
+  first nine            1.05 δ/θ             0.96 δ/θ             1.92 δ/θ             1.99 δ/θ            
+  best nine             1.18 β/θ             1.39 μ/θ             2.14 η/θ             2.29 β/θ            
+    ψ η ζ ω ε μ β λ θ  left out: α γ δ ξ π ρ σ φ
+  first six, four       1.88 · 2.29
+cyrillic
+  first nine            1.00 Л/П             1.07 Л/П             1.79 Л/П             1.87 Л/П            
+  best nine             1.73 Д/Ц             2.12 Ц/П             2.63 Д/Ц             3.05 Д/Ц            
+    Г Д Ю Ч Б Ж Ц Ф П  left out: З И Л Ш Э Я
+  first six, four       2.55 · 3.00
+hebrew
+  first nine            0.67 ו/ז             0.72 ו/ז             1.25 ו/ז             1.35 ו/ז            
+  best nine             1.60 ב/ד             2.11 ט/ש             2.59 י/ד             3.12 ט/ה            
+    א ב י ק ט ד ע ה ש  left out: ג ו ז ח ל מ נ ס פ צ ר ת
+  first six, four       2.20 · 2.93
+arabic
+  first nine            1.26 ٢/٣             1.64 ٢/٣             1.89 ٢/٣             2.01 ٢/٣            
+  first six, four       2.57 · 2.74
+devanagari
+  first nine            1.00 १/९             1.10 १/९             1.83 १/९             1.90 १/९            
+  first six, four       1.74 · 2.04
+hiragana
+  first nine            1.47 あ/お             1.65 あ/お             2.72 あ/お             2.79 あ/お            
+  best nine             2.11 む/て             2.93 む/て             3.44 こ/む             3.96 こ/む            
+    い は こ へ む よ や あ て  left out: う え お か き く け さ し す せ そ た ち つ と な に ぬ ね の ひ ふ ほ ま み め も ゆ ら り る れ ろ わ ん
+  first six, four       3.20 · 3.58
+katakana
+  first nine            1.24 ク/ケ             1.57 ク/ケ             2.25 ウ/ク             2.48 ウ/ク            
+  best nine             2.03 サ/ソ             2.80 ト/ヒ             3.53 サ/ソ             3.96 サ/ソ            
+    ロ サ ヘ ス ト ソ ム イ ヒ  left out: ア ウ エ オ カ キ ク ケ コ シ セ タ チ ツ テ ナ ニ ヌ ネ ノ ハ フ ホ マ ミ メ モ ヤ ユ ヨ ラ リ ル レ ワ ン
+  first six, four       2.94 · 3.40
+kanji
+  first nine            0.97 水/木             0.85 水/木             1.92 水/木             1.91 水/木            
+  best nine             1.53 人/火             1.81 山/川             2.76 人/火             3.12 人/火            
+    金 土 山 口 日 人 火 水 川  left out: 月 木 目
+  first six, four       2.43 · 2.57
+shapes
+  first nine            1.26 circle/square   1.52 circle/square   1.99 circle/square   2.22 circle/square  
+  best nine             1.89 moon/triangle   2.61 square/heart    2.75 moon/triangle   3.22 moon/triangle  
+    ring square bolt hourglass cross moon triangle bars heart  left out: circle star diamond arrow drop
+  first six, four       3.20 · 5.07
+christmas
+  first nine            0.98 tree/bell       1.27 tree/bell       1.70 tree/bell       1.81 tree/bell      
+  best nine             1.90 tree/star       2.38 tree/star       3.03 tree/star       3.46 tree/star      
+    cane gift stocking holly candle mitten tree snowflake star  left out: bell bauble snowman gingerbread
+  first six, four       3.14 · 4.24
+halloween
+  first nine            1.67 ghost/skull     2.27 ghost/skull     2.85 ghost/skull     3.06 ghost/skull    
+  best nine             2.04 moon/cauldron   2.79 moon/cauldron   3.10 moon/cauldron   3.70 moon/cauldron  
+    pumpkin candy moon bone hat eye spider skull cauldron  left out: ghost bat cat
+  first six, four       3.37 · 4.31
+
+Picked by hand: 9, first 8, 6 and 4 (Mark, weaker eyes), then every view for all 9
+greek: Γ Δ Θ Ξ Π Σ Φ Ψ Ω
+    1.79 · 1.79 · 1.79 · 2.41    | 1.47 Π/Ω | 1.79 Ξ/Σ | 2.62 Ξ/Σ | 2.84 Π/Ω
+greek: Γ Δ Θ Λ Ξ Π Φ Ψ Ω
+    1.84 · 2.01 · 2.01 · 2.01    | 1.36 Δ/Λ | 1.84 Π/Ω | 2.16 Δ/Λ | 2.55 Δ/Λ
+hiragana: あ い け こ て へ む や よ
+    2.86 · 2.86 · 2.86 · 2.86    | 2.11 て/む | 2.86 い/け | 3.44 こ/む | 3.96 こ/む
+shapes: ring triangle cross heart bolt square star moon hourglass
+    2.59 · 2.59 · 2.61 · 2.89    | 1.84 bolt/star | 2.59 triangle/star | 2.75 triangle/moon | 3.22 triangle/moon
+shapes: circle triangle cross heart bolt square star moon hourglass
+    1.52 · 1.52 · 1.52 · 2.01    | 1.26 circle/square | 1.52 circle/square | 1.99 circle/square | 2.22 circle/square
+christmas: tree cane gift snowflake star stocking candle mitten gingerbread
+    2.03 · 2.38 · 2.38 · 2.81    | 1.76 mitten/gingerbread | 2.03 mitten/gingerbread | 2.89 mitten/gingerbread | 3.21 mitten/gingerbread
+christmas: tree cane gift snowflake star stocking candle bauble gingerbread
+    2.06 · 2.16 · 2.38 · 2.81    | 1.82 tree/bauble | 2.06 bauble/gingerbread | 2.91 tree/bauble | 3.28 tree/bauble
+christmas: tree cane gift snowflake star stocking candle holly gingerbread
+    2.15 · 2.38 · 2.38 · 2.81    | 1.85 star/gingerbread | 2.15 tree/gingerbread | 2.99 star/gingerbread | 3.46 tree/star
+christmas: tree cane gift snowflake star stocking candle bell gingerbread
+    1.27 · 1.27 · 2.38 · 2.81    | 0.98 tree/bell | 1.27 tree/bell | 1.70 tree/bell | 1.81 tree/bell
+christmas: tree cane gift snowflake star stocking candle mitten bauble
+    2.01 · 2.38 · 2.38 · 2.81    | 1.67 mitten/bauble | 2.01 mitten/bauble | 2.83 mitten/bauble | 3.11 mitten/bauble
+halloween: pumpkin bat hat candy moon spider ghost cat skull
+    2.27 · 2.71 · 2.78 · 3.99    | 1.67 ghost/skull | 2.27 ghost/skull | 2.85 ghost/skull | 3.06 ghost/skull

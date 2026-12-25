@@ -1,0 +1,35 @@
+
+The nine obvious ones, light, on #ffffff; faintest: (2.9, 'yellow')
+  most people     most alike: 14 blue/grey, 14 red/orange, 15 blue/purple, 17 cyan/grey   pairs under 10: 0 of 36
+  no red cones    most alike: 5 blue/purple, 6 yellow/green, 8 pink/grey, 10 cyan/grey   pairs under 10: 3 of 36
+  no green cones  most alike: 1 blue/purple, 3 orange/yellow, 8 red/green, 8 red/orange   pairs under 10: 5 of 36
+  no blue cones   most alike: 6 orange/pink, 7 green/cyan, 7 red/orange, 9 red/pink   pairs under 10: 4 of 36
+
+The nine obvious ones, dark, on #1f2937; faintest: (5.3, 'red')
+  most people     most alike: 12 purple/grey, 13 blue/grey, 19 red/pink, 19 blue/purple   pairs under 10: 0 of 36
+  no red cones    most alike: 4 blue/purple, 8 pink/grey, 10 yellow/green, 12 cyan/grey   pairs under 10: 2 of 36
+  no green cones  most alike: 0 blue/purple, 5 pink/grey, 7 red/green, 11 orange/green   pairs under 10: 3 of 36
+  no blue cones   most alike: 5 red/pink, 6 green/cyan, 6 red/orange, 6 orange/pink   pairs under 10: 4 of 36
+
+The best nine possible, light, on #ffffff; faintest: (3.0, '#999900')
+  most people     most alike: 23 #000033/#663366, 23 #669999/#666666, 24 #330000/#663366, 24 #663366/#0000ff   pairs under 10: 0 of 36
+  no red cones    most alike: 16 #000033/#663366, 18 #669999/#666666, 18 #cc66ff/#0000ff, 20 #663366/#0000ff   pairs under 10: 0 of 36
+  no green cones  most alike: 17 #663366/#666666, 17 #669999/#666666, 20 #663366/#0000ff, 20 #000033/#663366   pairs under 10: 0 of 36
+  no blue cones   most alike: 17 #330000/#663366, 19 #0000ff/#666666, 20 #999900/#666666, 22 #cc66ff/#999900   pairs under 10: 0 of 36
+
+The best nine possible, dark, on #1f2937; faintest: (3.0, '#6666cc')
+  most people     most alike: 18 #cc9999/#996666, 18 #99cc66/#99ffcc, 18 #9999cc/#6666cc, 19 #99cc66/#009900   pairs under 10: 0 of 36
+  no red cones    most alike: 15 #ffff33/#99cc66, 15 #9999cc/#ffccff, 16 #99cc66/#99ffcc, 17 #99cc66/#009900   pairs under 10: 0 of 36
+  no green cones  most alike: 15 #cc9999/#99ffcc, 16 #99cc66/#cc9999, 17 #99cc66/#99ffcc, 17 #cc9999/#996666   pairs under 10: 0 of 36
+  no blue cones   most alike: 15 #cc9999/#ffccff, 16 #99cc66/#99ffcc, 16 #99cc66/#9999cc, 17 #9999cc/#6666cc   pairs under 10: 0 of 36
+
+Colours that mean something already, for most people
+  red     closest to Mistake (8)
+  orange  closest to player 2 (11)
+  yellow  closest to player 6 (26)
+  green   closest to own Pencil Marks (0)
+  cyan    closest to player 8 (0)
+  blue    closest to player 1 (7)
+  purple  closest to player 3 (6)
+  pink    closest to player 5 (8)
+  grey    closest to player 1 (16)
