@@ -203,6 +203,10 @@ test('a hidden player picks a name to play again', async ({ page, browser }) => 
 	const { cell, number } = mistakeIn(await readBoard(ada.page));
 	await play(ada.page, cell, number);
 	await expect(headline(ben.page)).toHaveText('You won!');
+	// The backend has to know that he has seen it
+	await press(ben.page, 'Back to your Matches');
+	await expect(heading(ben.page)).toHaveText('Matches');
+	await expect(ben.page.getByText('See the end')).toHaveCount(0);
 	await ben.page.goto('/');
 	await accountButton(ben.page).click();
 	await press(ben.page, 'Change');
