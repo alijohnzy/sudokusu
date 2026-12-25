@@ -13,6 +13,7 @@ const DAY = 24 * HOUR;
 const SOON = 20;
 
 const keys = await pushKeys();
+const key = keys.PUSH_PUBLIC_KEY;
 let phones: Phone[] = [];
 
 beforeEach(() => {
@@ -65,7 +66,7 @@ const site = 'https://sudokusu.app';
 /** A phone that has got its first message */
 async function turnOn(backend: Backend, player: Player): Promise<Phone> {
 	const phone = new Phone();
-	await player.mutation(api.devices.turnOn, { address: phone.address, site });
+	await player.mutation(api.devices.turnOn, { address: phone.address, key, site });
 	await pass(backend, 1);
 	expect(phone.titles).toEqual(['Notifications are on']);
 	phone.messages = [];
@@ -112,11 +113,14 @@ describe('turning notifications on', () => {
 		const phone = new Phone();
 		const { endpoint } = phone.address;
 		expect(await ada.query(api.devices.look, { endpoint })).toEqual({
-			key: keys.PUSH_PUBLIC_KEY,
+			key,
 			isOn: false
 		});
-		expect(await ada.mutation(api.devices.turnOn, { address: phone.address, site })).toBeNull();
+		expect(
+			await ada.mutation(api.devices.turnOn, { address: phone.address, key, site })
+		).toBeNull();
 		expect((await ada.query(api.devices.look, { endpoint })).isOn).toBe(true);
+		expect((await ada.query(api.players.me))!.isNotified).toBe(true);
 		await pass(backend, 1);
 		expect(phone.messages).toMatchObject([
 			{ title: 'Notifications are on', navigate: `${site}/match`, badge: '0' }
@@ -126,13 +130,13 @@ describe('turning notifications on', () => {
 	test('proves to the company that the message comes from us', async () => {
 		const { backend, players } = await start('Ada');
 		const phone = new Phone();
-		await players[0].mutation(api.devices.turnOn, { address: phone.address, site });
+		await players[0].mutation(api.devices.turnOn, { address: phone.address, key, site });
 		await pass(backend, 1);
 		const [{ Authorization, TTL, Topic, Urgency }] = phone.headers;
-		const [, token, key] = Authorization.match(/^vapid t=(.+), k=(.+)$/)!;
-		expect(key).toBe(keys.PUSH_PUBLIC_KEY);
+		const [, token, ours] = Authorization.match(/^vapid t=(.+), k=(.+)$/)!;
+		expect(ours).toBe(key);
 		const [head, claims, signature] = token.split('.');
-		const bytes = Buffer.from(key, 'base64url');
+		const bytes = Buffer.from(ours, 'base64url');
 		const jwk = {
 			kty: 'EC',
 			crv: 'P-256',
@@ -159,21 +163,29 @@ describe('turning notifications on', () => {
 		const { players } = await start('Ada');
 		const { address } = new Phone();
 		await expect(
-			players[0].mutation(api.devices.turnOn, { address, site: 'https://example.com' })
+			players[0].mutation(api.devices.turnOn, { address, key, site: 'https://example.com' })
 		).rejects.toThrow('BROKEN');
+		const other = (await pushKeys()).PUSH_PUBLIC_KEY;
+		await expect(
+			players[0].mutation(api.devices.turnOn, { address, key: other, site })
+		).rejects.toThrow('OTHER_KEY');
 		const strange = { ...address, endpoint: 'https://example.com/push' };
-		expect(await players[0].mutation(api.devices.turnOn, { address: strange, site })).toBe(
+		expect(await players[0].mutation(api.devices.turnOn, { address: strange, key, site })).toBe(
 			'UNKNOWN_BROWSER'
 		);
 		vi.stubEnv('PUSH_PUBLIC_KEY', undefined);
 		expect(await players[0].query(api.devices.look, {})).toEqual({ key: null, isOn: false });
+		await expect(players[0].mutation(api.devices.turnOn, { address, key, site })).rejects.toThrow(
+			'OTHER_KEY'
+		);
+		expect((await players[0].query(api.players.me))!.isNotified).toBe(false);
 	});
 
 	test('changes hands when somebody else signs in on this browser', async () => {
 		const { backend, players } = await start('Ada', 'Ben');
 		const [ada, ben] = players;
 		const phone = await turnOn(backend, ada);
-		await ben.mutation(api.devices.turnOn, { address: phone.address, site });
+		await ben.mutation(api.devices.turnOn, { address: phone.address, key, site });
 		const { endpoint } = phone.address;
 		expect((await ada.query(api.devices.look, { endpoint })).isOn).toBe(false);
 		expect((await ben.query(api.devices.look, { endpoint })).isOn).toBe(true);
@@ -187,7 +199,7 @@ describe('turning notifications on', () => {
 		const old = await turnOn(backend, players[0]);
 		const phone = new Phone();
 		const instead = old.address.endpoint;
-		await players[0].mutation(api.devices.turnOn, { address: phone.address, site, instead });
+		await players[0].mutation(api.devices.turnOn, { address: phone.address, key, site, instead });
 		await begin(players);
 		await pass(backend, 2 * DAY);
 		expect(old.messages).toEqual([]);
@@ -227,7 +239,7 @@ describe('"Your Turn"', () => {
 		await leave(inOrder[0]);
 		expect(await current()).toBe(inOrder[1]);
 		await pass(backend, 2);
-		expect(await inOrder[1].mutation(api.notifications.looked, { code })).toBe(true);
+		await inOrder[1].mutation(api.notifications.looked, { code });
 		await pass(backend, SOON);
 		expect(phone.messages).toEqual([]);
 	});
@@ -427,8 +439,7 @@ describe('a message never comes', () => {
 		const phone = await turnOn(backend, inOrder[0]);
 		await inOrder[0].mutation(api.notifications.mute, { code, isMuted: true });
 		expect(await inOrder[0].mutation(api.turns.visit, { code })).toMatchObject({
-			isMuted: true,
-			isNotified: true
+			isMuted: true
 		});
 		await pass(backend, 5 * DAY);
 		expect(phone.messages).toEqual([]);
@@ -491,14 +502,40 @@ describe('the company', () => {
 		// The reminder, and two more tries
 		expect(phone.headers).toHaveLength(3);
 	});
+
+	test('also gets the name of whoever joined again', async () => {
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		const { backend, players } = await start('Ada', 'Ben');
+		const phone = await turnOn(backend, players[0]);
+		phone.status = 503;
+		await invite(players);
+		await pass(backend, 10);
+		phone.status = 201;
+		await pass(backend, 30);
+		expect(phone.titles).toEqual(['Ben has joined']);
+	});
+
+	test('leaves no address in the logs when it is out of reach', async () => {
+		const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+		const { backend, players } = await start('Ada');
+		const { address } = new Phone();
+		vi.stubGlobal('fetch', async (address: string) => {
+			throw new Error(`error sending request for url (${address})`);
+		});
+		await players[0].mutation(api.devices.turnOn, { address, key, site });
+		await pass(backend, 1);
+		expect(log.mock.calls).toEqual([['fcm.googleapis.com is out of reach']]);
+	});
 });
 
 test('somebody without notifications costs nothing extra', async () => {
 	const { backend, players } = await start('Ada', 'Ben');
 	const { code } = await begin(players);
-	expect(await players[0].mutation(api.notifications.looked, { code })).toBe(false);
+	const places = () => backend.run((ctx) => ctx.db.query('matchPlaces').collect());
+	const before = await places();
+	await players[0].mutation(api.notifications.looked, { code });
 	const stranger = await signIn(backend, 'Zoe');
-	expect(await stranger.mutation(api.notifications.looked, { code })).toBe(false);
+	await stranger.mutation(api.notifications.looked, { code });
 	await pass(backend, SOON);
-	expect(phones).toEqual([]);
+	expect(await places()).toEqual(before);
 });

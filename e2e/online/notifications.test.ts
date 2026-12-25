@@ -57,7 +57,7 @@ function pretend({ company, keys }: { company: string; keys: { p256dh: string; a
 }
 
 const test = base.extend<{ phone: Phone }>({
-	phone: async ({ page, background }, use) => {
+	phone: async ({ context, background }, use) => {
 		const messages: Message[] = [];
 		const keys = new PhoneKeys();
 		const company = createServer(async (request, response) => {
@@ -72,7 +72,7 @@ const test = base.extend<{ phone: Phone }>({
 		const { port } = company.address() as AddressInfo;
 		const { p256dh, auth } = keys;
 		const args = { company: `http://localhost:${port}`, keys: { p256dh, auth } };
-		await page.addInitScript(pretend, args);
+		await context.addInitScript(pretend, args);
 		await use({ messages });
 		company.close();
 	}
@@ -153,6 +153,20 @@ test('nobody hears about what happens in front of them', async ({ page, browser,
 	await page.goto('/');
 	await playUnseen(other);
 	await expect.poll(() => titles(phone), { timeout: 2 * WAIT }).toEqual(['Your Turn']);
+});
+
+test('nobody hears about it when they see it on another device', async ({
+	page,
+	browser,
+	phone
+}) => {
+	const { players } = await startMatch(browser, { Size: '6×6' });
+	const [other, me] = players;
+	await signIn(page, me.name);
+	await turnOn(page, phone);
+	await goOn([other, me]);
+	await waitForMessage(page);
+	expect(titles(phone)).toEqual([]);
 });
 
 test('a muted Match is quiet', async ({ page, browser, phone }) => {
@@ -266,6 +280,21 @@ test('signing out turns them off', async ({ page, phone }) => {
 	await signIn(page, name);
 	await page.goto('/match');
 	await expect(toggle(page)).not.toBeChecked();
+});
+
+test('signing out also counts for what another tab has turned on', async ({
+	page,
+	context,
+	phone
+}) => {
+	await signUp(page);
+	const other = await context.newPage();
+	await turnOn(other, phone);
+	await other.close();
+	await press(page, 'Account');
+	await press(page, 'Sign out');
+	await expect(signInButton(page)).toBeVisible();
+	expect(await page.evaluate(() => Object.keys(localStorage))).not.toContain('pretended');
 });
 
 test('a sign-in that has ended turns them off on this device', async ({ page, phone }) => {

@@ -5,7 +5,6 @@ A Match after its start: the players, the board that they share, and the keys.
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { CONTACT, reportTo } from '#lib/contact.ts';
-	import { notifications } from '#lib/notifications.svelte.ts';
 	import { isQuick, KINDS, matchName, type MatchSettings } from '#lib/rules/matchSettings.ts';
 	import type { LiveBoard, LiveMatch, ShownMatch } from '../ts/match.svelte.ts';
 	import { MatchGame } from '../ts/matchGame.svelte.ts';
@@ -73,7 +72,7 @@ A Match after its start: the players, the board that they share, and the keys.
 	}
 
 	/** Also when it is over, because somebody can still want to play again */
-	const canMute = $derived(match.isNotified || notifications?.isOn);
+	const canMute = $derived(match.account.isNotified);
 	function mute() {
 		menu = 'closed';
 		match.mute(!match.isMuted);

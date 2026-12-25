@@ -9,9 +9,12 @@ the question of the browser, because its "Block" is final. Nothing once the play
 
 	let {
 		notifications,
+		space = '',
 		onAsk = () => {}
 	}: {
 		notifications: Notifications;
+		/** The margin, because most of the time there is nothing */
+		space?: string;
 		onAsk?: () => void;
 	} = $props();
 
@@ -26,7 +29,7 @@ the question of the browser, because its "Block" is final. Nothing once the play
 </script>
 
 {#if isOffered}
-	<div class="flex items-center justify-center text-sm leading-tight">
+	<div class="{space} flex items-center justify-center text-sm leading-tight">
 		<!-- A little more than what it looks like can be tapped -->
 		<button class="flex min-h-10 items-center disabled:opacity-60" disabled={isBusy} onclick={ask}>
 			<span
@@ -46,7 +49,9 @@ the question of the browser, because its "Block" is final. Nothing once the play
 		</button>
 	</div>
 {:else if isNew}
-	<p class="text-sm" role="status">Notifications are on. You get one when it is your Turn.</p>
+	<p class="{space} text-sm" role="status">
+		Notifications are on. You get one when it is your Turn.
+	</p>
 {/if}
 
 {#if isExplaining}<HomeScreenWindow onClose={() => (isExplaining = false)} />{/if}

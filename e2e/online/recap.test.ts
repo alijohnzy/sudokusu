@@ -210,6 +210,24 @@ test('earlier Turns can be looked at one by one', async ({ page, browser }) => {
 	await expect(earlierTurns(page)).toBeHidden();
 });
 
+test('earlier Turns stay open when the own Turn begins', async ({ page, browser }) => {
+	const { players } = await startMatch(browser, { page, Size: '6×6' });
+	const me = players.find((player) => player.page === page)!;
+	if (players[0] !== me) await goOn(players);
+	await goOn([me, ...players.filter((player) => player !== me)]);
+	await press(page, 'Menu');
+	await press(page, 'Earlier Turns');
+	await slider(page).fill('0');
+
+	const other = players.find((player) => player !== me)!;
+	const board = await readBoard(other.page);
+	const [cell] = quietCells(board);
+	await play(other.page, cell, board.solution[cell]);
+	await expect(earlierTurns(page)).toContainText('Your Turn is running');
+	await page.waitForTimeout(500);
+	await expect(earlierTurns(page).getByRole('heading')).toHaveText('The start');
+});
+
 /** Survival with 1 Life. Everyone but the last one makes a Mistake. */
 async function finishMatch(...[browser, page]: [Parameters<typeof startMatch>[0], Page]) {
 	const match = await startMatch(browser, { count: 3, page, Size: '6×6', Kind: 'Survival' });

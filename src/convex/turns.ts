@@ -102,8 +102,7 @@ export const visit = mutation({
 			history: v.union(vHistory, v.null()),
 			/** Their Secret Pencil Marks for every cell, or null without any */
 			marks: v.union(v.array(v.array(v.number())), v.null()),
-			/** Whether they get notifications on any device, and not about this Match */
-			isNotified: v.boolean(),
+			/** Whether they get no notifications about this Match */
 			isMuted: v.boolean()
 		}),
 		v.null()
@@ -114,11 +113,11 @@ export const visit = mutation({
 		const { match, player } = mine;
 		const place = (await findPlace(ctx, match._id, player))!;
 		const { seen, isMuted = false } = place;
-		const isNotified = await noteLook(ctx, place);
+		await noteLook(ctx, place);
 		const marks = await findMarks(ctx, match._id, player);
 		const playing = match.state === 'closed' ? null : await findGame(ctx, match._id);
 		const history = playing && playing.steps > seen ? await historyOf(ctx, playing) : null;
-		return { now: Date.now(), seen, history, marks: marks?.marks ?? null, isNotified, isMuted };
+		return { now: Date.now(), seen, history, marks: marks?.marks ?? null, isMuted };
 	}
 });
 

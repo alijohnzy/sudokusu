@@ -2,7 +2,7 @@
 // A message comes only when it is still true, and never while the player is looking at the Match. So
 // everything goes through `check`, a few seconds after it happened.
 import { v, type Infer } from 'convex/values';
-import { isQuick, matchPath, MOST_AT_ONCE, REMINDER } from '../lib/rules/matchSettings.ts';
+import { CLOSING, isQuick, matchPath, MOST_AT_ONCE, REMINDER } from '../lib/rules/matchSettings.ts';
 import { listOf, nameOf } from '../lib/rules/names.ts';
 import { internal } from './_generated/api';
 import type { Doc, Id } from './_generated/dataModel';
@@ -13,7 +13,7 @@ import {
 	type MutationCtx,
 	type QueryCtx
 } from './_generated/server';
-import { countAnswer, devicesOf } from './devices';
+import { countAnswer, devicesOf, isNotified } from './devices';
 import { isRunning, readSwitch } from './matchSwitch';
 import { signedInPlayer } from './signedIn';
 import { findGame, findMatch, findPlace, seatOf } from './turns';
@@ -21,14 +21,11 @@ import { push, type Message } from './webPush';
 
 const SECOND = 1000;
 const HOUR = 60 * 60 * SECOND;
-const DAY = 24 * HOUR;
 
 /** Within this time, an open page says that the player has seen it */
 const WAIT = 5 * SECOND;
 /** The last move can come in a Recap, and the end only after it */
 const WAIT_FOR_END = 15 * SECOND;
-/** How long before an Invite closes its Creator hears about it */
-const CLOSING = DAY;
 /** After this many without opening the game, only reminders still come */
 const MOST_UNANSWERED = 3;
 /** Waiting times before trying again, when a company has a problem */
@@ -73,7 +70,7 @@ const vMessage = v.object({
 
 /** Nothing happens for players without notifications. */
 async function tell(ctx: MutationCtx, notice: Omit<Notice, 'since'>, wait = WAIT): Promise<void> {
-	if (!(await devicesOf(ctx, notice.player)).length) return;
+	if (!(await isNotified(ctx, notice.player))) return;
 	const args = { notice: { ...notice, since: Date.now() } };
 	await ctx.scheduler.runAfter(wait, internal.notifications.check, args);
 }
@@ -134,23 +131,23 @@ export async function tellClosing(
 	await tellAt(ctx, until! - CLOSING, { match, player: players[0].player!, about: 'closing' });
 }
 
-/** The page of a Match is on the screen. Returns whether the player gets notifications on any device. */
+/** The page of a Match is on the screen, and shows the newest. */
 export const looked = mutation({
 	args: { code: v.string() },
-	returns: v.boolean(),
+	returns: v.null(),
 	handler: async (ctx, { code }) => {
 		const player = await signedInPlayer(ctx);
 		const match = await findMatch(ctx, code);
 		const place = match && (await findPlace(ctx, match._id, player));
-		return !!place && noteLook(ctx, place);
+		if (place) await noteLook(ctx, place);
+		return null;
 	}
 });
 
-/** Saves nothing for players without notifications, and returns whether they get any. */
-export async function noteLook(ctx: MutationCtx, place: Doc<'matchPlaces'>): Promise<boolean> {
-	const isNotified = await countAnswer(ctx, place.player);
-	if (isNotified) await ctx.db.patch('matchPlaces', place._id, { lookedAt: Date.now() });
-	return isNotified;
+/** Saves nothing for players without notifications */
+export async function noteLook(ctx: MutationCtx, place: Doc<'matchPlaces'>): Promise<void> {
+	if (await countAnswer(ctx, place.player))
+		await ctx.db.patch('matchPlaces', place._id, { lookedAt: Date.now() });
 }
 
 /** Counts on all devices of the player */
@@ -182,7 +179,7 @@ export const check = internalMutation({
 		const place = await findPlace(ctx, notice.match, player);
 		if (!place || place.isMuted || (place.lookedAt ?? 0) >= since) return null;
 		const match = await ctx.db.get('matches', notice.match);
-		const news = match && (await describe(ctx, match, place, notice));
+		const news = match && (await describe(ctx, match, place, notice, !!again));
 		if (!news) return null;
 
 		const turns = await countTurns(ctx, player);
@@ -201,8 +198,8 @@ export const check = internalMutation({
 		if (messages.length) {
 			const args = { messages, until: news.until, notice, tries: again?.tries ?? 0 };
 			await ctx.scheduler.runAfter(0, internal.notifications.send, args);
+			if (about === 'joined') await ctx.db.patch('matchPlaces', place._id, { toldAt: Date.now() });
 		}
-		if (about === 'joined') await ctx.db.patch('matchPlaces', place._id, { toldAt: Date.now() });
 		return null;
 	}
 });
@@ -221,7 +218,9 @@ async function describe(
 	ctx: QueryCtx,
 	match: Doc<'matches'>,
 	place: Doc<'matchPlaces'>,
-	{ about, until, by, since }: Notice
+	{ about, until, by, since }: Notice,
+	/** The same message did not get through before. */
+	isAgain: boolean
 ): Promise<News | null> {
 	const { code, state, settings, players } = match;
 	const size = `${settings.size}×${settings.size}`;
@@ -267,7 +266,8 @@ async function describe(
 	if (about === 'joined') {
 		const joined = players.find(({ player }) => player === by);
 		// Only the first one since the Creator last looked
-		if (!joined || (place.toldAt ?? 0) > (place.lookedAt ?? 0)) return null;
+		const knowsOther = !isAgain && (place.toldAt ?? 0) > (place.lookedAt ?? 0);
+		if (!joined || knowsOther) return null;
 		const [name] = await namesOf(ctx, [joined]);
 		return { ...text, title: `${name} has joined`, body: 'You can start the Match' };
 	}

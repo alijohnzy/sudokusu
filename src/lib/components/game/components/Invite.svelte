@@ -60,7 +60,8 @@ Creator can send the link and start, and everyone else waits.
 	});
 	$effect(() => {
 		// The Creator gets one when somebody has joined, but not while they see it
-		if (canBeTold && isMine && players.length) return match.keepLooking();
+		if (canBeTold && isMine && account.isNotified && players.length)
+			return match.keepLooking(shown.until);
 	});
 
 	let isLeaving = $state(false);
@@ -186,7 +187,7 @@ Creator can send the link and start, and everyone else waits.
 	{/if}
 
 	{#if isMine && canBeTold && notifications}
-		<div class="mt-6"><TellMe {notifications} /></div>
+		<TellMe {notifications} space="mt-6" />
 	{/if}
 
 	<div class="mt-6 flex flex-col gap-3">
@@ -242,7 +243,7 @@ Creator can send the link and start, and everyone else waits.
 						: 'You can close this page. The start page leads back to it.'}
 				</p>
 				{#if canBeTold && notifications}
-					<div class="mt-2"><TellMe {notifications} /></div>
+					<TellMe {notifications} space="mt-2" />
 				{/if}
 			{:else if isAlone}
 				<button class="{blue} text-lg font-bold" onclick={send}>Send the link</button>

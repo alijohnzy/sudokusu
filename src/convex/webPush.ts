@@ -62,8 +62,9 @@ export async function push(
 		if (status >= 200 && status < 300) return 'sent';
 		// Never the address itself, because it belongs to a player
 		console.error(`${new URL(address.endpoint).hostname} answered ${status}`);
-	} catch (error) {
-		console.error(error);
+	} catch {
+		// Convex would write the whole address into the error
+		console.error(`${new URL(address.endpoint).hostname} is out of reach`);
 	}
 	return 'failed';
 }

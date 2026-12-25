@@ -76,7 +76,15 @@ export class Notifications {
 		!this.#hasRefused && !this.isNew && (this.choice === 'off' || this.choice === 'home screen')
 	);
 
-	constructor(private account: Account) {}
+	constructor(private account: Account) {
+		// What the player does in another tab counts here too
+		addEventListener('storage', this.#read);
+	}
+
+	#read = (): void => {
+		this.#saved = localStorage.getItem(ADDRESS);
+		this.#hasRefused = localStorage.getItem(REFUSED) !== null;
+	};
 
 	/** For an effect, while any of this is on the screen */
 	follow = (): (() => void) | void => {
@@ -146,6 +154,7 @@ export class Notifications {
 		const { endpoint, keys } = subscription.toJSON();
 		const problem = await connection.client.mutation(connection.api.devices.turnOn, {
 			address: { endpoint: endpoint!, p256dh: keys!.p256dh, auth: keys!.auth },
+			key,
 			site: location.origin,
 			instead
 		});
@@ -175,6 +184,8 @@ export class Notifications {
 
 	/** Before signing out, which does not wait for long */
 	leave = async (): Promise<void> => {
+		// A tab that was asleep has not heard from the others
+		this.#read();
 		if (!this.isOn) return;
 		const outOfPatience = new Promise<void>((resolve) => setTimeout(resolve, PATIENCE));
 		await Promise.race([this.turnOff().catch(console.error), outOfPatience]);
@@ -205,20 +216,25 @@ export class Notifications {
 		if (this.account.isSignedOut) return void this.#stop().catch(console.error);
 		if (!this.account.connection) return;
 		this.#compare().catch(console.error);
-		if (!document.hidden) closeShown();
-		return on(document, 'visibilitychange', () => {
-			if (document.hidden) return;
-			closeShown();
-			this.#sayHere();
-		});
+		const look = () => {
+			if (!document.hidden) closeShown();
+		};
+		look();
+		return on(document, 'visibilitychange', look);
 	};
 
-	/** After a few messages without an answer, only the important ones still come. */
-	#sayHere(): void {
-		const { connection, isReachable } = this.account;
-		if (!connection || !isReachable) return;
-		connection.client.mutation(connection.api.players.visit, {}).catch(console.error);
-	}
+	/**
+	 * For an effect, on every page. After a few messages without an answer, only the important ones still
+	 * come, and coming back on any device is an answer.
+	 */
+	answer = (): (() => void) | void => {
+		const { connection, isNotified } = this.account;
+		if (!connection || !isNotified) return;
+		return on(document, 'visibilitychange', () => {
+			if (document.hidden || !this.account.isReachable) return;
+			connection.client.mutation(connection.api.players.visit, {}).catch(console.error);
+		});
+	};
 
 	/** A browser can have a new address, or none any more. */
 	async #compare(): Promise<void> {

@@ -38,6 +38,8 @@ export class Account {
 	nickname = $state(savedNickname());
 	/** Null before the first Daily Level, and undefined while it is not known */
 	streak: Streak | null | undefined = $state.raw();
+	/** Whether the player gets notifications on any device */
+	isNotified = $state(false);
 	/** True when the backend has just said that this player never chose a Nickname or to stay hidden */
 	isNew = $state(false);
 
@@ -75,6 +77,7 @@ export class Account {
 			if (this.isSignedOut) {
 				this.#update(undefined, false);
 				this.streak = undefined;
+				this.isNotified = false;
 			}
 			this.#connect();
 		});
@@ -238,6 +241,7 @@ export class Account {
 				if (!me) return void this.#auth.signOut();
 				this.#update(me.nickname, me.nickname === undefined);
 				this.streak = me.streak ?? null;
+				this.isNotified = me.isNotified;
 			});
 			// Only Matches need the exact time, and every try is a call
 			const tries = hasMatches() ? 3 : 1;

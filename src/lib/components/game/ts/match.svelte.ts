@@ -4,12 +4,12 @@ import type { Account, Connection } from '#lib/account.svelte.ts';
 import { isUp } from '#lib/isUp.ts';
 import {
 	areSettings,
+	CLOSING,
 	FIRST_SETTINGS,
 	freeColour,
 	type MatchSettings
 } from '#lib/rules/matchSettings.ts';
-import { notifications } from '#lib/notifications.svelte.ts';
-import { learnTime } from '#lib/serverTime.svelte.ts';
+import { learnTime, serverTime } from '#lib/serverTime.svelte.ts';
 import { Live } from '../utils/live.svelte.ts';
 
 type Matches = Connection['api']['matches'];
@@ -138,9 +138,7 @@ export class LiveMatch extends Doing {
 	/** The Creator has left, and the page goes away without changing */
 	#isLeft = $state(false);
 
-	/** Whether the player gets messages about Matches on any device, and null while it is not known */
-	isNotified: boolean | null = $state(null);
-	/** Whether they get none about this one */
+	/** Whether the player gets no notifications about this Match */
 	isMuted = $state(false);
 
 	/** Undefined while it is not known, and null when no Match has this code */
@@ -186,7 +184,6 @@ export class LiveMatch extends Doing {
 		const visit = async () => {
 			const mine = await client.mutation(api.turns.visit, { code: this.code });
 			if (!mine) throw new Error('Not in this Match');
-			this.isNotified = mine.isNotified;
 			this.isMuted = mine.isMuted;
 			return mine;
 		};
@@ -195,23 +192,26 @@ export class LiveMatch extends Doing {
 		return mine!;
 	};
 
-	/** The player sees the newest, so nobody has to send them a message about it. */
-	sayLooking = async (): Promise<void> => {
-		const { connection, isReachable } = this.account;
-		if (this.isNotified === false && !notifications?.isOn) return;
-		if (!connection || !isReachable || document.hidden) return;
+	/** The player sees the newest, so they need no message about it. */
+	sayLooking = (): void => {
+		const { connection, isReachable, isNotified } = this.account;
+		if (!connection || !isReachable || !isNotified || document.hidden) return;
 		const { client, api } = connection;
-		try {
-			this.isNotified = await client.mutation(api.notifications.looked, { code: this.code });
-		} catch (error) {
-			console.error(error);
-		}
+		client.mutation(api.notifications.looked, { code: this.code }).catch(console.error);
 	};
 
-	/** For an effect, which runs again whenever there is something new */
-	keepLooking = (): (() => void) => {
+	/** For an effect, on the Invite of a Creator. It runs again whenever somebody comes or goes. */
+	keepLooking = (until: number | null): (() => void) => {
 		this.sayLooking();
-		return on(document, 'visibilitychange', this.sayLooking);
+		const stop = on(document, 'visibilitychange', this.sayLooking);
+		// Then a message says that the Invite closes soon. A second later, so that it counts for that one.
+		const warning =
+			until === null ? Infinity : until - CLOSING + 1000 - (serverTime() ?? Date.now());
+		const timer = warning > 0 && warning < Infinity && setTimeout(this.sayLooking, warning);
+		return () => {
+			stop();
+			if (timer) clearTimeout(timer);
+		};
 	};
 
 	/** On all devices of the player */

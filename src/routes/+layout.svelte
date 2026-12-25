@@ -30,6 +30,7 @@
 	});
 
 	$effect(() => notifications?.keepUp());
+	$effect(() => notifications?.answer());
 
 	$effect(() => {
 		document.documentElement.classList.toggle('dark', theme.isDark);

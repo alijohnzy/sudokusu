@@ -14,7 +14,7 @@ import {
 	type QueryCtx
 } from './_generated/server';
 import { hasBlockedWord } from './blockedWords';
-import { countAnswer, forgetDevices } from './devices';
+import { countAnswer, forgetDevices, isNotified } from './devices';
 import { followNickname, removeResult } from './leaderboards';
 import { forgetLimits, limits } from './limits';
 import { forgetInMatches, leaveAll } from './matches';
@@ -50,13 +50,20 @@ const thisMonth = () => monthOf(dayOf(Date.now()));
 export const me = query({
 	args: {},
 	returns: v.union(
-		v.object({ nickname: v.optional(vNickname), streak: v.optional(vStreak) }),
+		v.object({
+			nickname: v.optional(vNickname),
+			streak: v.optional(vStreak),
+			/** On any device. Only then a page has to say what the player sees there. */
+			isNotified: v.boolean()
+		}),
 		v.null()
 	),
 	handler: async (ctx) => {
 		const id = await getAuthUserId<'players'>(ctx);
 		const player = id && (await ctx.db.get('players', id));
-		return player ? { nickname: player.nickname, streak: player.streak } : null;
+		if (!player) return null;
+		const { nickname, streak } = player;
+		return { nickname, streak, isNotified: await isNotified(ctx, player._id) };
 	}
 });
 

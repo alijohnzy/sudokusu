@@ -31,8 +31,7 @@ export const look = query({
 	}),
 	handler: async (ctx, { endpoint }) => {
 		const player = await signedInPlayer(ctx);
-		const isOpen = (await readSwitch(ctx)).state !== 'closed';
-		const key = (isOpen && env.PUSH_PUBLIC_KEY) || null;
+		const key = await findKey(ctx);
 		const known = endpoint === undefined ? null : await findDevice(ctx, endpoint);
 		return { key, isOn: !!key && known?.player === player };
 	}
@@ -42,6 +41,8 @@ export const look = query({
 export const turnOn = mutation({
 	args: {
 		address: vAddress,
+		/** With which the browser made the address */
+		key: v.string(),
 		site: v.string(),
 		/** The old address of this device, when the browser has given it a new one */
 		instead: v.optional(v.string())
@@ -52,8 +53,10 @@ export const turnOn = mutation({
 		v.literal('TOO_OFTEN'),
 		v.null()
 	),
-	handler: async (ctx, { address, site, instead }) => {
+	handler: async (ctx, { address, key, site, instead }) => {
 		const player = await signedInPlayer(ctx);
+		// Its company would take messages with this key only
+		if (key !== (await findKey(ctx))) throw new ConvexError('OTHER_KEY');
 		if (!env.SITES.split(',').includes(site)) throw new ConvexError('BROKEN');
 		if (!isAddress(address)) {
 			console.error('No notifications for', URL.parse(address.endpoint)?.hostname);
@@ -112,6 +115,21 @@ export const forget = internalMutation({
 		return null;
 	}
 });
+
+/** Null while nobody can turn notifications on */
+async function findKey(ctx: QueryCtx): Promise<string | null> {
+	const isOpen = (await readSwitch(ctx)).state !== 'closed';
+	return (isOpen && env.PUSH_PUBLIC_KEY) || null;
+}
+
+/** Whether the player gets notifications on any device */
+export async function isNotified(ctx: QueryCtx, player: Id<'players'>): Promise<boolean> {
+	const device = await ctx.db
+		.query('devices')
+		.withIndex('by_player', (q) => q.eq('player', player))
+		.first();
+	return device !== null;
+}
 
 export const devicesOf = (ctx: QueryCtx, player: Id<'players'>): Promise<Doc<'devices'>[]> =>
 	ctx.db

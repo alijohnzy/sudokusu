@@ -3,7 +3,6 @@ import { on } from 'svelte/events';
 import { comboAfter } from '#lib/rules/combo.ts';
 import { canBe, hasExtraMove, type Match } from '#lib/rules/match.ts';
 import { isQuick, REMINDER, type MatchSettings } from '#lib/rules/matchSettings.ts';
-import { notifications } from '#lib/notifications.svelte.ts';
 import { glowAfter } from '../utils/glow';
 import { nameOf } from '../utils/matchWords.ts';
 import { TurnClock } from '../utils/turnClock.svelte.ts';
@@ -210,7 +209,8 @@ export class MatchGame {
 
 	#visit = async (): Promise<void> => {
 		let from: number;
-		this.#noticed = this.#toNotice;
+		// This runs in an effect, which must not start again with every Turn
+		this.#noticed = untrack(() => this.#toNotice);
 		try {
 			const { seen, marks, history } = await this.match.visit();
 			if (document.hidden) return;
@@ -268,7 +268,7 @@ export class MatchGame {
 		this.match.watched(this.#seen).catch(console.error);
 	};
 
-	/** The own Turn, that it ends soon, and that somebody wants to play again */
+	/** The own Turn, that it ends soon, the end, and that somebody wants to play again */
 	#toNotice = $derived.by(() => {
 		const { game, until } = this.#board;
 		const { now } = this.clock;
@@ -277,6 +277,7 @@ export class MatchGame {
 		return [
 			this.isMyTurn && game.turn,
 			this.isMyTurn && !isQuick(this.settings) && isLate,
+			this.isOver && 'over',
 			this.next?.isOpen && this.next.isAsked && this.next.code
 		]
 			.filter(Boolean)
@@ -286,7 +287,7 @@ export class MatchGame {
 	/** For an effect. Says so when it happens in front of the player, who then needs no message. */
 	keepLooking = (): void => {
 		const news = this.#toNotice;
-		const isNotified = this.match.isNotified || notifications?.isOn;
+		const { isNotified } = this.match.account;
 		untrack(() => {
 			if (!isNotified || news === this.#noticed) return;
 			this.#noticed = news;
