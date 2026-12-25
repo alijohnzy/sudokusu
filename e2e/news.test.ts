@@ -42,6 +42,7 @@ test('a player only reads what they have not read yet', async ({ page }) => {
 	await page.reload();
 	await expect(news(page)).toContainText('Combos');
 	await expect(news(page)).not.toContainText('Share a board');
+	await expect(news(page)).not.toContainText('Matches');
 });
 
 test('someone new only sees the start page, also the next time', async ({ page }) => {

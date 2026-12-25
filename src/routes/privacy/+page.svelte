@@ -12,8 +12,8 @@ date at the end too. A site with a backend says more, see src/env.ts.
 <TextPage heading="Privacy">
 	{#if PUBLIC_CONVEX_URL}
 		<p>
-			<strong>You can play without an account. Your games then stay on your device.</strong> If you sign
-			in, your account keeps them too. SudokuSu has no ads and no trackers.
+			<strong>You can play alone without an account. Your games then stay on your device.</strong> If
+			you sign in, your account keeps them too. SudokuSu has no ads and no trackers.
 		</p>
 	{:else}
 		<p>
@@ -62,8 +62,13 @@ date at the end too. A site with a backend says more, see src/env.ts.
 			<li>how often you did something that has a limit, such as changing your Nickname</li>
 		</ul>
 		<p>
-			We need this to show your games on all your devices, to rank players and to stop misuse. We
-			use it for nothing else.
+			<strong>Matches.</strong> Your account also keeps the Matches you play: your numbers, Pencil Marks
+			and Score, who you played with, and who finished ahead. Every Turn is deleted 30 days after the
+			end. The final ranking stays.
+		</p>
+		<p>
+			We need this to show your games on all your devices, to rank players, to let you play Matches
+			and to stop misuse. We use it for nothing else.
 		</p>
 
 		<h2>What others can see</h2>
@@ -72,13 +77,18 @@ date at the end too. A site with a backend says more, see src/env.ts.
 			with your times, mistakes, Points, streak and number of games. If you stay hidden, you are on
 			no list. You can hide your Nickname at any time, and then it is gone from the old lists too.
 		</p>
+		<p>
+			<strong>Matches.</strong> Until a Match starts, anyone with its link sees the Nicknames of everyone
+			who joined, and who is waiting there. After that, only its players see the names, the numbers and
+			the Scores.
+		</p>
 
 		<h2 id="delete">Deleting your account</h2>
 		<p>
 			Sign in, tap your Nickname or “Hidden” at the top of the start page, and choose “Delete
 			account”. This removes everything that your account keeps, and the games on all your devices.
-			You cannot get them back. Only a random number stays, so that your other devices find out that
-			the account is gone.
+			You cannot get them back. A random number stays, so that your other devices find out that the
+			account is gone. Your place in the Matches of others stays too, as “Deleted player”.
 		</p>
 		<p>
 			An account that nobody has used for three years is deleted automatically. The games on your
@@ -102,11 +112,11 @@ date at the end too. A site with a backend says more, see src/env.ts.
 	{#if PUBLIC_CONVEX_URL}
 		<!-- When the backend moves: change where its servers are -->
 		<p>
-			Accounts, the Levels of the day and all lists are on the servers of Convex, another company in
-			the United States. These servers are in Ireland. The game asks them for the lists also when
-			you are not signed in, so they see your IP address too. If you finish a Level without an
-			account, the game sends your time and mistakes along to show which place that would be. They
-			are not saved. Convex explains what it does in its
+			Accounts, Matches, the Levels of the day and all lists are on the servers of Convex, another
+			company in the United States. These servers are in Ireland. The game asks them for the lists,
+			and for the Invite of a Match, also when you are not signed in. So they see your IP address
+			too. If you finish a Level without an account, the game sends your time and mistakes along to
+			show which place that would be. They are not saved. Convex explains what it does in its
 			<a href="https://www.convex.dev/legal/privacy">privacy policy</a>.
 		</p>
 	{/if}
@@ -120,6 +130,7 @@ date at the end too. A site with a backend says more, see src/env.ts.
 	<p>
 		Only the board and its Symbols. It does not say who shared it, how you played or how long you
 		took.
+		{#if PUBLIC_CONVEX_URL}The link of a Match has only a code.{/if}
 	</p>
 
 	<h2>Links to other sites</h2>

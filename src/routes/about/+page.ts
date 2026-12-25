@@ -6,5 +6,5 @@ export const csr = false;
 export const load = () => ({
 	title: 'About SudokuSu',
 	description:
-		'A small sudoku game for the browser, from 2×2 to 9×9. Free, and you do not need an account.'
+		'A small sudoku game for the browser, from 2×2 to 9×9. Free, and you can play alone without an account.'
 });

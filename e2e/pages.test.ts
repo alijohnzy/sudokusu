@@ -19,6 +19,8 @@ test('both pages can be read without running the game', async ({ browser }) => {
 	const page = await (await browser.newContext({ javaScriptEnabled: false })).newPage();
 	await page.goto('/about');
 	await expect(page.getByText('small sudoku game')).toBeVisible();
+	// There is nobody to play with
+	await expect(page.getByRole('heading', { name: 'Matches' })).toBeHidden();
 	await expect(page.getByRole('link', { name: 'Ko-fi' })).toHaveAttribute(
 		'href',
 		'https://ko-fi.com/alijohn'

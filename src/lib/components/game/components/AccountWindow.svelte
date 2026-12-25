@@ -78,7 +78,7 @@ Signing in, the Nickname, signing out and deleting the account.
 		/>
 	{:else if !account.isSignedIn && !isDeleting}
 		<SignInForm {account} onDone={onClose} onCancel={close}>
-			You can play everything without an account.
+			You can play alone without an account. Matches need one, so that everyone has a name.
 		</SignInForm>
 	{:else}
 		{#if isLeaving}
