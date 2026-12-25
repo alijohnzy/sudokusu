@@ -7,7 +7,8 @@
 
 <TextPage heading="About SudokuSu">
 	<p>
-		SudokuSu is a small sudoku game for your browser. It is free, and you do not need an account.
+		SudokuSu is a small sudoku game for your browser. It is free, and you can play alone without an
+		account.
 	</p>
 
 	<h2>The game</h2>
@@ -41,10 +42,17 @@
 	</p>
 
 	{#if PUBLIC_CONVEX_URL}
+		<h2>Matches</h2>
+		<p>
+			In a Match, you take turns on one board with 1 to 7 others. Send them a link, and play at once
+			or over several days. The highest Score wins, or in Survival the last one left. “How a Match
+			works” in its menu has all the rules. Everyone in a Match needs an account and a Nickname.
+		</p>
+
 		<h2>Your account</h2>
 		<p>
-			Sign in with Google to have your games on all your devices, and a place on the Leaderboards.
-			You pick a Nickname, or stay hidden.
+			Sign in with Google to have your games on all your devices, to play Matches, and to get a
+			place on the Leaderboards. You pick a Nickname, or stay hidden if you only play alone.
 		</p>
 	{/if}
 

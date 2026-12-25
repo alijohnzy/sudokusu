@@ -40,7 +40,16 @@ const RELEASES = [
 			'Symbols',
 			'Play with Greek or Japanese letters, shapes, or Christmas and Halloween pictures. Pick them under "New game".'
 		]
-	]
+	],
+	PUBLIC_CONVEX_URL
+		? [
+				[
+					'Matches',
+					'Take turns on one board with 1 to 7 others. Send a link, and play at once or over several days.'
+				],
+				['Two ways to win', 'Get the highest Score, or be the last one left in Survival.']
+			]
+		: []
 ];
 
 /** How many releases the player has read about */
