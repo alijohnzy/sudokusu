@@ -80,6 +80,7 @@ There are ten routes for the game, all with `ssr = false`. Everything they show 
 - They are part of the address (`/classic/9x9/greek/<board>`), so the same board in other Symbols is another Level with its own Leaderboard. Statistics have an entry of their own too, such as `greek-9` (`STATISTICS_KEYS`).
 - The start page remembers the choice for new games (`utils/chosenSymbols.svelte.ts`). A new game from the finish screen or after a reset keeps the Symbols of the old one. 2×2 always has numbers.
 - `rules/holidays.ts` says when the start page suggests a set, by the date of the device, and which Daily Levels have its pictures. For a new holiday, add a set, its drawings and an entry there.
+- **Snow falls behind Christmas boards, and leaves behind Halloween boards** (`Weather.svelte`, `Heap.svelte`, `utils/weather.ts`). They gather at the bottom of the screen, the fuller the board gets, and on the board too. Only not in a Match, where the news is right above it. They are behind everything and stop with the clock. A phone must hardly notice them, so measure a change: with and without them, the main thread has to be equally idle.
 
 **The game owns the clock**, and it runs exactly while `game.isPaused` is false. Only `resume()`, `pause()` and `togglePause()` change that.
 

@@ -90,7 +90,13 @@ const RELEASES = [
 					'They now open without a connection too. Sign in and go online before the day ends, and they count.'
 				]
 			]
-		: []
+		: [],
+	[
+		[
+			'Snow and leaves',
+			'Christmas boards get a little snow, and Halloween boards get leaves. They gather while you fill the board.'
+		]
+	]
 ];
 
 /** How many releases the player has read about */
