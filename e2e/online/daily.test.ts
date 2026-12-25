@@ -171,7 +171,8 @@ test('the Levels of yesterday are over and can be played for fun', async ({ page
 	await signUpAs(page);
 	await yesterday(page, 4).click();
 	await expect(page.getByText('This day has ended, and its Leaderboard is final.')).toBeVisible();
-	await expect(leaderboard(page)).toContainText('Nobody finished in time.');
+	// Tests from yesterday may have left players behind
+	await expect(leaderboard(page)).toContainText(/Nobody finished in time|finished this Level/);
 
 	await press(page, 'Play for fun');
 	await expect(cells(page)).toHaveCount(16);
