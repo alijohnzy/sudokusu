@@ -32,9 +32,10 @@ export const vNoNew = v.union(
 
 export async function readSwitch(ctx: QueryCtx) {
 	const row = await ctx.db.query('matchSwitch').first();
-	// Players see nothing of Matches until the owner opens them
-	const state: Switch = env.TEST_PLAYERS === 'yes' ? 'open' : 'closed';
-	return { state, resumed: 0, mostTraffic: MOST_TRAFFIC, ...row };
+	// Players see nothing of Matches until the owner opens them. Tests play very many in a month.
+	const isTest = env.TEST_PLAYERS === 'yes';
+	const state: Switch = isTest ? 'open' : 'closed';
+	return { state, resumed: 0, mostTraffic: isTest ? Infinity : MOST_TRAFFIC, ...row };
 }
 
 /** Whether players can move, and Turns end */

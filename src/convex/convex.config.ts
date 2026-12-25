@@ -11,6 +11,12 @@ const app = defineApp({
 		AUTH_GOOGLE_CLIENT_SECRET: v.string(),
 		/** Where the game runs, such as https://sudokusu.app, with commas between them */
 		SITES: v.string(),
+		/**
+		 * The two keys for notifications, from "bun scripts/push-keys.ts". Players can turn them on only
+		 * while these are there. With new keys, everybody has to turn them on again.
+		 */
+		PUSH_PUBLIC_KEY: v.optional(v.string()),
+		PUSH_PRIVATE_KEY: v.optional(v.string()),
 		/** "yes" lets anyone sign in as a test player. Never set this for the live game. */
 		TEST_PLAYERS: v.optional(v.string())
 	}

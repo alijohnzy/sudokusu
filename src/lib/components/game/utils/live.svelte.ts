@@ -1,6 +1,7 @@
 import type { ConnectionState } from 'convex/browser';
 import type { FunctionArgs, FunctionReference, FunctionReturnType } from 'convex/server';
-import { isUp, type Account, type Connection } from '#lib/account.svelte.ts';
+import type { Account, Connection } from '#lib/account.svelte.ts';
+import { isUp } from '#lib/isUp.ts';
 
 /** An answer of the backend that stays up to date */
 export class Live<Question extends FunctionReference<'query'>> {

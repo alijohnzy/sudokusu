@@ -1,6 +1,8 @@
 import type { MatchSettings } from '#lib/rules/matchSettings.ts';
+import { listOf, type Named } from '#lib/rules/names.ts';
 import { SYMBOLS } from '#lib/rules/symbols.ts';
-import type { MatchPlayer } from '../ts/match.svelte.ts';
+
+export { listOf, nameOf } from '#lib/rules/names.ts';
 
 // What a Match is called on the screen
 
@@ -49,13 +51,8 @@ export const factsOf = ({ lives, symbols, hasOpenMarks, seconds }: MatchSettings
 	`${timeName(seconds)} per Turn`
 ];
 
-type Named = Pick<MatchPlayer, 'nickname' | 'isDeleted'>;
-
-export const nameOf = ({ nickname, isDeleted }: Named) =>
-	nickname ?? (isDeleted ? 'Deleted player' : 'Hidden player');
-
 /** Two letters of the Nickname, from its first two words when it has them */
-export function lettersOf({ nickname }: Named): string {
+export function lettersOf({ nickname }: Pick<Named, 'nickname'>): string {
 	if (!nickname) return '?';
 	const [first, second] = nickname.split(/[ _-]+/).filter(Boolean);
 	const letters =
@@ -68,11 +65,4 @@ export function endName(winners: string[]): string {
 	if (!winners.length) return 'Nobody won';
 	if (winners.length > 1) return `${listOf(winners)} share the win`;
 	return `${winners[0]} won${winners[0] === 'You' ? '!' : ''}`;
-}
-
-/** Such as "Ada, Ben and Zoe", or "Ada, Ben and 2 others" */
-export function listOf(names: string[], most = Infinity): string {
-	if (names.length > most)
-		return listOf([...names.slice(0, most - 1), `${names.length - most + 1} others`]);
-	return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
 }

@@ -1,9 +1,10 @@
 import { AuthClient, type AuthState } from '@convex-dev/auth/browser';
-import type { ConnectionState, ConvexClient } from 'convex/browser';
+import type { ConvexClient } from 'convex/browser';
 import { browser } from '$app/env';
 import { PUBLIC_CONVEX_URL } from '$app/env/public';
 import type { NicknameProblem } from '../convex/players.ts';
 import { hasMatches } from './hasMatches.svelte.ts';
+import { isUp } from './isUp.ts';
 import { isOldAddress } from './moving.ts';
 import type { Streak } from './rules/daily.ts';
 import { tidyNickname } from './rules/nickname.ts';
@@ -25,10 +26,6 @@ const NICKNAME_PROBLEMS: Record<NicknameProblem, string> = {
 /** How long a question to the backend may take, in milliseconds */
 const PATIENCE = 5000;
 
-/** False once connecting has failed. Not from navigator.onLine, which is sometimes wrong. */
-export const isUp = ({ isWebSocketConnected, connectionRetries }: ConnectionState) =>
-	isWebSocketConnected || !connectionRetries;
-
 /** Who is signed in on this device. Playing never waits for any of this. */
 export class Account {
 	/** Why the last thing did not work, for the player to read */
@@ -41,6 +38,8 @@ export class Account {
 	nickname = $state(savedNickname());
 	/** Null before the first Daily Level, and undefined while it is not known */
 	streak: Streak | null | undefined = $state.raw();
+	/** Whether the player gets notifications on any device */
+	isNotified = $state(false);
 	/** True when the backend has just said that this player never chose a Nickname or to stay hidden */
 	isNew = $state(false);
 
@@ -78,6 +77,7 @@ export class Account {
 			if (this.isSignedOut) {
 				this.#update(undefined, false);
 				this.streak = undefined;
+				this.isNotified = false;
 			}
 			this.#connect();
 		});
@@ -241,6 +241,7 @@ export class Account {
 				if (!me) return void this.#auth.signOut();
 				this.#update(me.nickname, me.nickname === undefined);
 				this.streak = me.streak ?? null;
+				this.isNotified = me.isNotified;
 			});
 			// Only Matches need the exact time, and every try is a call
 			const tries = hasMatches() ? 3 : 1;

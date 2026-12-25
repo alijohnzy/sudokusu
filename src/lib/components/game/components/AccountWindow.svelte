@@ -5,6 +5,7 @@ Signing in, the Nickname, signing out and deleting the account.
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import type { Account } from '#lib/account.svelte.ts';
+	import { notifications } from '#lib/notifications.svelte.ts';
 	import { getPlayer } from '../ts';
 	import Dialog from './Dialog.svelte';
 	import NicknameForm from './NicknameForm.svelte';
@@ -56,6 +57,7 @@ Signing in, the Nickname, signing out and deleting the account.
 	async function signOut() {
 		// First, so that the window does not change while it closes
 		close();
+		await notifications?.leave();
 		await account.signOut();
 		await player.clear();
 	}

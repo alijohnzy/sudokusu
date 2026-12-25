@@ -4,6 +4,8 @@
 	import { account } from '#lib/account.svelte.ts';
 	import { setPlayer } from '#lib/components/game/ts/index.ts';
 	import { hasMatches } from '#lib/hasMatches.svelte.ts';
+	import { showOnIcon } from '#lib/iconNumber.ts';
+	import { notifications } from '#lib/notifications.svelte.ts';
 	import { theme } from '#lib/theme.svelte.ts';
 	let { children } = $props();
 
@@ -21,6 +23,14 @@
 	const waiting = $derived(
 		account?.isSignedIn && player.matches.waiting ? `(${player.matches.waiting}) ` : ''
 	);
+	/** Until notifications are open, nobody has them and nobody sees this. Null while it is not known. */
+	const onIcon = $derived(notifications?.isOn ? player.matches.waiting : 0);
+	$effect(() => {
+		if (onIcon !== null) showOnIcon(onIcon);
+	});
+
+	$effect(() => notifications?.keepUp());
+	$effect(() => notifications?.answer());
 
 	$effect(() => {
 		document.documentElement.classList.toggle('dark', theme.isDark);

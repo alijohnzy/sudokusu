@@ -60,6 +60,11 @@ export const matchName = ({ kind, size }: Pick<MatchSettings, 'kind' | 'size'>) 
 /** In a quick Match everyone plays at the same time, so only those who are there take part. */
 export const isQuick = ({ seconds }: Pick<MatchSettings, 'seconds'>) => seconds < DAY;
 
+/** So much time is left when the reminder comes, in milliseconds. Quick Matches have none. */
+export const REMINDER = 3 * 60 * MINUTE * 1000;
+/** So long before an Invite closes, its Creator hears about it, in milliseconds */
+export const CLOSING = DAY * 1000;
+
 /** Running and not started Matches together, for one player */
 export const MOST_AT_ONCE = 10;
 

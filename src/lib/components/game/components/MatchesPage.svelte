@@ -10,6 +10,7 @@ that the Recap can still tell it.
 	import { navigating } from '$app/state';
 	import type { Account } from '#lib/account.svelte.ts';
 	import { learnMatches } from '#lib/hasMatches.svelte.ts';
+	import { notifications } from '#lib/notifications.svelte.ts';
 	import { areSettings, isQuick, matchName, matchPath } from '#lib/rules/matchSettings.ts';
 	import { inSymbols } from '#lib/rules/symbols.ts';
 	import { getPlayer } from '../ts';
@@ -24,6 +25,7 @@ that the Recap can still tell it.
 	import Dialog from './Dialog.svelte';
 	import Face from './Face.svelte';
 	import MessagePage from './MessagePage.svelte';
+	import NotificationSwitch from './NotificationSwitch.svelte';
 	import PlayAgain from './PlayAgain.svelte';
 	import Problem from './Problem.svelte';
 	import WishWindow from './WishWindow.svelte';
@@ -167,6 +169,8 @@ that the Recap can still tell it.
 					</p>
 				{/if}
 			{/if}
+
+			{#if notifications && account.isSignedIn}<NotificationSwitch {notifications} />{/if}
 
 			<div
 				class="sticky bottom-0 -mx-4 mt-auto flex gap-2 bg-linear-to-t from-yellow-50 from-80% p-4 pt-8 dark:from-gray-900"

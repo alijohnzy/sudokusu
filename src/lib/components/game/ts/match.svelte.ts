@@ -1,13 +1,15 @@
 import type { FunctionArgs, FunctionReturnType } from 'convex/server';
 import { on } from 'svelte/events';
-import { isUp, type Account, type Connection } from '#lib/account.svelte.ts';
+import type { Account, Connection } from '#lib/account.svelte.ts';
+import { isUp } from '#lib/isUp.ts';
 import {
 	areSettings,
+	CLOSING,
 	FIRST_SETTINGS,
 	freeColour,
 	type MatchSettings
 } from '#lib/rules/matchSettings.ts';
-import { learnTime } from '#lib/serverTime.svelte.ts';
+import { learnTime, serverTime } from '#lib/serverTime.svelte.ts';
 import { Live } from '../utils/live.svelte.ts';
 
 type Matches = Connection['api']['matches'];
@@ -136,6 +138,9 @@ export class LiveMatch extends Doing {
 	/** The Creator has left, and the page goes away without changing */
 	#isLeft = $state(false);
 
+	/** Whether the player gets no notifications about this Match */
+	isMuted = $state(false);
+
 	/** Undefined while it is not known, and null when no Match has this code */
 	answer = $derived(this.#live.answer);
 	isReachable = $derived(this.#live.isReachable);
@@ -179,11 +184,43 @@ export class LiveMatch extends Doing {
 		const visit = async () => {
 			const mine = await client.mutation(api.turns.visit, { code: this.code });
 			if (!mine) throw new Error('Not in this Match');
+			this.isMuted = mine.isMuted;
 			return mine;
 		};
 		let mine: Awaited<ReturnType<typeof visit>>;
 		await learnTime(async () => (mine = await visit()).now);
 		return mine!;
+	};
+
+	/** The player sees the newest, so they need no message about it. */
+	sayLooking = (): void => {
+		const { connection, isReachable, isNotified } = this.account;
+		if (!connection || !isReachable || !isNotified || document.hidden) return;
+		const { client, api } = connection;
+		client.mutation(api.notifications.looked, { code: this.code }).catch(console.error);
+	};
+
+	/** For an effect, on the Invite of a Creator. It runs again whenever somebody comes or goes. */
+	keepLooking = (until: number | null): (() => void) => {
+		this.sayLooking();
+		const stop = on(document, 'visibilitychange', this.sayLooking);
+		// Then a message says that the Invite closes soon. A second later, so that it counts for that one.
+		const warning =
+			until === null ? Infinity : until - CLOSING + 1000 - (serverTime() ?? Date.now());
+		const timer = warning > 0 && warning < Infinity && setTimeout(this.sayLooking, warning);
+		return () => {
+			stop();
+			if (timer) clearTimeout(timer);
+		};
+	};
+
+	/** On all devices of the player */
+	mute = async (isMuted: boolean): Promise<void> => {
+		const isDone = await this.do(async ({ client, api }) => {
+			await client.mutation(api.notifications.mute, { code: this.code, isMuted });
+			return null;
+		});
+		if (isDone) this.isMuted = isMuted;
 	};
 
 	/** Everything that has happened, or null when it is out of reach */

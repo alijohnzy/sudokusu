@@ -57,7 +57,8 @@ export class Matches {
 		this.#meet(account);
 		return this.#waiting.follow(account, (api) => api.matches.waiting, {});
 	};
-	waiting = $derived(this.#waiting.answer ?? 0);
+	/** Null while it is not known */
+	waiting = $derived(this.#waiting.answer ?? null);
 
 	/** The answers belong to one sign-in, and nobody else may see them. */
 	#meet({ connection }: Account): void {

@@ -1,4 +1,5 @@
 import { self as sw } from '$app/service-worker';
+import { showOnIcon } from '#lib/iconNumber.ts';
 import icon from './pictures/icon.png?inline';
 import shape from './pictures/shape.png?inline';
 
@@ -9,29 +10,31 @@ import shape from './pictures/shape.png?inline';
 // have a bad connection.
 
 interface Message {
+	/** The number for the icon of the game */
+	app_badge?: string;
 	/** What the browser can show, and the address that a tap opens */
 	notification: NotificationOptions & { title: string; navigate: string };
 }
 
 sw.addEventListener('push', (event: PushEvent) => {
-	const { title, navigate, ...options } = read(event.data);
-	event.waitUntil(
-		sw.registration.showNotification(title, {
-			icon,
-			// Android only uses its shape, in one colour
-			badge: shape,
-			...options,
-			data: navigate
-		})
-	);
+	const { notification, app_badge } = read(event.data);
+	const { title, navigate, ...options } = notification;
+	const show = sw.registration.showNotification(title, {
+		icon,
+		// Android only uses its shape, in one colour
+		badge: shape,
+		...options,
+		data: navigate
+	});
+	event.waitUntil(Promise.all([show, app_badge && showOnIcon(Number(app_badge))]));
 });
 
 /** Browsers insist on a notification for every message, so there is one even if this fails. */
-function read(data: PushMessageData | null): Message['notification'] {
+function read(data: PushMessageData | null): Message {
 	try {
-		return (data!.json() as Message).notification;
+		return data!.json();
 	} catch {
-		return { title: 'SudokuSu', navigate: '/' };
+		return { notification: { title: 'SudokuSu', navigate: '/' } };
 	}
 }
 

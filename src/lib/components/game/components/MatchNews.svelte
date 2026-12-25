@@ -3,11 +3,16 @@
 One line below the players: what happened last, what the player has just asked for with a tap, or a tip.
 -->
 <script lang="ts">
+	import { notifications } from '#lib/notifications.svelte.ts';
 	import { isQuick } from '#lib/rules/matchSettings.ts';
 	import type { MatchGame } from '../ts/matchGame.svelte.ts';
 	import { endName, momentName } from '../utils/matchWords.ts';
 	import MatchTip from './MatchTip.svelte';
 	import Sign from './Sign.svelte';
+	import TellMe from './TellMe.svelte';
+
+	/** The news of the own move comes first, in milliseconds */
+	const TIME_TO_READ = 4000;
 
 	let { game, onExplain }: { game: MatchGame; onExplain: () => void } = $props();
 
@@ -22,6 +27,28 @@ One line below the players: what happened last, what the player has just asked f
 	const isNow = $derived(film.at === null && !game.isWaiting);
 	const isMyTurn = $derived(game.isMyTurn && isNow);
 	const turn = $derived(asked === null ? null : film.turnOfCell(asked));
+
+	/** Whether the player has just played and waits for the others, for hours or days */
+	const waitsLong = $derived(
+		!isQuick(settings) && game.isNow && game.isPlaying && !game.isMyTurn && last?.player === me
+	);
+	$effect(() => {
+		if (waitsLong) return notifications?.follow();
+	});
+	/** The last Step that the player had time to read about */
+	let readStep = $state(-1);
+	$effect(() => {
+		const { steps } = game;
+		const timer = setTimeout(() => (readStep = steps), TIME_TO_READ);
+		return () => clearTimeout(timer);
+	});
+	/** The Step after which the player said yes */
+	let askedStep = $state(-1);
+	const isOffering = $derived.by(() => {
+		if (!waitsLong || !notifications || readStep !== game.steps || !match.isReachable) return false;
+		if (tip || person !== null || filledBy !== null || marks.length) return false;
+		return notifications.isOffered || (notifications.isNew && askedStep === game.steps);
+	});
 </script>
 
 <div
@@ -29,6 +56,8 @@ One line below the players: what happened last, what the player has just asked f
 >
 	{#if match.problem}
 		<p class="font-bold text-red-600 dark:text-red-400" role="alert">{match.problem}</p>
+	{:else if isOffering && notifications}
+		<TellMe {notifications} onAsk={() => (askedStep = game.steps)} />
 	{:else}
 		<p role="status" class={tip && 'w-full'}>
 			{#if tip}
