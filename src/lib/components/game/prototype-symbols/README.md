@@ -10,3 +10,5 @@ For [this ticket](https://github.com/alijohnzy/sudokusu/issues/42).
 - `results-colours.txt`: how alike nine colours look, also for colour-blind players, from `python3 colours.py`.
 
 These figures say how different two pictures are. They do not say how fast a person finds one, or whether it is fun.
+
+`bun holidays.ts <folder>` draws the start page around a holiday, for [this ticket](https://github.com/alijohnzy/sudokusu/issues/54).
