@@ -58,7 +58,7 @@ test('a tap opens what the message is about, in the page that is there already',
 	const address = new URL('/about', page.url()).href;
 	await receive(JSON.stringify(message(address)));
 	expect(await shown(worker)).toHaveLength(1);
-	expect(await tap(worker)).toBe(0);
+	expect(await tap(worker, 'Your Turn')).toBe(0);
 	await expect(page).toHaveURL(address);
 	expect(context.pages()).toHaveLength(1);
 });
@@ -76,7 +76,7 @@ test('a tap during a normal game saves that game first', async ({
 	await expect(time).toHaveText('Time: 0:02');
 
 	await receive(JSON.stringify(message(new URL('/about', page.url()).href)));
-	await tap(worker);
+	await tap(worker, 'Your Turn');
 	await expect(page).toHaveURL('/about');
 	await page.goto('/');
 	await unfinishedGame(page).click();

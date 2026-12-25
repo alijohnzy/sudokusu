@@ -88,11 +88,12 @@ export const shown = (worker: Worker) =>
 	});
 
 /** Taps the notification. A test cannot do that, so this tells the game that it happened. */
-export const tap = (worker: Worker) =>
-	worker.evaluate(async () => {
+export const tap = (worker: Worker, title: string) =>
+	worker.evaluate(async (title) => {
 		const inside = globalThis as unknown as Inside;
 		const { registration } = inside;
-		const [notification] = await registration.getNotifications();
+		const all = await registration.getNotifications();
+		const notification = all.find((notification) => notification.title === title)!;
 		// Browsers only allow these after a real tap
 		let work: Promise<unknown> | undefined;
 		inside.ExtendableEvent.prototype.waitUntil = (promise) => (work = promise);
@@ -102,4 +103,4 @@ export const tap = (worker: Worker) =>
 		dispatchEvent(new inside.NotificationEvent('notificationclick', { notification }));
 		await work;
 		return (await registration.getNotifications()).length;
-	});
+	}, title);

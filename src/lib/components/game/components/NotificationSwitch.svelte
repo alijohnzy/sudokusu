@@ -25,6 +25,7 @@ known.
 	}
 
 	const place = isInstalled ? 'this device' : 'your browser';
+	const places = isInstalled ? 'this device' : 'this device and of your browser';
 	const TEXTS = {
 		on: 'On this device, when it is your Turn.',
 		off: 'On this device, when it is your Turn.',
@@ -70,8 +71,8 @@ known.
 		<div role="status">
 			{#if isOn && isNew}
 				<p class="mt-2 text-sm">
-					We have just sent you one. Nothing there? Then this device holds them back. Look in its
-					settings, under Notifications.
+					We have just sent you one. Nothing there? Look in the settings of {places}, under
+					Notifications.
 				</p>
 			{/if}
 		</div>

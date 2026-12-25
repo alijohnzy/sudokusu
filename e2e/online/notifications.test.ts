@@ -134,7 +134,7 @@ test('a player turns them on, and hears about their Turn when they are not looki
 	expect(await onIcon(page)).toBe(1);
 
 	expect(await shown(worker)).toContainEqual(expect.objectContaining({ title: 'Your Turn' }));
-	await tap(worker);
+	await tap(worker, 'Your Turn');
 	await expect(page).toHaveURL(path);
 	await expect(news(page)).toContainText('Your Turn', { timeout: 12_000 });
 	expect(await shown(worker)).toEqual([]);
