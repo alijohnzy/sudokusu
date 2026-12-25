@@ -80,6 +80,10 @@ _Avoid_: Chain, streak, auto-fill
 A second number in the same Turn, which a player collects with correct numbers in a Match. They pick its cell before entering the first number, and play it only if that one is correct.
 _Avoid_: Superpower, bonus, joker
 
+**Head-to-Head**:
+How often each of two players finished ahead of the other, over all the Matches they were both in. Only the two of them see it.
+_Avoid_: Record, rivalry, Leaderboard
+
 **Recap**:
 The playback of what happened in a Match since the player last looked.
 _Avoid_: Replay, history
