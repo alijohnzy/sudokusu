@@ -41,10 +41,12 @@ A Match after its start: the players, the board that they share, and the keys.
 	const game = untrack(() => new MatchGame(match, settings, () => ({ shown, board })));
 	const { now, current, film, isPlaying } = $derived(game);
 
+	let menu: 'closed' | 'open' | 'rules' | 'reporting' | 'leaving' = $state('closed');
+
 	$effect.pre(game.keepUp);
 	$effect(game.open);
 	$effect(game.keepTime);
-	$effect(game.tips.keepUp);
+	$effect(() => game.tips.keepUp(menu !== 'closed'));
 	$effect(game.tips.open);
 	// Nobody touches the screen while seven others play, and a phone that sleeps misses the Turn
 	$effect(() => {
@@ -58,7 +60,6 @@ A Match after its start: the players, the board that they share, and the keys.
 		return () => clearTimeout(timer);
 	});
 
-	let menu: 'closed' | 'open' | 'rules' | 'reporting' | 'leaving' = $state('closed');
 	/** Everyone else with a name that somebody could report */
 	const others = $derived(
 		shown.players.flatMap(({ nickname }, i) => (nickname && i !== shown.me ? nickname : []))

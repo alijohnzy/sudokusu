@@ -37,7 +37,7 @@ and is two lines high at most, so nothing moves. A tap leads to all rules.
 	{:else if name === 'secret'}
 		<b>Pencil Marks.</b> Only you see them, and they are free at any time.
 	{:else if name === 'open'}
-		<b>Open Pencil Marks</b> take your Turn, and everyone sees them. Next time, you have to enter a number.
+		<b>Open Pencil Marks</b> take your Turn, and everyone sees them. Next time, enter a number.
 	{:else if name === 'combo'}
 		<b>Combo.</b> The last empty cell of a row, column or box opens by itself. Each one is a point.
 	{:else if name === 'mistake'}
@@ -47,10 +47,15 @@ and is two lines high at most, so nothing moves. A tap leads to all rules.
 		<b class="inline-block first-letter:uppercase">{SYMBOLS[settings.symbols].text}.</b> There are
 		{now.size} of them, like 1 to {now.size}. The keys show them all.
 	{:else if name === 'order'}
-		<b>Turns.</b> Whoever is in front plays. After
-		<span class="inline-block w-4 align-text-bottom">
-			<OrderSign label="the sign for a new order" />
-		</span>
-		comes a new Round, in a new order.
+		<b>Turns.</b> Whoever is in front plays.
+		{#if game.stillIn > 2}
+			After
+			<span class="inline-block w-4 align-text-bottom">
+				<OrderSign label="the sign for a new order" />
+			</span>
+			comes a new Round, in a new order.
+		{:else}
+			The two of you take turns.
+		{/if}
 	{/if}
 </button>

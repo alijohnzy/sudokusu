@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
+	askBackend,
 	enter,
 	extraMove,
 	goOn,
@@ -33,10 +34,12 @@ test('a tip explains each rule once, when it matters for the first time', async 
 	const { players } = await startMatch(browser, { page, Size: '6×6', hasTips: true });
 	const [ada, ben] = players;
 	await ben.page.setViewportSize(SMALL);
+	await expect(tip(ben.page)).toHaveText(
+		'Turns. Whoever is in front plays. The two of you take turns.'
+	);
 	await expect(tip(ada.page)).toHaveText(
 		'Your Turn. One number in any empty cell. Right is +1, wrong is −1.'
 	);
-	await expect(tip(ben.page)).toContainText('Turns. Whoever is in front plays.');
 
 	// While others play, the news come back after a while. In the own Turn the tip waits.
 	const top = await boardTop(ben.page);
@@ -64,15 +67,53 @@ test('a tip explains each rule once, when it matters for the first time', async 
 
 test('a tip that nobody has followed yet comes again', async ({ page, browser }) => {
 	const { players } = await startMatch(browser, { page, Size: '6×6', hasTips: true });
-	const [ada] = players;
+	const [ada, ben] = players;
 	await expect(tip(ada.page)).toContainText('Your Turn.');
 	await ada.page.reload();
 	await expect(tip(ada.page)).toContainText('Your Turn.');
 	await goOn([ada]);
+	await goOn([ben]);
 	await ada.page.reload();
-	await expect(line(ada.page)).toHaveCount(2);
-	await expect(news(ada.page)).toBeVisible();
-	await expect(news(ada.page)).not.toContainText('One number in any empty cell');
+	await expect(news(ada.page)).toContainText('Your Turn.');
+	await expect(tip(ada.page)).toHaveCount(0);
+});
+
+test('a missed Turn does not count as reading its tip', async ({ page, browser }) => {
+	const { players, code } = await startMatch(browser, { page, Size: '6×6', hasTips: true });
+	const [ada, ben] = players;
+	await expect(tip(ada.page)).toContainText('Your Turn.');
+	await askBackend(ada.page, 'testPlayers:endTurnIn', { code, seconds: 0 });
+	await expect(news(ada.page)).toContainText('You missed a Turn.');
+	await goOn([ben]);
+	await expect(news(ada.page)).toContainText('You missed your last Turn.');
+	await expect(tip(ada.page)).toHaveCount(0);
+	await goOn([ada]);
+	await goOn([ben]);
+	await expect(tip(ada.page)).toContainText('Your Turn. One number in any empty cell.');
+});
+
+test('a tip waits while the player looks at something else', async ({ page, browser }) => {
+	const { players } = await startMatch(browser, { page, count: 3, Size: '6×6', hasTips: true });
+	const { page: ben } = players[1];
+	const text = 'Turns. Whoever is in front plays. After comes a new Round, in a new order.';
+	await expect(tip(ben)).toHaveText(text);
+	await line(ben).first().click();
+	await expect(news(ben)).toContainText('Score 0');
+	await expect(tip(ben)).toHaveCount(0);
+	// Longer than a tip stays
+	await ben.waitForTimeout(7500);
+	await line(ben).first().click();
+	await expect(tip(ben)).toHaveText(text);
+	await expect(tip(ben)).toBeHidden({ timeout: 9000 });
+});
+
+test('the tips of a Survival say what a Mistake costs', async ({ page, browser }) => {
+	const choices = { Size: '6×6', Kind: 'Survival', Lives: '3 Lives', hasTips: true };
+	const { players } = await startMatch(browser, { page, ...choices });
+	const [ada] = players;
+	await expect(tip(ada.page)).toContainText('wrong is −1 and costs a Life.');
+	await goOn([ada], 1, false);
+	await expect(tip(ada.page)).toContainText('It costs 1 point and a Life.');
 });
 
 test('the tip about the Extra Move goes along through all steps', async ({ page, browser }) => {
@@ -95,28 +136,27 @@ test('the tip about the Extra Move goes along through all steps', async ({ page,
 	await expect(news(ada.page)).not.toContainText('Right!');
 });
 
-test('no tip gets in the way of the Recap', async ({ page, browser }) => {
+test('the Recap comes before all tips, also about what it shows', async ({ page, browser }) => {
 	const { players, path } = await startMatch(browser, { page, Size: '6×6', hasTips: true });
 	const [ada, ben] = players;
 	await goOn(players, 3);
 	await press(ada.page, 'Back to your Matches');
 	await expect(heading(ada.page)).toHaveText('Matches');
-	await goOn([ben]);
+	await goOn([ben], 1, false);
 
 	const recap = ada.page.getByRole('region', { name: 'Recap' });
 	await ada.page.goto(path);
-	await expect(recap).toContainText('+1');
+	await expect(recap).toContainText('−1');
 	expect(await tip(ada.page).count()).toBe(0);
 	await expect(recap).toBeHidden();
 	await expect(tip(ada.page)).toContainText('Extra Move. You can fill 2 cells');
+	await goOn([ada]);
+	await expect(tip(ada.page)).toContainText('Mistake. It costs 1 point.');
 });
 
 for (const [marks, text] of [
 	['Secret', 'Pencil Marks. Only you see them, and they are free at any time.'],
-	[
-		'Open',
-		'Open Pencil Marks take your Turn, and everyone sees them. Next time, you have to enter a number.'
-	]
+	['Open', 'Open Pencil Marks take your Turn, and everyone sees them. Next time, enter a number.']
 ]) {
 	test(`${marks} Pencil Marks are explained at the first tap`, async ({ page, browser }) => {
 		const { players } = await startMatch(browser, {
@@ -133,7 +173,8 @@ for (const [marks, text] of [
 		await expect(tip(ada.page)).toHaveText(text);
 		expect(await boardTop(ada.page)).toBe(top);
 		await marksKey(ada.page).click();
-		await expect(tip(ada.page)).toHaveCount(0);
+		// The player has not played yet
+		await expect(tip(ada.page)).toContainText('Your Turn.');
 	});
 }
 
@@ -187,8 +228,14 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
 		await page.goto(path);
 		await press(page, 'How a Match works');
 		await expect(rules(page)).toBeVisible();
-		if (reducedMotion === 'reduce') expect(await moved()).toEqual([]);
-		else await expect.poll(moved).toContain('transform');
+		const pictures = await rules(page).evaluate((window) => {
+			const all = window.getAnimations({ subtree: true });
+			return all.filter(({ effect }) => effect!.getTiming().iterations === Infinity).length;
+		});
+		if (reducedMotion === 'reduce') {
+			expect(pictures).toBe(0);
+			expect(await moved()).toEqual([]);
+		} else expect(pictures).toBeGreaterThan(10);
 	});
 }
 

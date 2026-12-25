@@ -237,7 +237,9 @@ Says nothing to a screen reader, because the text next to it says the same.
 
 	@media (prefers-reduced-motion: no-preference) {
 		[data-at] {
-			animation: 6s infinite;
+			/* Without a name, the build would turn the short form into "none" */
+			animation-duration: 6s;
+			animation-iteration-count: infinite;
 		}
 		[data-at='1'] {
 			animation-name: first;

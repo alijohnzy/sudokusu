@@ -23,7 +23,9 @@ end it is the final ranking.
 		const all = [...players.keys()];
 		if (current !== null) {
 			const out = all.filter((i) => now.players[i].out);
-			return [...now.toPlay, NEW_ORDER, ...now.played, ...out];
+			// Two players simply take turns
+			const next = game.stillIn > 2 ? [NEW_ORDER] : [];
+			return [...now.toPlay, ...next, ...now.played, ...out];
 		}
 		const places = placesIn(now);
 		return all.sort((a, b) => places[a] - places[b]);

@@ -174,8 +174,10 @@ export class MatchGame {
 		return steps > before ? steps : null;
 	});
 
-	/** Nobody is looking, or we do not know yet what they have missed. */
-	isAway = $derived(this.#left !== null);
+	/** Whether the page shows how the Match stands, and somebody is looking */
+	isNow = $derived.by(() => this.isKnown && this.#left === null && this.film.at === null);
+	/** How many still take part */
+	stillIn = $derived(this.now.players.filter(({ out }) => !out).length);
 	tips = new Tips(this);
 
 	/** For an effect. What a player did on another device is here when they come back to this one. */

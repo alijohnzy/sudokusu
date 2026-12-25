@@ -202,6 +202,7 @@ There are eight routes for the game, all with `ssr = false`. Everything they sho
 - A timer ends each Turn (`turns.timeUp`). A Turn can take days, so its name and arguments have to stay. When it runs much too late, the backend was away, and the Turn starts again. `matches.keepUp` runs every 5 minutes, for Turns whose timer got lost and for everything that goes away after a while.
 - **The owner's switch** (`matchSwitch.ts`): `bun run convex run owner:setMatches '{"state":"paused"}'`, or `open`, `no new` and `closed`. It is closed until somebody opens it, but open for test players. `owner:closeMatch` ends one that is broken.
 - **The page of a Match** (`MatchPage.svelte`, `ts/match.svelte.ts`) is the Invite, the running Match and its end. `LiveMatch` has what the backend says about it, and what a player does before the start.
+- **What a player taps before the start** (Join, Start) stays in one place on the Invite, however many others join. In a group, everybody taps at the same moment, and a tap on a button that moves away gets lost.
 - **The board of a running Match** (`RunningMatch.svelte`, `ts/matchGame.svelte.ts`, `e2e/online/match.test.ts`). `MatchGame` turns what the backend says into what the board shows, and has what the player prepares. A move can be prepared while others play, so what a player picked stays until it is no longer possible, and `missing` says what is in the way of Enter.
   - The device never shows a move before the backend has answered, because only the backend knows whether it is correct.
   - A Turn ends 2 seconds early on the screen (`utils/turnClock.svelte.ts`), so that a number from the last moment still arrives in time.
@@ -217,7 +218,7 @@ There are eight routes for the game, all with `ssr = false`. Everything they sho
   - Whether there are Matches at all is in `src/lib/hasMatches.svelte.ts`. It comes along with `daily.today`, because a question of its own would cost more, and with a Match that somebody opens from a link. Pages that would otherwise not exist yet ask with `askForMatches`.
   - What the page knows belongs to one sign-in: `ts/matches.svelte.ts` forgets it as soon as there is another connection.
 - **Tips** (`ts/tips.svelte.ts`, `MatchTip.svelte`, `e2e/online/tips.test.ts`) explain each rule of a Match the first time it matters, in the place of the news. `Tips` decides which one, and `frame` marks what it is about. A tip is two lines high at most, also at 360 pixels, so that the board never moves.
-  - A tip only counts as shown once there was time to read it. The ones about the own Turn count once the player has played.
+  - A tip only counts as read once there was time for it on the screen. The ones about the own Turn count once the player has played, so not after a Missed Turn.
   - A tap on a tip opens "How a Match works" (`MatchRules.svelte`), which has only the rules of this Match. A new rule needs an entry there and a picture in `RulePicture.svelte`.
   - Browser tests start without tips, unless they ask `startMatch` for `hasTips`.
 - **"Report a Nickname"** in the menu of a Match opens an email to the address in `src/lib/contact.ts`. The game does not save who reported whom.

@@ -1,4 +1,5 @@
 import { untrack } from 'svelte';
+import { on } from 'svelte/events';
 import { hasExtraMove } from '#lib/rules/match.ts';
 import type { MatchGame } from './matchGame.svelte.ts';
 
@@ -8,126 +9,142 @@ export type TipName =
 /** The part of the screen that a tip is about */
 type TipTarget = 'board' | 'extra move' | 'marks' | 'numbers' | 'players';
 
-const FRAME = 'rounded-md outline-3 outline-offset-2 outline-blue-600 dark:outline-blue-400';
+const FRAME = 'rounded-md outline-3 outline-blue-600 dark:outline-blue-400';
 
-/** The tips that this device has shown. Nothing about them goes to the account. */
-const SEEN = 'match-tips';
+/** The tips that this device does not show again. Nothing about them goes to the account. */
+const READ = 'match-tips';
 /** How long a tip stays while others play, in milliseconds */
 const TIME = 7000;
 /** One that had to go earlier than this comes again. */
 const SHORTEST = 2500;
 
-const seenBefore = (): TipName[] => JSON.parse(localStorage.getItem(SEEN) ?? '[]');
+const readBefore = (): TipName[] => JSON.parse(localStorage.getItem(READ) ?? '[]');
+
+/** These stay until the player has played, and only then they count as read. */
+const isAboutTurn = (name: TipName | null) => name === 'turn' || name === 'extra';
 
 /**
  * Explains each rule of a Match the first time it matters, once per device. There is never more than
- * one tip, and nobody has to tap it away: on the player's own Turn it stays until they have played.
+ * one tip, and nobody has to tap it away.
  */
 export class Tips {
-	#name: TipName | null = $state(null);
-	/** Also those that did not stay long enough to count, while they are on the screen */
-	#known = seenBefore();
-	/** The own Turn in which the tip came, or null while others play */
-	#turn: number | null = null;
-	#since = 0;
-	/** How many Steps there were at the last tip about others. The next one waits for a new Step. */
+	#read = $state.raw(readBefore());
+	/** What has happened in front of the player, with the newest first */
+	#met: TipName[] = [];
+	/** The tip about what others do or what has happened */
+	#passing: TipName | null = $state(null);
+	/** How many Steps there were when it came. The next one waits for a new Step. */
 	#steps = -1;
+
+	/** The tip at the last look, how long the player could read it before that, and since when now */
+	#before: TipName | null = null;
+	#time = 0;
+	#since: number | null = null;
 	#timer: ReturnType<typeof setTimeout> | undefined;
+	/** The own Turn in which the player saw a tip about it */
+	#turn: { name: TipName; turn: number } | null = null;
 
 	constructor(private game: MatchGame) {}
 
-	/** The own Turn, or null */
-	#ownTurn = $derived.by(() => (this.game.isMyTurn ? this.game.now.turn : null));
 	/** Something else is more important now, or the player does not take part. */
 	#isQuiet = $derived.by(() => {
 		const { game } = this;
-		const { mine, film, missing } = game;
-		if (!game.isKnown || game.isAway || !game.isPlaying || game.isWaiting) return true;
-		if (film.at !== null || missing === 'connection' || missing === 'break') return true;
-		return game.isMyTurn && (mine.missedLast || mine.owesNumber);
+		const { mine, missing } = game;
+		if (!game.isNow || !game.isPlaying || game.isWaiting) return true;
+		if (missing === 'connection' || missing === 'break') return true;
+		return mine.missedLast || (game.isMyTurn && mine.owesNumber);
 	});
-	#marksTip: TipName = $derived.by(() => (this.game.now.hasOpenMarks ? 'open' : 'secret'));
 
 	/** What the player can do now, with the most important first */
 	#own = $derived.by(() => {
-		const { isMyTurn, isMarking, mine } = this.game;
+		const { isMyTurn, isMarking, mine, now } = this.game;
 		const tips: TipName[] = [];
+		if (isMarking) tips.push(now.hasOpenMarks ? 'open' : 'secret');
 		if (isMyTurn) tips.push('turn');
-		if (isMyTurn && hasExtraMove(mine)) tips.push('extra');
-		if (isMarking) tips.push(this.#marksTip);
-		return tips;
+		if (isMyTurn && (hasExtraMove(mine) || now.second !== null)) tips.push('extra');
+		return tips.find(this.#isNew) ?? null;
 	});
-	/** What others do, and what has just happened */
-	#others = $derived.by(() => {
-		const { last, news, settings } = this.game;
-		const tips: TipName[] = [];
-		if (news && last?.type === 'number') {
-			if (!last.isCorrect) tips.push('mistake');
-			else if (last.opened.length) tips.push('combo');
-		}
-		if (settings.symbols) tips.push('symbols');
-		return [...tips, 'order' as const];
-	});
+	#isNew = (name: TipName) => !this.#read.includes(name);
 
-	/** For an effect */
-	keepUp = (): void => {
-		const isQuiet = this.#isQuiet;
-		const turn = this.#ownTurn;
-		const { steps, isMarking } = this.game;
-		const [own, others] = [this.#own, this.#others];
+	#tip = $derived.by(() => {
+		if (this.#isQuiet) return null;
+		return this.#own ?? (this.game.isMyTurn ? null : this.#passing);
+	});
+	/** What the player has just asked for with a tap comes first. */
+	#isAsked = $derived.by(() => {
+		const { person, asked, now } = this.game;
+		if (person !== null) return true;
+		return asked !== null && (now.filledBy[asked] !== null || now.marks[asked].length > 0);
+	});
+	#hasPlace = $derived.by(() => !this.#isAsked && !this.game.match.problem);
+	/** The tip on the screen */
+	shown = $derived(this.#hasPlace ? this.#tip : null);
+
+	/** For an effect. A window can cover the tip, and then nobody reads it. */
+	keepUp = (isCovered: boolean): void => {
+		const { game } = this;
+		const { isNow, isMyTurn, isOver, steps, last, news, now, mine } = game;
+		const name = this.#tip;
+		const canRead = this.#hasPlace && !isCovered;
+		const isFree = canRead && !name && !this.#isQuiet && !isMyTurn;
 		untrack(() => {
-			const isAboutMarks = this.#name === this.#marksTip;
-			if (isQuiet || turn !== this.#turn || (isAboutMarks && !isMarking)) this.#end();
-			if (isQuiet) return;
-			const isNew = (name: TipName) => !this.#known.includes(name);
-			const next = own.find(isNew);
-			if (next) return this.#start(next);
-			if (this.#name || turn !== null || steps === this.#steps) return;
-			const other = others.find(isNew);
-			if (!other) return;
-			this.#steps = steps;
-			this.#start(other);
+			if (news !== null && last?.type === 'number') {
+				if (!last.isCorrect) this.#meet('mistake');
+				else if (last.opened.length) this.#meet('combo');
+			}
+			this.#watch(name, canRead, !isMyTurn);
+
+			if (this.#turn && isNow && (now.turn !== this.#turn.turn || isOver)) {
+				const hasPlayed = isOver ? last?.player === game.me : !mine.missedLast;
+				if (hasPlayed) this.#remember(this.#turn.name);
+				this.#turn = null;
+			}
+			if (name && canRead && isAboutTurn(name)) this.#turn = { name, turn: now.turn };
+
+			if (!isFree || steps === this.#steps) return;
+			const others = [...this.#met, ...(game.settings.symbols ? ['symbols' as const] : [])];
+			this.#passing = [...others, 'order' as const].find(this.#isNew) ?? null;
+			if (this.#passing) this.#steps = steps;
 		});
 	};
 
-	/** For an effect */
-	open = () => () => this.#end();
-
-	#start(name: TipName): void {
-		// Something better to know came, and this one has been there
-		if (this.#name) this.#remember(this.#name);
-		clearTimeout(this.#timer);
-		this.#name = name;
-		this.#known = [...this.#known, name];
-		this.#turn = this.game.isMyTurn ? this.game.now.turn : null;
-		this.#since = performance.now();
-		if (this.#turn === null) this.#timer = setTimeout(() => this.#end(), TIME);
+	#meet(name: TipName): void {
+		this.#met = [name, ...this.#met.filter((other) => other !== name)];
 	}
 
-	#end(): void {
-		const name = this.#name;
-		if (!name) return;
+	/** Counts how long the player could read the tip, and lets it go by itself while others play. */
+	#watch(name: TipName | null, canRead: boolean, isPassing: boolean): void {
 		clearTimeout(this.#timer);
-		this.#name = null;
-		const hasPlayed = this.#turn !== null && this.game.now.turn !== this.#turn;
-		const waitsForTurn = name === 'turn' || name === 'extra';
-		const wasThere = !waitsForTurn && performance.now() - this.#since >= SHORTEST;
-		if (hasPlayed || wasThere) this.#remember(name);
-		else this.#known = this.#known.filter((known) => known !== name);
+		if (this.#since !== null) this.#time += performance.now() - this.#since;
+		if (name !== this.#before) {
+			const before = this.#before;
+			if (before && !isAboutTurn(before) && this.#time >= SHORTEST) this.#remember(before);
+			if (before === this.#passing) this.#passing = null;
+			this.#time = 0;
+			this.#before = name;
+		}
+		this.#since = name && canRead ? performance.now() : null;
+		if (this.#since !== null && isPassing && !isAboutTurn(name))
+			this.#timer = setTimeout(() => this.#remember(name!), TIME - this.#time);
 	}
 
-	/** Another tab can have shown others. */
 	#remember(name: TipName): void {
-		const others = seenBefore().filter((seen) => seen !== name);
-		localStorage.setItem(SEEN, JSON.stringify([...others, name]));
+		// Another tab can have shown others
+		this.#read = [...readBefore().filter((read) => read !== name), name];
+		localStorage.setItem(READ, JSON.stringify(this.#read));
+		if (name === this.#passing) this.#passing = null;
 	}
 
-	/** The tip on the screen. What the player has just asked for with a tap comes first. */
-	shown = $derived.by(() => {
-		const { match, person, asked, now } = this.game;
-		const isAsked = person !== null || (asked !== null && now.filledBy[asked] !== null);
-		return isAsked || match.problem ? null : this.#name;
-	});
+	/** For an effect */
+	open = (): (() => void) => {
+		const stop = on(window, 'storage', ({ key }) => {
+			if (key === READ) this.#read = readBefore();
+		});
+		return () => {
+			stop();
+			this.#watch(null, false, false);
+		};
+	};
 
 	#target: TipTarget | null = $derived.by(() => {
 		const { game } = this;
@@ -149,6 +166,9 @@ export class Tips {
 				return null;
 		}
 	});
-	/** The blue frame around what the tip is about */
-	frame = (target: TipTarget): string => (target === this.#target ? FRAME : '');
+	/** The blue frame around what the tip is about. The players are close to its text. */
+	frame = (target: TipTarget): string => {
+		if (target !== this.#target) return '';
+		return `${FRAME} ${target === 'players' ? 'outline-offset-0' : 'outline-offset-2'}`;
+	};
 }

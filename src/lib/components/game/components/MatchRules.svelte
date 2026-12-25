@@ -18,7 +18,7 @@
 			{
 				rule: 'score',
 				name: 'Score',
-				text: '+1 for every right number, −1 for a wrong one. When the board is full, the highest Score wins.'
+				text: '+1 for every right number, −1 for a wrong one. When the board is full, the highest Score wins, and the biggest Combo decides a tie.'
 			}
 		];
 		if (lives)
@@ -59,7 +59,7 @@
 		all.push({
 			rule: 'time',
 			name: 'Time',
-			text: `${timeName(seconds)} per Turn. If you miss 2 Turns in a row, you are out.`
+			text: `${timeName(seconds)} per Turn. If you miss 2 Turns in a row, you are out.${lives ? '' : ' The last one left wins.'}`
 		});
 		return all;
 	});
@@ -79,11 +79,10 @@
 				<p class="text-sm">
 					{text}
 					{#if rule === 'turns'}
-						After
+						With 3 or more players, a new Round with a new order comes after
 						<span class="inline-block w-4 align-text-bottom">
 							<OrderSign label="the sign for a new order" />
-						</span>
-						comes a new Round, in a new order.
+						</span>.
 					{/if}
 				</p>
 			</div>
