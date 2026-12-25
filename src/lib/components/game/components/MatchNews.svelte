@@ -6,7 +6,7 @@ One line below the players: what happened last, what the player has just asked f
 	import { notifications } from '#lib/notifications.svelte.ts';
 	import { isQuick } from '#lib/rules/matchSettings.ts';
 	import type { MatchGame } from '../ts/matchGame.svelte.ts';
-	import { endName, momentName } from '../utils/matchWords.ts';
+	import { endName, headToHeadName, momentName } from '../utils/matchWords.ts';
 	import MatchTip from './MatchTip.svelte';
 	import Sign from './Sign.svelte';
 	import TellMe from './TellMe.svelte';
@@ -68,8 +68,12 @@ One line below the players: what happened last, what the player has just asked f
 				Matches are having a short break. This Turn starts again afterwards.
 			{:else if person !== null}
 				{@const { score, biggestCombo, mistakes } = now.players[person]}
+				{@const headToHead = game.headToHead(person)}
 				{@render name(person)}: Score {score}, biggest Combo {biggestCombo}, {mistakes || 'no'}
 				{mistakes === 1 ? 'Mistake' : 'Mistakes'}
+				{#if headToHead}
+					<span class="block">{headToHeadName(headToHead, game.nameOf(person))}</span>
+				{/if}
 			{:else if filledBy !== null}
 				{@render name(filledBy)} entered this{turn ? ` in Turn ${turn}` : ''}
 			{:else if isMyTurn && mine.missedLast}
@@ -101,7 +105,7 @@ One line below the players: what happened last, what the player has just asked f
 				{/if}
 			{/if}
 		</p>
-		{#if game.canShowAgain && match.isReachable && !tip}
+		{#if game.canShowAgain && match.isReachable && !tip && person === null}
 			<button
 				class="ml-2 min-h-10 flex-none px-1 text-blue-700 underline dark:text-blue-300"
 				onclick={game.showAgain}

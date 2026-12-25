@@ -194,7 +194,7 @@ There are eight routes for the game, all with `ssr = false`. Everything they sho
 - A month is over when the boards of the next one open, so its ranking is final. The Streak only shows for this month, because it goes on.
 - It looks like a Leaderboard: both use `RankedList.svelte` for the rows and `JoinList.svelte` for the way onto the list.
 
-**Matches** (`src/lib/rules/match.ts`) follow [the spec](https://github.com/alijohnzy/sudokusu/issues/78), which opens them in three parts. The extras, such as the Head-to-Head, are not open yet. Until then, their steps go live without players seeing anything.
+**Matches** (`src/lib/rules/match.ts`) follow [the spec](https://github.com/alijohnzy/sudokusu/issues/78), which opens them in three parts. The extras (finished Matches, "Played with" and the Head-to-Head) are not open yet, so players see nothing of them.
 
 - Only the server calls `play`, because only it knows the solution. It answers with a `Step`, which says everything that happened and is saved. `after` adds a Step to a Match, and is all that a device needs.
 - So a device never knows why something happened, only what. Keep it that way: a running Match keeps the rules it started with, also when they change.
@@ -203,7 +203,7 @@ There are eight routes for the game, all with `ssr = false`. Everything they sho
 - **In the backend**, `matches.ts` has everything before the start and after the end, and `turns.ts` the playing. `matches` holds what rarely changes, and `matchGames` what every Turn changes. Keep them apart: a page asks again for everything that shares a row with a change, and every answer counts as a call.
 - **Secrets have tables of their own**: `matchSolutions`, which no query may read, and `matchMarks`, only for their player.
 - A timer ends each Turn (`turns.timeUp`). A Turn can take days, so its name and arguments have to stay. When it runs much too late, the backend was away, and the Turn starts again. `matches.keepUp` runs every 5 minutes, for Turns whose timer got lost and for everything that goes away after a while.
-- **The owner's switch** (`matchSwitch.ts`): `bun run convex run owner:setMatches '{"state":"paused"}'`, or `open`, `no new` and `closed`. It is closed until somebody opens it, but open for test players. `owner:closeMatch` ends one that is broken.
+- **The owner's switch** (`matchSwitch.ts`): `bun run convex run owner:setMatches '{"state":"paused"}'`, or `open`, `no new` and `closed`. It is closed until somebody opens it, but open for test players. `'{"hasExtras":true}'` opens the extras, which work the same way. `owner:closeMatch` ends one that is broken.
 - **Matches stop before the free plan of Convex is used up.** Its tightest limit is 1 GB of database traffic a month for everything online, reads and writes together. So every Match that starts adds an estimate, and nobody can start one after 600 MB (`mostTraffic` of the switch). A Turn moves the whole board to everyone, so think about bytes before you store or read more in it.
 - **The page of a Match** (`MatchPage.svelte`, `ts/match.svelte.ts`) is the Invite, the running Match and its end. `LiveMatch` has what the backend says about it, and what a player does before the start.
 - **What a player taps before the start** (Join, Start) stays in one place on the Invite, however many others join. In a group, everybody taps at the same moment, and a tap on a button that moves away gets lost.
@@ -221,6 +221,11 @@ There are eight routes for the game, all with `ssr = false`. Everything they sho
   - `isListed` in `matchPlaces` says what is on the page of a player, so that the backend does not read every old Match. `hasTurn` is there for `matches.waiting`, the number in the title of the tab. That one is live on every page, so it only reads the places that have the Turn: "I am here" writes to the others every 10 seconds.
   - Whether there are Matches at all is in `src/lib/hasMatches.svelte.ts`. It comes along with `daily.today`, because a question of its own would cost more, and with a Match that somebody opens from a link. Pages that would otherwise not exist yet ask with `askForMatches`.
   - What the page knows belongs to one sign-in: `ts/matches.svelte.ts` forgets it as soon as there is another connection.
+- **What stays of a finished Match** (`src/convex/headToHead.ts` counts, `finishedMatches.ts` answers, `e2e/online/finished.test.ts`). Pages ask for it once, and it is never live.
+  - Everything about a Match goes away 30 days after its end. Only its row in `matchRankings` stays, which is made at the end, so those rows are also the list of finished Matches in their order.
+  - The end counts for each player once they have seen it, on their own rows only (`countMatch`). Before that, no answer may say who won: `winners` in the list of finished Matches is null.
+  - `FinishedMatches.svelte` and `PlayedWith.svelte` share `LookUpPage.svelte`, which asks for more rows when the player wants them. `MatchRow.svelte` is a Match in a list, also on the Matches page.
+  - In a Match, `MatchGame.compare` asks for the Head-to-Head only when it has a place on the screen: after a tap on a player, and at the end with two players. After the end it waits until this Match counts, so that nobody reads an old number.
 - **Tips** (`ts/tips.svelte.ts`, `MatchTip.svelte`, `e2e/online/tips.test.ts`) explain each rule of a Match the first time it matters, in the place of the news. `Tips` decides which one, and `frame` marks what it is about. A tip is two lines high at most, also at 360 pixels, so that the board never moves.
   - A tip only counts as read once there was time for it on the screen. The ones about the own Turn count once the player has played, so not after a Missed Turn.
   - A tap on a tip opens "How a Match works" (`MatchRules.svelte`), which has only the rules of this Match. A new rule needs an entry there and a picture in `RulePicture.svelte`.

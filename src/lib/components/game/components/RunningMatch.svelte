@@ -30,12 +30,15 @@ A Match after its start: the players, the board that they share, and the keys.
 		match,
 		shown,
 		settings,
-		board
+		board,
+		back
 	}: {
 		match: LiveMatch;
 		shown: ShownMatch;
 		settings: MatchSettings;
 		board: LiveBoard;
+		/** The page that the player came from */
+		back: '/match' | '/match/finished';
 	} = $props();
 
 	const game = untrack(() => new MatchGame(match, settings, () => ({ shown, board })));
@@ -47,6 +50,7 @@ A Match after its start: the players, the board that they share, and the keys.
 	$effect(game.open);
 	$effect(game.keepTime);
 	$effect(game.keepLooking);
+	$effect(game.compare);
 	$effect(() => game.tips.keepUp(menu !== 'closed'));
 	$effect(game.tips.open);
 	// Nobody touches the screen while seven others play, and a phone that sleeps misses the Turn
@@ -137,7 +141,11 @@ A Match after its start: the players, the board that they share, and the keys.
 >
 	<main class="mx-auto max-w-[500px]">
 		<header class="flex items-center justify-between">
-			<button class={corner} aria-label="Back to your Matches" onclick={() => travel('/match')}>
+			<button
+				class={corner}
+				aria-label="Back to {back === '/match' ? 'your' : 'finished'} Matches"
+				onclick={() => travel(back)}
+			>
 				‹
 			</button>
 			<h1 class="font-bold">{matchName(settings)}</h1>

@@ -35,7 +35,8 @@ export async function readSwitch(ctx: QueryCtx) {
 	// Players see nothing of Matches until the owner opens them. Tests play very many in a month.
 	const isTest = env.TEST_PLAYERS === 'yes';
 	const state: Switch = isTest ? 'open' : 'closed';
-	return { state, resumed: 0, mostTraffic: isTest ? Infinity : MOST_TRAFFIC, ...row };
+	const mostTraffic = isTest ? Infinity : MOST_TRAFFIC;
+	return { state, resumed: 0, mostTraffic, hasExtras: isTest, ...row };
 }
 
 /** Whether players can move, and Turns end */

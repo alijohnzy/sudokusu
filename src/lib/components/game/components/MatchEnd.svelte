@@ -6,7 +6,7 @@ The end of a Match: who won, the final ranking, and the way to the next one.
 	import { untrack } from 'svelte';
 	import { placesIn, type Standing } from '#lib/rules/match.ts';
 	import type { MatchGame } from '../ts/matchGame.svelte.ts';
-	import { endName, livesName } from '../utils/matchWords.ts';
+	import { endName, headToHeadName, livesName } from '../utils/matchWords.ts';
 	import { ordinal } from '../utils/ordinal.ts';
 	import { travel } from '../utils/travel';
 	import { Wish } from '../utils/wish.svelte.ts';
@@ -34,6 +34,10 @@ The end of a Match: who won, the final ranking, and the way to the next one.
 
 	const WHY = { lives: 'No Lives left', missed: 'Stopped playing', left: 'Left' };
 	const describe = ({ out }: Standing) => (out ? `${WHY[out.why]}, Turn ${out.turn}` : '');
+
+	/** With two players, there is room for the Head-to-Head. */
+	const other = $derived(game.isDuel ? 1 - me : null);
+	const headToHead = $derived(other === null ? null : game.headToHead(other));
 
 	const open = (code: string) => travel(`/match/${code}`);
 	// Somebody can have hidden their name since the start
@@ -101,6 +105,13 @@ The end of a Match: who won, the final ranking, and the way to the next one.
 			</li>
 		{/each}
 	</ol>
+
+	{#if other !== null}
+		<!-- It comes a moment later, and nothing moves then -->
+		<p class="mt-4 min-h-6 font-bold wrap-anywhere">
+			{headToHead && headToHeadName(headToHead, game.nameOf(other))}
+		</p>
+	{/if}
 
 	<button class="{outlined} mt-5" onclick={game.watchAll}>Watch the whole Match</button>
 </section>

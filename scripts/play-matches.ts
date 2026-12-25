@@ -12,6 +12,7 @@ import {
 	hasExtraMove,
 	momentsOf,
 	MOST_PLAYERS,
+	placesIn,
 	type Match,
 	type Move
 } from '../src/lib/rules/match.ts';
@@ -173,6 +174,10 @@ class Player {
 	close = () => this.#client!.close();
 }
 
+/** Whether the account of this player still exists */
+const shownAt = (list: FunctionReturnType<typeof api.finishedMatches.list>, player: number) =>
+	!list?.page[0]?.players[player].isDeleted;
+
 async function playMatch(id: number): Promise<{ calls: number; players: number; steps: number }> {
 	const size = pick(MATCH_SIZES);
 	const count = 2 + Math.floor(Math.random() * (MOST_PLAYERS[size] - 1));
@@ -264,6 +269,22 @@ async function playMatch(id: number): Promise<{ calls: number; players: number; 
 	await checkList(false);
 	await Promise.all(stay().map((player) => player.call(api.turns.watched, { code, steps })));
 	await checkList(true);
+	await Promise.all(
+		stay().map(async (player) => {
+			const paginationOpts = { numItems: 1, cursor: null };
+			const finished = await player.ask(api.finishedMatches.list, { paginationOpts });
+			const between = (await player.ask(api.finishedMatches.headToHeads, { code }))!;
+			const mine = placesIn(game)[player.number];
+			// It is the first Match of everyone here
+			const isRight = placesIn(game).every((place, i) => {
+				const isKnown = i !== player.number && game.winners!.length && shownAt(finished, i);
+				const counted = { ahead: Number(mine < place), behind: Number(mine > place) };
+				return Bun.deepEquals(between[i], isKnown ? counted : null);
+			});
+			if (!isRight || !Bun.deepEquals(finished!.page[0]?.winners, game.winners))
+				problems.push(`${code}: ${player.number} reads something wrong about the end`);
+		})
+	);
 	await Promise.all(stay().map((player) => player.close()));
 	const calls = players.reduce((sum, player) => sum + player.calls, 0);
 	return { calls, players: count, steps };
