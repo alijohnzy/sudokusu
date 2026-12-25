@@ -117,6 +117,8 @@ There are five routes for the game, all with `ssr = false`. Everything they show
 - **The game has a backend only when `PUBLIC_CONVEX_URL` is set**, which is read when the site is served. The live site does not set it, so nobody can sign in there yet. When that changes, the privacy page has to have the right date and the right place of the servers. About, Privacy and What's new say more on a site with a backend.
 - `src/convex/convex.config.ts` lists the settings that the backend itself needs.
 - **The live backend** is on Convex's cloud in Ireland until it moves to the owner's server. `bun run deploy:backend` updates it. Vercel does that before it builds the live site, because only there `CONVEX_DEPLOY_KEY` is set. So a change to the backend has to work with the site from before it too.
+- **A copy of everything in the live backend** is made once a day by `scripts/backup.ts`, on a computer of the owner and with a copy of the script there. It needs a deploy key that can make backups. Without a new copy for a day, that computer says so.
+  - To go back to a copy: `bun run convex import --replace-all <file> --deployment <name>`. Everything since the copy is lost. The settings of the backend are not in it, and players who deleted their account since then have to be deleted again.
 - **Test players** (`testPlayers.ts`) sign in with any name and no password. They only work while `TEST_PLAYERS` is `yes`, and `deploy:backend` leaves that file out of the live backend.
 - `limits.ts` has everything that can be done only so often.
 - **An account that nobody has used for three years is removed** (`removeUnused`). The game calls `visit` when a signed-in player opens it. Only the month is saved, and it counts once it is over.
