@@ -99,7 +99,7 @@ date at the end too. A site with a backend says more, see src/env.ts.
 		<a href="https://vercel.com/legal/privacy-notice">privacy notice</a>.
 	</p>
 	{#if PUBLIC_CONVEX_URL}
-		<!-- Before the backend goes live: check where its servers are -->
+		<!-- When the backend moves: change where its servers are -->
 		<p>
 			Accounts, the Levels of the day and all lists are on the servers of Convex, another company in
 			the United States. These servers are in Ireland. The game asks them for the lists also when
