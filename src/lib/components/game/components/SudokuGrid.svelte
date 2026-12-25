@@ -60,12 +60,28 @@ The board of any game. It shows the cells that it gets and knows no rules.
 	$effect.pre(() => {
 		if (!isPaused) isAppearing = true;
 	});
-	function skip() {
+	function skip({ target }: Event) {
 		isAppearing = false;
 		skipped = glow;
+		// A number between two taps on a cell
+		if (!(target instanceof Element && target.closest('[data-cell]'))) lastTap = null;
 	}
 
 	const cellID = ({ x, y }: Position) => size * (y - 1) + x;
+
+	/** The longest time between the two taps of a double tap, in milliseconds */
+	const DOUBLE_TAP = 400;
+	let lastTap: { id: number; time: number } | null = null;
+	/** Without "dblclick", because phones also send that for quick taps on two cells near each other */
+	function tap(cell: Cell, time: number) {
+		const id = cellID(cell);
+		// The first tap can also have chosen the cell for a second number, without selecting it
+		const isDouble = cell === selected && lastTap?.id === id && time - lastTap.time < DOUBLE_TAP;
+		lastTap = isDouble ? null : { id, time };
+		onCellClick(cell);
+		if (isDouble) onToggleGuess();
+	}
+
 	const isSameBox = (a: Position, b: Position) =>
 		Math.ceil(a.x / box.width) === Math.ceil(b.x / box.width) &&
 		Math.ceil(a.y / box.height) === Math.ceil(b.y / box.height);
@@ -146,8 +162,7 @@ The board of any game. It shows the cells that it gets and knows no rules.
 						: openWait}ms"
 					style:--open-wait="{openWait}ms"
 					style:--glow-wait="{glow?.lit.get(cell) ?? 0}ms"
-					onclick={() => onCellClick(cell)}
-					ondblclick={onToggleGuess}
+					onclick={({ timeStamp }) => tap(cell, timeStamp)}
 				>
 					{#if glow?.lit.has(cell)}
 						{#key glow}<span class="glow bg-green-300 dark:bg-green-700"></span>{/key}

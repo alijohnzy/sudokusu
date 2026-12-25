@@ -29,7 +29,7 @@ export const TUTORIAL_STEPS: {
 	{
 		title: 'Taking Notes',
 		message:
-			'Not sure which number goes here? Click the ? button (or press C) to enter multiple possibilities. Or you can double click the cells. Green border means guessing.',
+			'Not sure which number goes here? Click the pencil (or press C) to enter multiple possibilities. Or you can double click a cell. Green border means guessing.',
 		highlight: { type: 'button', target: 'guess-mode' }
 	},
 	{

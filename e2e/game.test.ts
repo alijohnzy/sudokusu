@@ -82,3 +82,43 @@ test('the number pad offers only what fits in the row, column and box', async ({
 	await key(2).click();
 	await expect.poll(offered).toEqual([1, 4]);
 });
+
+test.describe('with a finger', () => {
+	test.use({ hasTouch: true });
+
+	test('only two quick taps on the same cell change to Pencil Marks and back', async ({ page }) => {
+		await knowsTutorial(page);
+		await page.goto(LINK);
+		await startLevel(page);
+		const pencil = page.locator('[data-tutorial="guess-mode"]');
+		const cell = (await page.locator('[data-cell="1-1"]').boundingBox())!;
+		const border = cell.x + cell.width;
+		const tap = (x: number) => page.touchscreen.tap(x, cell.y + cell.height / 2);
+
+		// Close together, but on two cells. A phone calls this a double tap, even for cells far apart.
+		await tap(border - 6);
+		await tap(border + 6);
+		await expect(page.locator('[data-cell="2-1"]')).toHaveAttribute('aria-selected', 'true');
+		await expect(pencil).toHaveAttribute('aria-pressed', 'false');
+
+		// The second of them can be the first tap on its cell
+		await tap(border + 6);
+		await expect(pencil).toHaveAttribute('aria-pressed', 'true');
+		await tap(border - 6);
+		await tap(border - 6);
+		await expect(pencil).toHaveAttribute('aria-pressed', 'false');
+
+		// A number in between also starts anew
+		await tap(border + 6);
+		await page.locator('[data-numpad="2"]').tap();
+		await tap(border + 6);
+		await expect(pencil).toHaveAttribute('aria-pressed', 'false');
+
+		// Two slow taps are not a double tap
+		await page.waitForTimeout(600);
+		await tap(border + 6);
+		await page.waitForTimeout(600);
+		await tap(border + 6);
+		await expect(pencil).toHaveAttribute('aria-pressed', 'false');
+	});
+});
