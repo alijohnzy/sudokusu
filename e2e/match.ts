@@ -30,16 +30,17 @@ export const extraMove = (page: Page) =>
 export const enter = (page: Page) => page.locator('[data-area="keys"] button').last();
 
 /** Tips take the place of the news, so only their own tests want them. Call this before the page opens. */
-const knowsTips = (page: Page) =>
-	page.addInitScript(() => {
-		const all = 'turn extra open secret hints combo mistake symbols order';
-		localStorage.setItem('match-tips', JSON.stringify(all.split(' ')));
-	});
+const knowsTips = (page: Page, except: string[]) =>
+	page.addInitScript((except) => {
+		const all = 'turn extra open secret hints combo mistake symbols order'.split(' ');
+		localStorage.setItem('match-tips', JSON.stringify(all.filter((tip) => !except.includes(tip))));
+	}, except);
 
 interface Start {
 	count?: number;
 	page?: Page;
-	hasTips?: boolean;
+	/** Or only these tips */
+	hasTips?: boolean | string[];
 	/** Whether the test wants to move the clocks of the players on */
 	hasClocks?: boolean;
 	/** What the Creator chooses, by the name of the line */
@@ -54,7 +55,7 @@ export async function startMatch(
 	const players = await Promise.all(
 		Array.from({ length: count }, async (_, i) => {
 			const own = (i === 0 && page) || (await newPage(browser));
-			if (!hasTips) await knowsTips(own);
+			if (hasTips !== true) await knowsTips(own, hasTips || []);
 			if (hasClocks) await own.clock.install();
 			return newPlayer(browser, own);
 		})

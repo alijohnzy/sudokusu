@@ -16,7 +16,7 @@ export const vSettings = v.object({
 	seconds: v.number(),
 	/** Null for numbers */
 	symbols: orNull(v.string()),
-	/** Missing in Matches from before December 2026, and from devices with an older version of the game */
+	/** Missing in Matches from before 26 December 2026, and from devices with an older version of the game */
 	hasHints: v.optional(v.boolean())
 });
 

@@ -568,17 +568,16 @@ export class MatchGame {
 
 	/** For an effect. Only the own Turn has Hints, because nobody is stuck while others play. */
 	keepHinting = (): (() => void) | undefined => {
-		const { settings, isNow, isMyTurn, isWaiting } = this;
-		if (!settings.hasHints || !isNow || !isMyTurn || isWaiting) return;
+		const canPlay = this.match.isReachable && !this.#shown.isPaused && !this.isWaiting;
+		if (!this.settings.hasHints || !this.isNow || !this.isMyTurn || !canPlay) return;
 		return watchStuck((isStuck) => (this.#isStuck = isStuck));
 	};
-	/** The cells that blink: those where only one number fits, if the player can fill them now */
+	/** The cells that blink: those where only one number fits, and that the player can fill now */
 	hints = $derived.by(() => {
 		if (!this.#isStuck) return [];
-		const { now } = this;
-		return this.cells.filter(
-			({ index }) => isCertain(now, index) && (now.second === null || now.second === index)
-		);
+		const { now, second } = this;
+		const isNext = (cell: number) => (now.second === null ? cell !== second : cell === now.second);
+		return this.cells.filter(({ index }) => isNext(index) && isCertain(now, index));
 	});
 
 	// What the board shows

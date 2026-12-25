@@ -359,6 +359,7 @@ test('with Hints, the certain cells blink for a stuck player in their own Turn',
 	const shown = await readBoard(ada.page);
 	const certain = certainIn(shown);
 
+	await cells(ada.page).nth(certain[0]).click();
 	await wait(8000);
 	expect(await hints(ada.page)).toEqual([]);
 	await wait(2500);
@@ -376,25 +377,29 @@ test('with Hints, the certain cells blink for a stuck player in their own Turn',
 	expect(await hints(ada.page)).toEqual(certain);
 
 	// Ben did nothing all the time, but his Turn has only just begun
-	await play(ada.page, certain[0], shown.solution[certain[0]]);
+	const other = quietCells(shown).find((cell) => !certain.includes(cell))!;
+	await play(ada.page, other, shown.solution[other]);
 	await expect(news(ben.page)).toContainText('Your Turn.');
 	expect(await hints(ben.page)).toEqual([]);
-	const next = await readBoard(ben.page);
+	const next = certainIn(await readBoard(ben.page));
+	expect(next).toEqual(expect.arrayContaining(certain));
 	await wait(10_500);
-	expect(await hints(ben.page)).toEqual(certainIn(next));
+	expect(await hints(ben.page)).toEqual(next);
 	expect(await hints(ada.page)).toEqual([]);
 });
 
-test('during an Extra Move, only the cell that has to be next can blink', async ({ browser }) => {
+test('during an Extra Move, only cells that can be next blink', async ({ browser }) => {
 	const { players } = await startMatch(browser, { Size: '6×6', Hints: 'On', hasClocks: true });
 	const [ada] = players;
 	await goOn(players, 4);
 	await findCertain(players, 2);
 	const shown = await readBoard(ada.page);
-	const [second, other] = certainIn(shown);
-	const first = quietCells(shown).find((cell) => cell !== second && cell !== other)!;
+	const [second, ...others] = certainIn(shown);
+	const first = quietCells(shown).find((cell) => cell !== second && !others.includes(cell))!;
 	await extraMove(ada.page).click();
 	await cells(ada.page).nth(second).click();
+	await ada.page.clock.fastForward(10_500);
+	expect(await hints(ada.page)).toEqual(others);
 	await play(ada.page, first, shown.solution[first]);
 	await expect(enter(ada.page)).toHaveText('Pick a number');
 	await ada.page.clock.fastForward(10_500);
@@ -582,8 +587,13 @@ for (const [name, width, height] of [
 }
 
 test('during a break of all Matches nobody can play', async ({ browser }) => {
-	const { players, path } = await startMatch(browser, { Size: '6×6' });
+	const { players, path } = await startMatch(browser, {
+		Size: '6×6',
+		Hints: 'On',
+		hasClocks: true
+	});
 	const [{ page }] = players;
+	await findCertain(players);
 	// Pausing the backend would pause the other tests as well
 	await page.routeWebSocket(/./, (socket) => {
 		const server = socket.connectToServer();
@@ -595,6 +605,8 @@ test('during a break of all Matches nobody can play', async ({ browser }) => {
 	await expect(news(page)).toContainText('Matches are having a short break');
 	await expect(enter(page)).toBeDisabled();
 	await expect(heading(page)).toHaveText('6×6 Score Match');
+	await page.clock.fastForward(11_000);
+	expect(await hints(page)).toEqual([]);
 });
 
 for (const reducedMotion of ['reduce', 'no-preference'] as const) {

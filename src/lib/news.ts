@@ -79,7 +79,7 @@ const RELEASES = [
 		? [
 				[
 					'Hints in a Match',
-					'Turn them on for your next Match, and cells blink when somebody is stuck in their Turn.'
+					'Turn them on when you create one. Whoever is stuck in their Turn sees cells blink.'
 				]
 			]
 		: []

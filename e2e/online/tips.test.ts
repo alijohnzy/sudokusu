@@ -143,7 +143,7 @@ test('the tip about Hints comes with the first ones that blink', async ({ page, 
 		page,
 		Size: '6×6',
 		Hints: 'On',
-		hasTips: true,
+		hasTips: ['turn', 'hints'],
 		hasClocks: true
 	});
 	const [ada, ben] = players;
@@ -163,8 +163,9 @@ test('the tip about Hints comes with the first ones that blink', async ({ page, 
 	);
 	expect(await boardTop(ada.page)).toBe(top);
 	await ada.page.clock.fastForward(3000);
-	await cells(ada.page).first().click();
-	await expect(tip(ada.page)).toHaveCount(0);
+	await tip(ada.page).click();
+	await expect(rules(ada.page)).toBeVisible();
+	await press(ada.page, 'Close');
 	await ada.page.clock.fastForward(11_000);
 	expect((await hints(ada.page)).length).toBeGreaterThan(0);
 	await expect(tip(ada.page)).toHaveCount(0);
