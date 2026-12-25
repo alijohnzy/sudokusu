@@ -87,7 +87,7 @@ const RELEASES = [
 		? [
 				[
 					"Today's Levels, always there",
-					'They now open every day without a connection. Go online before the day ends, and they count.'
+					'They now open without a connection too. Sign in and go online before the day ends, and they count.'
 				]
 			]
 		: []

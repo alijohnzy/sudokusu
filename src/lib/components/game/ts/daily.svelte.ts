@@ -17,6 +17,8 @@ const levelsOf = (day: string) => LEVEL_SIZES.map((size) => ({ level: dailyPath(
 
 interface Day {
 	day: string;
+	/** True when the clock of this device says that it is this day, and not the backend */
+	isOwn?: boolean;
 	/** The numbers are missing until the backend has answered */
 	levels: (DailyBoard & {
 		numbers?: Omit<Answer['levels'][number], 'level' | 'givens' | 'symbols'>;
@@ -67,15 +69,16 @@ export class Daily {
 		};
 	}
 
-	/** Days begin without a connection too. */
+	/** Days begin without a connection too, and somebody may have put the clock right. */
 	private async goOnAlone(question: number): Promise<void> {
-		const next = this.isOver ? await ownDay() : null;
+		const { known } = this;
+		const today = dayOf(Date.now());
+		// The backend may know of a later day, when the clock of this device is behind
+		const isToday = known?.isOwn ? known.day === today : !known || known.day >= today;
+		const own = isToday ? null : await ownDay();
 		if (question !== this.questions) return;
-		const isNew = this.isReachable || !!next;
-		this.known = next ?? this.known;
+		this.known = own ?? known;
 		this.isReachable = false;
-		// So that they open without waiting for an answer that does not come
-		if (this.known && isNew) await saveBoards(this.known.levels, keptSince(this.known.day));
 	}
 }
 
@@ -86,7 +89,9 @@ async function ownDay(): Promise<Day | null> {
 		levelsOf(day).map(async ({ level }) => (await loadBoard(level)) ?? makeDaily(level))
 	);
 	if (!levels.every((board) => board !== null)) return null;
-	return { day, levels, yesterday: levelsOf(addDays(day, -1)) };
+	// Before anybody can tap them, so that they open without waiting for an answer that may not come
+	await saveBoards(levels);
+	return { day, isOwn: true, levels, yesterday: levelsOf(addDays(day, -1)) };
 }
 
 /** The same board that the backend has, or null when it does not come from the day */

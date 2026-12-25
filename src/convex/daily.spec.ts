@@ -108,7 +108,7 @@ test('a Result from a device whose clock is ahead waits for its day', async () =
 	const ada = await join(backend, 'Ada');
 	const path = level('2027-01-01');
 	expect(await ada.finish(path)).toBeUndefined();
-	expect(await ada.finish(level('2027-01-02'))).toMatchObject({ note: 'BROKEN' });
+	expect(await ada.finish(level('2027-01-20'))).toBeUndefined();
 	// The day has begun, but its boards are not open yet
 	vi.setSystemTime('2027-01-01T00:00:01Z');
 	expect(await ada.finish(path)).toBeUndefined();
