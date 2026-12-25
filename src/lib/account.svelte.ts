@@ -1,9 +1,10 @@
 import { AuthClient, type AuthState } from '@convex-dev/auth/browser';
-import type { ConnectionState, ConvexClient } from 'convex/browser';
+import type { ConvexClient } from 'convex/browser';
 import { browser } from '$app/env';
 import { PUBLIC_CONVEX_URL } from '$app/env/public';
 import type { NicknameProblem } from '../convex/players.ts';
 import { hasMatches } from './hasMatches.svelte.ts';
+import { isUp } from './isUp.ts';
 import { isOldAddress } from './moving.ts';
 import type { Streak } from './rules/daily.ts';
 import { tidyNickname } from './rules/nickname.ts';
@@ -24,10 +25,6 @@ const NICKNAME_PROBLEMS: Record<NicknameProblem, string> = {
 
 /** How long a question to the backend may take, in milliseconds */
 const PATIENCE = 5000;
-
-/** False once connecting has failed. Not from navigator.onLine, which is sometimes wrong. */
-export const isUp = ({ isWebSocketConnected, connectionRetries }: ConnectionState) =>
-	isWebSocketConnected || !connectionRetries;
 
 /** Who is signed in on this device. Playing never waits for any of this. */
 export class Account {

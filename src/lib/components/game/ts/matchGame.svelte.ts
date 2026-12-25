@@ -2,7 +2,8 @@ import { untrack } from 'svelte';
 import { on } from 'svelte/events';
 import { comboAfter } from '#lib/rules/combo.ts';
 import { canBe, hasExtraMove, type Match } from '#lib/rules/match.ts';
-import { isQuick, type MatchSettings } from '#lib/rules/matchSettings.ts';
+import { isQuick, REMINDER, type MatchSettings } from '#lib/rules/matchSettings.ts';
+import { notifications } from '#lib/notifications.svelte.ts';
 import { glowAfter } from '../utils/glow';
 import { nameOf } from '../utils/matchWords.ts';
 import { TurnClock } from '../utils/turnClock.svelte.ts';
@@ -119,6 +120,8 @@ export class MatchGame {
 	#recapFrom: number | null = $state(null);
 	/** Whether its numbers still stand out */
 	#isFresh = $state(false);
+	/** What the backend would send a message about, as it was when the player last looked */
+	#noticed = '';
 	/** Whether the end has just come */
 	isNewEnd = $state(false);
 
@@ -207,6 +210,7 @@ export class MatchGame {
 
 	#visit = async (): Promise<void> => {
 		let from: number;
+		this.#noticed = this.#toNotice;
 		try {
 			const { seen, marks, history } = await this.match.visit();
 			if (document.hidden) return;
@@ -262,6 +266,32 @@ export class MatchGame {
 		if (this.#seen <= this.#saved) return;
 		this.#saved = this.#seen;
 		this.match.watched(this.#seen).catch(console.error);
+	};
+
+	/** The own Turn, that it ends soon, and that somebody wants to play again */
+	#toNotice = $derived.by(() => {
+		const { game, until } = this.#board;
+		const { now } = this.clock;
+		// A second later, so that it counts for the message as well
+		const isLate = until !== null && now !== null && now > until - REMINDER + 1000;
+		return [
+			this.isMyTurn && game.turn,
+			this.isMyTurn && !isQuick(this.settings) && isLate,
+			this.next?.isOpen && this.next.isAsked && this.next.code
+		]
+			.filter(Boolean)
+			.join();
+	});
+
+	/** For an effect. Says so when it happens in front of the player, who then needs no message. */
+	keepLooking = (): void => {
+		const news = this.#toNotice;
+		const isNotified = this.match.isNotified || notifications?.isOn;
+		untrack(() => {
+			if (!isNotified || news === this.#noticed) return;
+			this.#noticed = news;
+			if (news) this.match.sayLooking();
+		});
 	};
 
 	/** For an effect */

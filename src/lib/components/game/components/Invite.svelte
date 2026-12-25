@@ -8,6 +8,7 @@ Creator can send the link and start, and everyone else waits.
 	import { flip } from 'svelte/animate';
 	import { slide } from 'svelte/transition';
 	import { isApple, isInstalled } from '#lib/moving.ts';
+	import { notifications } from '#lib/notifications.svelte.ts';
 	import { MOST_PLAYERS } from '#lib/rules/match.ts';
 	import { isQuick, matchName, matchPath, type MatchSettings } from '#lib/rules/matchSettings.ts';
 	import type { LiveMatch, MatchPlayer, ShownMatch } from '../ts/match.svelte.ts';
@@ -24,6 +25,7 @@ Creator can send the link and start, and everyone else waits.
 	import Logo from './Logo.svelte';
 	import MatchRules from './MatchRules.svelte';
 	import Problem from './Problem.svelte';
+	import TellMe from './TellMe.svelte';
 	import WishWindow from './WishWindow.svelte';
 
 	let { match, shown, settings }: { match: LiveMatch; shown: ShownMatch; settings: MatchSettings } =
@@ -49,6 +51,16 @@ Creator can send the link and start, and everyone else waits.
 	});
 	$effect(() => {
 		if (isIn && needsPresence) return keepScreenOn();
+	});
+
+	/** Whoever stays here does not need a message. */
+	const canBeTold = $derived(isIn && !needsPresence);
+	$effect(() => {
+		if (canBeTold) return notifications?.follow();
+	});
+	$effect(() => {
+		// The Creator gets one when somebody has joined, but not while they see it
+		if (canBeTold && isMine && players.length) return match.keepLooking();
 	});
 
 	let isLeaving = $state(false);
@@ -173,6 +185,10 @@ Creator can send the link and start, and everyone else waits.
 		</section>
 	{/if}
 
+	{#if isMine && canBeTold && notifications}
+		<div class="mt-6"><TellMe {notifications} /></div>
+	{/if}
+
 	<div class="mt-6 flex flex-col gap-3">
 		{#if isIn}
 			<button
@@ -225,6 +241,9 @@ Creator can send the link and start, and everyone else waits.
 						? 'Keep this page open. Only those who are here can play.'
 						: 'You can close this page. The start page leads back to it.'}
 				</p>
+				{#if canBeTold && notifications}
+					<div class="mt-2"><TellMe {notifications} /></div>
+				{/if}
 			{:else if isAlone}
 				<button class="{blue} text-lg font-bold" onclick={send}>Send the link</button>
 				{@render sent()}

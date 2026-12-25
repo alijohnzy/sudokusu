@@ -1,12 +1,14 @@
 import type { FunctionArgs, FunctionReturnType } from 'convex/server';
 import { on } from 'svelte/events';
-import { isUp, type Account, type Connection } from '#lib/account.svelte.ts';
+import type { Account, Connection } from '#lib/account.svelte.ts';
+import { isUp } from '#lib/isUp.ts';
 import {
 	areSettings,
 	FIRST_SETTINGS,
 	freeColour,
 	type MatchSettings
 } from '#lib/rules/matchSettings.ts';
+import { notifications } from '#lib/notifications.svelte.ts';
 import { learnTime } from '#lib/serverTime.svelte.ts';
 import { Live } from '../utils/live.svelte.ts';
 
@@ -136,6 +138,11 @@ export class LiveMatch extends Doing {
 	/** The Creator has left, and the page goes away without changing */
 	#isLeft = $state(false);
 
+	/** Whether the player gets messages about Matches on any device, and null while it is not known */
+	isNotified: boolean | null = $state(null);
+	/** Whether they get none about this one */
+	isMuted = $state(false);
+
 	/** Undefined while it is not known, and null when no Match has this code */
 	answer = $derived(this.#live.answer);
 	isReachable = $derived(this.#live.isReachable);
@@ -179,11 +186,41 @@ export class LiveMatch extends Doing {
 		const visit = async () => {
 			const mine = await client.mutation(api.turns.visit, { code: this.code });
 			if (!mine) throw new Error('Not in this Match');
+			this.isNotified = mine.isNotified;
+			this.isMuted = mine.isMuted;
 			return mine;
 		};
 		let mine: Awaited<ReturnType<typeof visit>>;
 		await learnTime(async () => (mine = await visit()).now);
 		return mine!;
+	};
+
+	/** The player sees the newest, so nobody has to send them a message about it. */
+	sayLooking = async (): Promise<void> => {
+		const { connection, isReachable } = this.account;
+		if (this.isNotified === false && !notifications?.isOn) return;
+		if (!connection || !isReachable || document.hidden) return;
+		const { client, api } = connection;
+		try {
+			this.isNotified = await client.mutation(api.notifications.looked, { code: this.code });
+		} catch (error) {
+			console.error(error);
+		}
+	};
+
+	/** For an effect, which runs again whenever there is something new */
+	keepLooking = (): (() => void) => {
+		this.sayLooking();
+		return on(document, 'visibilitychange', this.sayLooking);
+	};
+
+	/** On all devices of the player */
+	mute = async (isMuted: boolean): Promise<void> => {
+		const isDone = await this.do(async ({ client, api }) => {
+			await client.mutation(api.notifications.mute, { code: this.code, isMuted });
+			return null;
+		});
+		if (isDone) this.isMuted = isMuted;
 	};
 
 	/** Everything that has happened, or null when it is out of reach */

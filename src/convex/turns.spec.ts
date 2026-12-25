@@ -303,7 +303,8 @@ describe('the time per Turn', () => {
 		const timers = () =>
 			backend.run(async (ctx) => {
 				const all = await ctx.db.system.query('_scheduled_functions').collect();
-				return all.filter(({ state }) => state.kind === 'pending').length;
+				return all.filter(({ name, state }) => state.kind === 'pending' && name.includes('timeUp'))
+					.length;
 			});
 		for (let i = 0; i < 3; i++) await enter();
 		expect(await timers()).toBe(1);

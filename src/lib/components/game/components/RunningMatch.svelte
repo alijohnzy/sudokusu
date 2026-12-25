@@ -5,6 +5,7 @@ A Match after its start: the players, the board that they share, and the keys.
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { CONTACT, reportTo } from '#lib/contact.ts';
+	import { notifications } from '#lib/notifications.svelte.ts';
 	import { isQuick, KINDS, matchName, type MatchSettings } from '#lib/rules/matchSettings.ts';
 	import type { LiveBoard, LiveMatch, ShownMatch } from '../ts/match.svelte.ts';
 	import { MatchGame } from '../ts/matchGame.svelte.ts';
@@ -46,6 +47,7 @@ A Match after its start: the players, the board that they share, and the keys.
 	$effect.pre(game.keepUp);
 	$effect(game.open);
 	$effect(game.keepTime);
+	$effect(game.keepLooking);
 	$effect(() => game.tips.keepUp(menu !== 'closed'));
 	$effect(game.tips.open);
 	// Nobody touches the screen while seven others play, and a phone that sleeps misses the Turn
@@ -68,6 +70,13 @@ A Match after its start: the players, the board that they share, and the keys.
 	function lookBack() {
 		menu = 'closed';
 		game.lookBack();
+	}
+
+	/** Also when it is over, because somebody can still want to play again */
+	const canMute = $derived(match.isNotified || notifications?.isOn);
+	function mute() {
+		menu = 'closed';
+		match.mute(!match.isMuted);
 	}
 
 	async function leave() {
@@ -193,6 +202,11 @@ A Match after its start: the players, the board that they share, and the keys.
 				{/if}
 				{#if others.length}
 					<button class={outlined} onclick={() => (menu = 'reporting')}>Report a Nickname</button>
+				{/if}
+				{#if canMute}
+					<button class={outlined} onclick={mute}>
+						{match.isMuted ? 'Unmute this Match' : 'Mute this Match'}
+					</button>
 				{/if}
 				{#if isPlaying}
 					<button class={outlined} onclick={() => (menu = 'leaving')}>Leave the Match</button>

@@ -1,8 +1,9 @@
-import { createDecipheriv, createECDH, hkdfSync, randomBytes, verify } from 'node:crypto';
+import { verify } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { FIRST_SETTINGS } from '../lib/rules/matchSettings.ts';
 import { pushKeys } from '../../scripts/push-keys.ts';
 import { api, internal } from './_generated/api';
+import { PhoneKeys } from './spec.phone';
 import { join, pass, signIn, startBackend, type Backend, type Player } from './spec.setup';
 
 const MINUTE = 60;
@@ -30,38 +31,26 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 });
 
-/** What a browser does with a message, in other code than ours */
+/** One that gets our messages */
 class Phone {
-	#keys = createECDH('prime256v1');
-	#auth = randomBytes(16);
+	#keys = new PhoneKeys();
 	/** What the company answers */
 	status = 201;
-	messages: { title: string; body: string; navigate: string; tag: string; badge: string }[] = [];
+	messages: { title: string; body: string; navigate: string; tag: string; badge?: string }[] = [];
 	headers: Record<string, string>[] = [];
 	address: { endpoint: string; p256dh: string; auth: string };
 
 	constructor() {
+		const { p256dh, auth } = this.#keys;
 		const endpoint = `https://fcm.googleapis.com/fcm/send/${phones.length}`;
-		const p256dh = this.#keys.generateKeys('base64url');
-		this.address = { endpoint, p256dh, auth: this.#auth.toString('base64url') };
+		this.address = { endpoint, p256dh, auth };
 		phones.push(this);
 	}
 
 	receive({ headers, body }: RequestInit): number {
 		this.headers.push(headers as Record<string, string>);
 		if (this.status !== 201) return this.status;
-		const message = Buffer.from(body as Uint8Array);
-		const [salt, theirs] = [message.subarray(0, 16), message.subarray(21, 86)];
-		const derive = (secret: Buffer, salt: Buffer, info: Buffer, length: number) =>
-			Buffer.from(hkdfSync('sha256', secret, salt, info, length));
-		const info = Buffer.concat([Buffer.from('WebPush: info\0'), this.#keys.getPublicKey(), theirs]);
-		const secret = derive(this.#keys.computeSecret(theirs), this.#auth, info, 32);
-		const key = derive(secret, salt, Buffer.from('Content-Encoding: aes128gcm\0'), 16);
-		const nonce = derive(secret, salt, Buffer.from('Content-Encoding: nonce\0'), 12);
-		const opener = createDecipheriv('aes-128-gcm', key, nonce);
-		opener.setAuthTag(message.subarray(-16));
-		const opened = Buffer.concat([opener.update(message.subarray(86, -16)), opener.final()]);
-		const { notification, app_badge } = JSON.parse(opened.subarray(0, -1).toString());
+		const { notification, app_badge } = this.#keys.open(Buffer.from(body as Uint8Array));
 		this.messages.push({ ...notification, badge: app_badge });
 		return this.status;
 	}

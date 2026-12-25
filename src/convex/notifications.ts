@@ -2,7 +2,7 @@
 // A message comes only when it is still true, and never while the player is looking at the Match. So
 // everything goes through `check`, a few seconds after it happened.
 import { v, type Infer } from 'convex/values';
-import { isQuick, matchPath, MOST_AT_ONCE } from '../lib/rules/matchSettings.ts';
+import { isQuick, matchPath, MOST_AT_ONCE, REMINDER } from '../lib/rules/matchSettings.ts';
 import { listOf, nameOf } from '../lib/rules/names.ts';
 import { internal } from './_generated/api';
 import type { Doc, Id } from './_generated/dataModel';
@@ -27,8 +27,6 @@ const DAY = 24 * HOUR;
 const WAIT = 5 * SECOND;
 /** The last move can come in a Recap, and the end only after it */
 const WAIT_FOR_END = 15 * SECOND;
-/** How long before the end of a Turn the reminder comes */
-const REMINDER = 3 * HOUR;
 /** How long before an Invite closes its Creator hears about it */
 const CLOSING = DAY;
 /** After this many without opening the game, only reminders still come */
