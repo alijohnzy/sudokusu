@@ -323,7 +323,8 @@ describe('a player is out', () => {
 		expect(match.players[player].lives).toBe(2);
 		let next = go(match, wrong(at(0, 0), 2));
 		expect(next.players[player]).toMatchObject({ lives: 1, out: null });
-		while (current(next) !== player) next = go(next, timeUp);
+		const others = [at(1, 1), at(1, 5), at(2, 3), at(2, 4)];
+		while (current(next) !== player) next = go(next, right(others.pop()!));
 		next = go(next, wrong(at(0, 0), 4));
 		expect(next.players[player]).toMatchObject({ score: -2, lives: 0, out: { why: 'lives' } });
 		expect([...next.toPlay, ...next.played]).not.toContain(player);
