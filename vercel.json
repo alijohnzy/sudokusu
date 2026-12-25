@@ -4,6 +4,7 @@
 	"buildCommand": "bunx bun@1.4.5 run deploy:backend && bunx bun@1.4.5 run build",
 	"git": {
 		"deploymentEnabled": {
+			"matches/**": false,
 			"research/**": false,
 			"prototype/**": false
 		}
