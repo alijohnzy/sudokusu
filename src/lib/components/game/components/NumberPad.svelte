@@ -1,5 +1,9 @@
 <script lang="ts">
+	import { nameOf } from '#lib/rules/symbols.ts';
+	import Sign from './Sign.svelte';
+
 	let {
+		symbols,
 		size = $bindable(),
 		isGuess = $bindable(false),
 		isMobile = $bindable(false),
@@ -14,6 +18,7 @@
 	{#each Array.from({ length: size }, (_, i) => i + 1) as number (number)}
 		<button
 			data-numpad={number}
+			aria-label={symbols && nameOf(symbols, number)}
 			class="relative grid aspect-square touch-manipulation place-items-center rounded-md border border-gray-500 text-xl font-bold dark:border-gray-600 dark:text-white
             {highlightedNumber === number
 				? 'bg-yellow-100 dark:bg-yellow-900'
@@ -25,7 +30,7 @@
 			disabled={isNumberDisabled(number)}
 		>
 			<div class="flex h-4 flex-col items-center justify-start">
-				<span class="mb-1 leading-none">{number}</span>
+				<span class="mb-1 leading-none"><Sign {number} {symbols} /></span>
 				{#if !isMobile && number > 4}
 					<span class="text-sm leading-none opacity-50">
 						{number === 5

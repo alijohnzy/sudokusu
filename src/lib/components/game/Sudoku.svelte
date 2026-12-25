@@ -208,6 +208,7 @@ The board of the game that the page chose, with everything around it. `level` is
 
 	<!-- Number pad -->
 	<NumberPad
+		symbols={game.symbols}
 		{size}
 		bind:isGuess
 		{isMobile}

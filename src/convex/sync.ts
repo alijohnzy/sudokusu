@@ -4,6 +4,7 @@ import { ConvexError, v, type Infer } from 'convex/values';
 import { BOX } from '../lib/rules/board.ts';
 import { continueStreak, dayOf, endOf, keptSince } from '../lib/rules/daily.ts';
 import { cutToTenths, shortestTime } from '../lib/rules/result.ts';
+import { isSymbolSet } from '../lib/rules/symbols.ts';
 import type { Id } from './_generated/dataModel';
 import { mutation, query, type MutationCtx, type QueryCtx } from './_generated/server';
 import { findLevel } from './daily';
@@ -119,8 +120,11 @@ async function saveStatistics(
 	device: string,
 	statistics: Infer<typeof vStatistics>
 ): Promise<void> {
-	const isKnownSize = (size: string) => size in BOX;
-	if (device.length > 36 || !Object.keys(statistics.modes).every(isKnownSize))
+	const isKnownKey = (key: string) => {
+		const [size, symbols] = key.split('-').reverse();
+		return Object.hasOwn(BOX, size) && (symbols === undefined || isSymbolSet(symbols));
+	};
+	if (device.length > 36 || !Object.keys(statistics.modes).every(isKnownKey))
 		throw new ConvexError('BROKEN');
 	const known = await ctx.db
 		.query('deviceStatistics')

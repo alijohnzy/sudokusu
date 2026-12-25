@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { getSudokusuContent } from '../ts';
+	import Sign from './Sign.svelte';
 
 	let {
 		highlightedNumber
@@ -22,7 +23,7 @@
 					class:dark:text-green-400={count === 0}
 					class:dark:text-white={count !== 0}
 				>
-					{number}
+					<Sign {number} symbols={game.symbols} />
 				</span>
 				{#key count}
 					<span

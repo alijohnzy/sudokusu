@@ -83,5 +83,5 @@ export async function findLevel(path: string, account: Account | null): Promise<
 		saved ?? (await account.ask((client, api) => client.query(api.daily.board, { level })));
 	if (!givens) return null;
 	if (!saved) await saveBoards([[level, givens]]);
-	return { path: level, size, givens, solution: findSolution(size, givens)! };
+	return { path: level, size, symbols: null, givens, solution: findSolution(size, givens)! };
 }

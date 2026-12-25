@@ -4,6 +4,7 @@ import type { Size } from '#lib/rules/board.ts';
 import { dayOf, keptSince, readDaily } from '#lib/rules/daily.ts';
 import { levelPath, type Level, type LevelPath } from '#lib/rules/level.ts';
 import { starsFor } from '#lib/rules/stars.ts';
+import { statisticsKey } from '#lib/rules/symbols.ts';
 import { Daily } from './daily.svelte';
 import {
 	fetchFromIndexedDB,
@@ -24,7 +25,9 @@ import { addStatistics } from './statistics';
 import { SudokuGame } from './sudoku.svelte';
 import { Sync } from './sync.svelte';
 import {
+	DEFAULT_MODE_STATS,
 	DEFAULT_STATISTICS,
+	type ModeStats,
 	type Place,
 	type Result,
 	type SavedGame,
@@ -164,14 +167,21 @@ export class Player {
 		this.save(this.normalGame);
 	}
 
-	countMistake(size: Size) {
-		this.statistics.modes[size].mistakes++;
+	/** What games like this one add up to on this device */
+	statisticsOf({ size, symbols }: SudokuGame): ModeStats {
+		const key = statisticsKey(size as Size, symbols);
+		this.statistics.modes[key] ??= { ...DEFAULT_MODE_STATS };
+		return this.statistics.modes[key];
+	}
+
+	countMistake(game: SudokuGame) {
+		this.statisticsOf(game).mistakes++;
 		this.statistics.totalMistakes++;
 		save([statisticsEntry(this.statistics)]);
 	}
 
 	async countWin(game: SudokuGame): Promise<void> {
-		const stats = this.statistics.modes[game.size as Size];
+		const stats = this.statisticsOf(game);
 		const time = game.timeElapsed;
 
 		// Mistakes and time are already added while playing
@@ -247,7 +257,7 @@ export class Player {
 	 */
 	share(game: SudokuGame): LevelPath {
 		if (game.path) return game.path;
-		const path = levelPath(game.size as Size, game.givens);
+		const path = levelPath(game.size as Size, game.givens, game.symbols);
 		if (game.isPuzzleComplete()) {
 			this.addResult(path, game);
 			this.save();
