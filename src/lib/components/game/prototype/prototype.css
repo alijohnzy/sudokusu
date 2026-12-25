@@ -1,0 +1,39 @@
+@import '../../../../app.css';
+@source '../';
+
+/* The eight colours of the players, from the Match prototype */
+:root {
+	--p0: #1d4ed8;
+	--p1: #c2410c;
+	--p2: #7e22ce;
+	--p3: #0f766e;
+	--p4: #be185d;
+	--p5: #854d0e;
+	--p6: #3f6212;
+	--p7: #0891b2;
+}
+:root.dark {
+	color-scheme: dark;
+	--p0: #93c5fd;
+	--p1: #fdba74;
+	--p2: #d8b4fe;
+	--p3: #5eead4;
+	--p4: #f9a8d4;
+	--p5: #fde047;
+	--p6: #bef264;
+	--p7: #67e8f9;
+}
+body {
+	margin: 0;
+	background: #fefce8;
+}
+:root.dark body {
+	background: #101828;
+}
+
+/* Windows measure the screen, which is wider than the phone shown on a computer */
+@media (min-width: 860px) {
+	.phone [role='dialog'] {
+		width: calc(var(--width) - 2rem);
+	}
+}
