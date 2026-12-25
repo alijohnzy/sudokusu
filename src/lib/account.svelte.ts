@@ -33,6 +33,8 @@ export class Account {
 	problem: string | null = $state(null);
 	/** True while the answer of the backend is on its way */
 	isBusy = $state(false);
+	/** True until the page knows who is signed in, also on the way back from Google */
+	isOpening = $state(true);
 	/** Null while the player is hidden, and undefined until they have chosen */
 	nickname = $state(savedNickname());
 	/** Null before the first Daily Level, and undefined while it is not known */
@@ -86,8 +88,12 @@ export class Account {
 			if (persisted) this.isBusy = false;
 		});
 		const answer = takeAnswerOfGoogle();
-		await this.#auth.init();
-		if (answer) await this.#finishSignIn(answer);
+		try {
+			await this.#auth.init();
+			if (answer) await this.#finishSignIn(answer);
+		} finally {
+			this.isOpening = false;
+		}
 	}
 
 	/** Leaves for Google, which sends the player back to this page. */

@@ -1,0 +1,33 @@
+<!--
+@component
+A player of a Match: their colour, and two letters of their Nickname. The player who is looking is a
+square, so nobody needs the colours to find themselves. Says nothing to a screen reader.
+-->
+<script lang="ts">
+	import type { MatchPlayer } from '../ts/match.svelte.ts';
+	import { lettersOf } from '../utils/matchWords.ts';
+
+	let {
+		player,
+		isMe = false,
+		size = 30
+	}: {
+		player: MatchPlayer;
+		isMe?: boolean;
+		/** In pixels */
+		size?: number;
+	} = $props();
+</script>
+
+<span
+	class="inline-grid flex-none place-items-center font-extrabold text-white dark:text-gray-900 {isMe
+		? 'rounded-[28%]'
+		: 'rounded-full'}"
+	style:width="{size}px"
+	style:height="{size}px"
+	style:font-size="{size * 0.42}px"
+	style:background="var(--player-{player.colour})"
+	aria-hidden="true"
+>
+	{isMe ? 'You' : lettersOf(player)}
+</span>

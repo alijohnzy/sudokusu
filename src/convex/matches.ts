@@ -70,6 +70,13 @@ const vPlayer = v.object({
 	isHere: v.boolean()
 });
 
+/** Until the owner opens Matches, their addresses do not exist. */
+export const exist = query({
+	args: {},
+	returns: v.boolean(),
+	handler: async (ctx) => (await readSwitch(ctx)).state !== 'closed'
+});
+
 /** The page of a Match: its Invite, and who plays. Null when no Match has this code. */
 export const show = query({
 	args: { code: v.string() },

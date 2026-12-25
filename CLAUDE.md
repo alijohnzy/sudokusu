@@ -44,12 +44,13 @@ Browser tests need `bunx playwright install chromium` once per Playwright versio
 
 ## Architecture
 
-There are five routes for the game, all with `ssr = false`. Everything they show lives in `src/lib/components/game/`, except the rules.
+There are seven routes for the game, all with `ssr = false`. Everything they show lives in `src/lib/components/game/`, except the rules.
 
 - `/` renders `StartPage.svelte`.
 - `/play` renders `Sudoku.svelte` with the normal game, and goes to `/` when there is none.
 - `/classic/[size]/[[symbols]]/[board]` and `/daily/[day]/[size]` are Levels. They render `LevelPage.svelte`, and `Sudoku.svelte` once the Attempt is started.
 - `/ranking` renders `RankingPage.svelte`, and does not exist without a backend.
+- `/match/new` renders `NewMatch.svelte`, and `/match/[code]` renders `MatchPage.svelte`. They do not exist without a backend, nor before the owner opens Matches.
 - Change pages with `travel()` (`utils/travel.ts`). It lets the element with `view-transition-name: game` grow or shrink into the one on the other page, and lets taps through meanwhile.
 - The clock starts when a player opens `/play` from the start page, and stays paused after a reload, the Back button, or sharing.
 
@@ -67,7 +68,7 @@ There are five routes for the game, all with `ssr = false`. Everything they show
 - Anyone can write a link, so `readLevel` refuses damaged and unfair ones.
 - Sharing turns a normal game into a started Level (`player.share`), or adds a Result when it is finished. Without that, opening the own link would give a second Attempt.
 - The first Result stays for good. A Replay (`game.isReplay`) is never saved and changes no statistics.
-- `src/hooks.server.ts` adds the preview for chats, with a picture per Size from `static/preview/`. It never shows the board.
+- `src/hooks.server.ts` adds the preview for chats, with a picture per Size from `static/preview/`. It never shows the board. Every Match has the same preview, because chats keep old ones.
 
 **Symbols** (`rules/symbols.ts`, `symbols/drawings.ts`, `e2e/symbols.test.ts`) take the place of the numbers on the screen. Everything else goes on with 1 to 9: the board, the keys, links and saved games.
 
@@ -103,7 +104,7 @@ There are five routes for the game, all with `ssr = false`. Everything they show
 **Persistence** is in the browser only:
 
 - IndexedDB `sudokusuDB` (`ts/indexedDB.ts`): the game is stored under key `gameState` and the statistics under key `statistics`, both in the `gameState` store. Its time is in `timeState`, together with the playing time of all games. Started Levels are under `started:<path>`, with their time, and Results under `result:<path>`. What the device knows about the account is under `account`, and the boards of Daily Levels are under `board:<path>`, with their Symbols under `symbols:<path>`. `changeSaved` changes everything except Levels in one step. The `statsState` store is unused. One connection stays open, and every save commits at once: a save made while the page closes is lost if it has to open the database first. For the same reason, save what belongs together with one call of `save`, because a closing page may lose the second one. Values go through `JSON.stringify`, so the `guess` sets are converted to arrays on save and rebuilt as `SvelteSet` in `load`. A new object store needs a higher `DB_VERSION`, and then older versions of the game cannot open the database any more.
-- `localStorage`: `gamemode-size`, `tutorial-completed`, `whats-new`, `symbols`, `symbols-tried` (the season in which the player last took a suggestion), and `theme` only when the player picked other colours than the device. `sudoku-dark-mode` from older versions means nothing, because the button never worked then.
+- `localStorage`: `gamemode-size`, `tutorial-completed`, `whats-new`, `symbols`, `symbols-tried` (the season in which the player last took a suggestion), `match-settings` and `match-colour` with what the player chose for the last Match, and `theme` only when the player picked other colours than the device. `sudoku-dark-mode` from older versions means nothing, because the button never worked then.
 
 **Service worker** (`src/service-worker/index.ts`) makes the game open without a connection after one visit.
 
@@ -164,7 +165,7 @@ There are five routes for the game, all with `ssr = false`. Everything they show
 - What arrives from the account is saved with `saveForAccount` and not announced to the other tabs: they get it themselves.
 - Leave rows that are already in the backend readable: devices with an older version of the game keep sending to it.
 
-**Leaderboards** (`Leaderboard.svelte`, `src/convex/leaderboards.ts`) are on the page of a Level and on its finish screen, and only there while there is a backend. They are live for as long as they are on the screen: `account.follow` gives visitors a connection too, which closes afterwards.
+**Leaderboards** (`Leaderboard.svelte`, `src/convex/leaderboards.ts`) are on the page of a Level and on its finish screen, and only there while there is a backend. They are live for as long as they are on the screen, with `Live` (`utils/live.svelte.ts`): `account.follow` gives visitors a connection too, which closes afterwards.
 
 - **Only `leaderboards.ts` writes to `results`.** The place of a player and the number of players come from the aggregate component, which has to change in the same step as the Result. Never change or delete a row by hand in the dashboard, and use `owner:removeResult` for one that cannot be real.
 - Finishes at the very same moment get in each other's way there. Convex tries such a save again by itself, and when it gives up, the game sends it again later. If this ever happens often, the README of `@convex-dev/aggregate` describes "queued writes".
@@ -200,6 +201,11 @@ There are five routes for the game, all with `ssr = false`. Everything they show
 - **Secrets have tables of their own**: `matchSolutions`, which no query may read, and `matchMarks`, only for their player.
 - A timer ends each Turn (`turns.timeUp`). A Turn can take days, so its name and arguments have to stay. When it runs much too late, the backend was away, and the Turn starts again. `matches.keepUp` runs every 5 minutes, for Turns whose timer got lost and for everything that goes away after a while.
 - **The owner's switch** (`matchSwitch.ts`): `bun run convex run owner:setMatches '{"state":"paused"}'`, or `open`, `no new` and `closed`. It is closed until somebody opens it, but open for test players. `owner:closeMatch` ends one that is broken.
+- **The page of a Match** (`MatchPage.svelte`, `ts/match.svelte.ts`) is the Invite, the running Match and its end. `LiveMatch` has what the backend says about it, and what a player does before the start.
+- **Joining and creating need an account and a Nickname.** The player says once what they want (`utils/wish.svelte.ts`), and `WishWindow.svelte` asks for what is missing. The wish is in `sessionStorage`, so it survives the way to Google. Whoever says "Not now" or cancels at Google never joins later by accident.
+- **In a quick Match only those who are here play.** The waiting page says "I am here" every 10 seconds while it is in sight, and keeps the screen on. Browser tests use `testPlayers:goAway` in place of waiting for 25 seconds.
+- **Times come from the server** (`utils/serverTime.svelte.ts`), because the clock of a device can be wrong. So everyone sees 3, 2, 1 at the same moment.
+- The colours of the players are `--player-0` to `--player-7` in `src/app.css`, and every player also has two letters (`Face.svelte`).
 - **Simulated players**: `bun scripts/play-matches.ts` plays many Matches at once against `bun run backend`, with lost connections and deleted accounts. Run it after every change to the backend of Matches.
 
 **About and Privacy** (`src/routes/about`, `src/routes/privacy`, `TextPage.svelte`) are made by the server and work without JavaScript. They are not prerendered, because they say more on a site with a backend. Links from the game to them need `data-sveltekit-reload`. The privacy page makes promises: a change to what is saved, sent or loaded from elsewhere must change its text and date too. `e2e/pages.test.ts` fails when the game sends something or contacts another server, and `e2e/online/pages.test.ts` when it contacts more than the backend.

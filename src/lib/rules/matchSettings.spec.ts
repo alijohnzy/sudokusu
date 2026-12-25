@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { areSettings, FIRST_SETTINGS, freeColour, isQuick, makeCode } from './matchSettings.ts';
+import {
+	areSettings,
+	FIRST_SETTINGS,
+	freeColour,
+	isQuick,
+	makeCode,
+	matchName,
+	matchPath,
+	readCode
+} from './matchSettings.ts';
 
 describe('the settings of a Match', () => {
 	const isPossible = (change: object) => areSettings({ ...FIRST_SETTINGS, ...change });
@@ -31,6 +40,13 @@ describe('the settings of a Match', () => {
 	});
 });
 
+describe('the name of a Match', () => {
+	it('says what is played', () => {
+		expect(matchName(FIRST_SETTINGS)).toBe('9×9 Score Match');
+		expect(matchName({ ...FIRST_SETTINGS, kind: 'survival', size: 6 })).toBe('6×6 Survival');
+	});
+});
+
 describe('the colour of a player', () => {
 	it('is the one they want when it is free, or else the first free one', () => {
 		expect(freeColour([])).toBe(0);
@@ -47,5 +63,27 @@ describe('the code of a Match', () => {
 		expect(codes.every((code) => /^[2-9A-Z]{6}$/.test(code))).toBe(true);
 		expect(codes.join('')).not.toMatch(/[01ILO]/);
 		expect(new Set(codes).size).toBeGreaterThan(495);
+	});
+
+	it('can be typed in any way, or pasted with the whole message', () => {
+		const link = `https://sudokusu.app${matchPath('K7RM4P')}`;
+		expect(link).toBe('https://sudokusu.app/match/K7RM4P');
+		for (const text of ['K7RM4P', ' k7rm4p\n', 'K7R M4P', 'k7r-m4p', link, `${link}?utm=1`])
+			expect(readCode(text)).toBe('K7RM4P');
+		expect(readCode(`Join my 9×9 Score Match on SudokuSu ${link.toLowerCase()} now`)).toBe(
+			'K7RM4P'
+		);
+	});
+
+	it('is refused when it cannot be one', () => {
+		for (const text of [
+			'',
+			'K7RM4',
+			'K7RM4PX',
+			'K7RM4O',
+			'new',
+			'https://sudokusu.app/match/K7RM4PX'
+		])
+			expect(readCode(text)).toBeNull();
 	});
 });
