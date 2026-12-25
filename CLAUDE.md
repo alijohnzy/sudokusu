@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 SudokuSu: an offline-capable sudoku PWA (SvelteKit 3 + Svelte 5 runes, Vite 8, Tailwind CSS v4), deployed to Vercel via `@sveltejs/adapter-vercel`. [Convex](https://convex.dev) is behind signing in and everything online. The lockfile is `bun.lock`, so install with `bun install`.
 
 - **Everything runs on Bun 1.4, and Node is not needed.** `run.bun` in `bunfig.toml` makes `bun run` use Bun even for tools that ask for Node. `bunx` ignores that setting, so write `bun run <tool>` or `bunx --bun <tool>`. On Vercel, `runtime` in `vite.config.ts` sets the Bun version of the server function, and `vercel.json` the one that builds. Keep the build on 1.4 or newer: Vercel's own Bun, 1.3.14 in December 2026, crashes while running Vite.
-- **Every build on Vercel costs a full minute**, however short it is. So `vercel.json` skips it when only `.md` files changed since the last one, and for branches that start with `research/` or `prototype/`.
+- **Every build on Vercel costs a full minute**, however short it is. So `vercel.json` skips it when only `.md` files changed since the last one, and for branches that start with `research/`, `prototype/` or `matches/`.
 - **`bunfig.toml` sets `install.minimumReleaseAge` to 7 days.** Bun will not install a version published less than a week ago, and `bun outdated` marks held-back versions with `*`. Keep the rule.
 - TypeScript stays on 6.0.x: SvelteKit 3 accepts `^6 || ^7.1`, but typescript-eslint requires `<6.1`. `@types/node` is only there for the types of the `node:` modules, which Bun also provides.
 
@@ -111,6 +111,7 @@ There are five routes for the game, all with `ssr = false`. Everything they show
 - Pages come from the server first. The saved start page opens instead when the server is out of reach, answers with an error of its own (500 and up), or stays silent for 4 seconds. It opens at any address except those of About and Privacy, which is why `paths.relative` is `false` in `vite.config.ts`. An address that the saved version does not know shows `+error.svelte`, so a new route opens offline only once its version is saved.
 - A new version waits until every tab with the old one is closed. Do not add `skipWaiting`: it would delete files that an open page may still ask for.
 - The cache name includes the app version, which `vite.config.ts` derives from the Vercel commit SHA, then the local git hash, then the `package.json` version.
+- `notifications.ts` shows what the backend will send for Matches. A device only has it once its active version does, so a page has to ask `can you show notifications?` before it offers them. The backend can use every option that `showNotification` knows, without a new version.
 - It has its own `tsconfig.json` because it needs worker types. It is only bundled by `bun run build`, so test changes with `bun run preview`; `e2e/offline.test.ts` covers it.
 
 **Moving from the old address** (`src/lib/moving.ts`, `e2e/moving.test.ts`). The game moved from `sudokusu.vercel.app` to `sudokusu.app`. The same build serves both and looks at the address to know what to do.
@@ -188,6 +189,12 @@ There are five routes for the game, all with `ssr = false`. Everything they show
 - Shared Levels never earn Points, because anyone could make endless boards and solve them signed out first.
 - A month is over when the boards of the next one open, so its ranking is final. The Streak only shows for this month, because it goes on.
 - It looks like a Leaderboard: both use `RankedList.svelte` for the rows and `JoinList.svelte` for the way onto the list.
+
+**Matches** (`src/lib/rules/match.ts`) are being built in the steps of [the spec](https://github.com/alijohnzy/sudokusu/issues/78). Until the first opening, every step goes live without players seeing anything.
+
+- Only the server calls `play`, because only it knows the solution. It answers with a `Step`, which says everything that happened and is saved. `after` adds a Step to a Match, and is all that a device needs.
+- So a device never knows why something happened, only what. Keep it that way: a running Match keeps the rules it started with, also when they change.
+- Players are numbers in the order in which they joined, never accounts.
 
 **About and Privacy** (`src/routes/about`, `src/routes/privacy`, `TextPage.svelte`) are made by the server and work without JavaScript. They are not prerendered, because they say more on a site with a backend. Links from the game to them need `data-sveltekit-reload`. The privacy page makes promises: a change to what is saved, sent or loaded from elsewhere must change its text and date too. `e2e/pages.test.ts` fails when the game sends something or contacts another server, and `e2e/online/pages.test.ts` when it contacts more than the backend.
 

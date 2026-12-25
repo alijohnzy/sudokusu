@@ -3,6 +3,7 @@ import { version } from '$app/env';
 import { immutable } from '$app/manifest';
 import { asset } from '$app/paths';
 import type { AssetPath } from '$app/types';
+import './notifications.ts';
 
 const CACHE = `game-sudokusu-${version}`;
 
