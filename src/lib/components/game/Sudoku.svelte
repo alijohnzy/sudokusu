@@ -145,7 +145,7 @@ The board of the game that the page chose, with everything around it. `level` is
 	}
 
 	function isNumberDisabled(num: number): boolean {
-		// A Pencil Mark from before the number was used can still be removed
+		// A Pencil Mark from a keyboard or an older version can still be removed
 		if (isGuess && selectedCell?.guess.has(num)) return false;
 		return !game.isPaused && usedNumbers.has(num);
 	}

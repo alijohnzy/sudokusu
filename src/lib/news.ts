@@ -63,6 +63,10 @@ const RELEASES = [
 		[
 			'Pencil',
 			'The "?" key is now a pencil. A double tap still works too, but only on one and the same cell.'
+		],
+		[
+			'Cleaner pencil marks',
+			'A correct number now also clears its pencil marks from the row and column, not only from the box.'
 		]
 	]
 ];

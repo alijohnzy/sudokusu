@@ -108,6 +108,33 @@ describe('a correct number', () => {
 	});
 });
 
+/** In the same row, column or box */
+const isNear = (game: SudokuGame, a: SudokuCell, b: SudokuCell) =>
+	a.x === b.x || a.y === b.y || game.isSameBox(a, b);
+
+describe('Pencil Marks', () => {
+	it('go away in the row, column and box of a correct number, and nowhere else', async () => {
+		const { game } = await openGame();
+		game.newGame(9);
+		const cells = [...game.sudoku.values()];
+		const empty = cells.filter((cell) => !cell.isFixed);
+		for (const cell of empty) for (let number = 1; number <= 9; number++) cell.guess.add(number);
+		const [entry] = empty;
+		const id = game.cellID(entry.x, entry.y);
+
+		// A Mistake says nothing about the other cells
+		game.enterNumber(id, (entry.solution % 9) + 1);
+		for (const cell of empty) expect(cell.guess.size).toBe(9);
+
+		const solved = game.enterNumber(id, entry.solution).map(({ cell }) => cell);
+		for (const cell of empty.filter((cell) => !solved.includes(cell)))
+			for (let number = 1; number <= 9; number++) {
+				const isRuledOut = solved.some((one) => one.val === number && isNear(game, one, cell));
+				expect(cell.guess.has(number)).toBe(!isRuledOut);
+			}
+	});
+});
+
 describe('a Combo', () => {
 	const idOf = (game: SudokuGame, { x, y }: SudokuCell) => game.cellID(x, y);
 	const emptyCells = (game: SudokuGame) => [...game.sudoku.values()].filter((cell) => !cell.val);
@@ -137,7 +164,7 @@ describe('a Combo', () => {
 				expect(cell).toMatchObject({ val: cell.solution, isFixed: true, isValid: true });
 				expect(cell.guess.size).toBe(0);
 				for (const other of game.sudoku.values())
-					if (game.isSameBox(cell, other)) expect(other.guess).not.toContain(cell.val);
+					if (isNear(game, cell, other)) expect(other.guess).not.toContain(cell.val);
 				// It was the last one somewhere
 				if (cell !== steps[0].cell) expect(finished).toContain(cell);
 				left.set(cell.val, left.get(cell.val)! - 1);
@@ -191,8 +218,7 @@ describe('the numbers used around a cell', () => {
 		for (const cell of game.sudoku.values()) {
 			const used = game.getUsedNumbers(cell);
 			for (const other of game.sudoku.values()) {
-				const isNear = other.x === cell.x || other.y === cell.y || game.isSameBox(other, cell);
-				if (other.isGiven && isNear) expect(used).toContain(other.val);
+				if (other.isGiven && isNear(game, cell, other)) expect(used).toContain(other.val);
 			}
 			if (!cell.isGiven) expect(used).not.toContain(cell.solution);
 		}

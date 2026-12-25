@@ -268,7 +268,8 @@ export class SudokuGame {
 		cell.isValid = true;
 		cell.isFixed = true;
 		cell.guess.clear();
-		this.updateGuessesInBox(cell.x, cell.y, cell.val);
+		for (const other of this.sudoku.values())
+			if (this.isNear(other, cell)) other.guess.delete(cell.val);
 		this.reduceRemainingNumbers(cell.val);
 	}
 
@@ -299,29 +300,15 @@ export class SudokuGame {
 	 */
 	getUsedNumbers(cell: SudokuCell): Set<number> {
 		const near = [...this.sudoku.values()].filter(
-			(other) =>
-				other === cell ||
-				(other.isFixed && (other.x === cell.x || other.y === cell.y || this.isSameBox(other, cell)))
+			(other) => other === cell || (other.isFixed && this.isNear(other, cell))
 		);
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- made new on every call
 		return new Set(near.map((other) => other.val).filter(Boolean));
 	}
 
-	updateGuessesInBox(x: number, y: number, num: number): void {
-		const boxStartX = Math.floor((x - 1) / this.boxSize.width) * this.boxSize.width + 1;
-		const boxStartY = Math.floor((y - 1) / this.boxSize.height) * this.boxSize.height + 1;
-
-		// Iterate through all cells in the same box
-		for (let i = boxStartY; i < boxStartY + this.boxSize.height; i++) {
-			for (let j = boxStartX; j < boxStartX + this.boxSize.width; j++) {
-				const id = this.size * (i - 1) + j;
-				const cell = this.sudoku.get(id);
-				// Remove the correctly guessed number from other cells' guesses
-				if (cell?.guess.has(num)) {
-					cell.guess.delete(num);
-				}
-			}
-		}
+	/** In the same row, column or box */
+	private isNear(a: Position, b: Position): boolean {
+		return a.x === b.x || a.y === b.y || this.isSameBox(a, b);
 	}
 
 	isSameBox(a: Position, b: Position): boolean {

@@ -95,6 +95,7 @@ There are eight routes for the game, all with `ssr = false`. Everything they sho
 - `cell.isFixed` is true for the given numbers and also for correct entries by the player, so solved cells cannot be edited. `cell.isGiven` is true only for the Givens, and missing in games saved before December 2026.
 - Every new board has exactly one solution, so an entry is simply compared with the stored `cell.solution`. Entering the number already showing is not another Mistake.
 - A double tap on a cell changes to Pencil Marks and back. `SudokuGrid.svelte` finds it by itself, because phones send `dblclick` for quick taps on two cells too.
+- A correct number takes its Pencil Marks away in its row, column and box. A Match does the same in `rules/match.ts`.
 - The number pad blocks what `getUsedNumbers` finds in the row, column and box. A Mistake in another cell blocks nothing, because its number may belong here. A physical keyboard is never blocked.
 - The puzzle is won when every count in `remainingNumbers` is 0.
 - **Combos** (`rules/combo.ts`, `e2e/combos.test.ts`): from 6×6 up, a correct number opens the last empty cell of its row, column or box, and that one can open the next. They are always on, because everybody on a Leaderboard has to play the same game.
