@@ -227,7 +227,7 @@ export class MatchGame {
 			this.#saved = seen;
 			from = Math.max(seen, this.#seen);
 			if (history) this.film.fill(this.now, history);
-			this.#isCounted = this.isOver && !history;
+			this.#isCounted = this.isOver && seen === this.#board.steps;
 		} catch (error) {
 			console.error(error);
 			from = Infinity;
@@ -281,8 +281,10 @@ export class MatchGame {
 		}
 	};
 
-	/** Whether the end shows the Head-to-Head without a tap on a player */
-	isDuel = $derived.by(() => this.#shown.hasExtras && this.players.length === 2);
+	/** Whether the owner has opened the Head-to-Head */
+	hasExtras = $derived.by(() => this.#shown.hasExtras);
+	/** Whether the end shows it without a tap on a player */
+	isDuel = $derived.by(() => this.hasExtras && this.players.length === 2);
 	/** Null when there is none, or it is not known. After the end, this Match has to be in it. */
 	headToHead = (player: number): HeadToHead | null => {
 		const known = this.#headToHeads;
@@ -292,8 +294,8 @@ export class MatchGame {
 	compare = (): void => {
 		const isCounted = this.#isCounted;
 		const isShown = (this.person ?? this.me) !== this.me || (this.isDuel && this.isOver);
-		if (!isShown || !this.#shown.hasExtras || isCounted !== this.isOver) return;
-		if (this.#asked === isCounted) return;
+		if (!isShown || !this.hasExtras || isCounted !== this.isOver) return;
+		if (!this.match.isReachable || this.#asked === isCounted) return;
 		this.#asked = isCounted;
 		untrack(() => this.match.headToHeads()).then((all) => {
 			if (this.#asked !== isCounted) return;

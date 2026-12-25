@@ -44,13 +44,14 @@ Browser tests need `bunx playwright install chromium` once per Playwright versio
 
 ## Architecture
 
-There are eight routes for the game, all with `ssr = false`. Everything they show lives in `src/lib/components/game/`, except the rules.
+There are ten routes for the game, all with `ssr = false`. Everything they show lives in `src/lib/components/game/`, except the rules.
 
 - `/` renders `StartPage.svelte`.
 - `/play` renders `Sudoku.svelte` with the normal game, and goes to `/` when there is none.
 - `/classic/[size]/[[symbols]]/[board]` and `/daily/[day]/[size]` are Levels. They render `LevelPage.svelte`, and `Sudoku.svelte` once the Attempt is started.
 - `/ranking` renders `RankingPage.svelte`, and does not exist without a backend.
 - `/match` renders `MatchesPage.svelte`, `/match/new` renders `NewMatch.svelte`, and `/match/[code]` renders `MatchPage.svelte`. They do not exist without a backend, nor before the owner opens Matches.
+- `/match/finished` renders `FinishedMatches.svelte`, and `/match/players` renders `PlayedWith.svelte`. They only exist once the owner has opened the extras too.
 - Change pages with `travel()` (`utils/travel.ts`). It lets the element with `view-transition-name: game` grow or shrink into the one on the other page, and lets taps through meanwhile.
 - The clock starts when a player opens `/play` from the start page, and stays paused after a reload, the Back button, or sharing.
 

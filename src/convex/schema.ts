@@ -230,7 +230,7 @@ export default defineSchema({
 		/** How often the player finished ahead of the opponent, and behind */
 		ahead: v.number(),
 		behind: v.number(),
-		/** When the player saw the end of the last Match */
+		/** When their last Match ended */
 		last: v.number()
 	})
 		.index('by_player_opponent', ['player', 'opponent'])

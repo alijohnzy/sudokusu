@@ -159,6 +159,20 @@ describe('played with', () => {
 		]);
 	});
 
+	test('a Match counts for the day of its end, whenever the player looks', async () => {
+		const { backend, players } = await start();
+		const [ada, ben, cem] = players;
+		// Ada never looks at the end of this one
+		await finish(ada, ben);
+		await pass(backend, 29 * DAY);
+		await watch(await finish(cem, ada), ada);
+		await pass(backend, 2 * DAY);
+		await backend.mutation(internal.matches.keepUp);
+		const { page } = await playedWith(ada);
+		expect(page).toMatchObject([{ nickname: 'Cem' }, { nickname: 'Ben' }]);
+		expect(page.map(({ last }) => Math.round((Date.now() - last) / DAY / 1000))).toEqual([2, 31]);
+	});
+
 	test('a hidden player has no name, and a deleted one is gone', async () => {
 		const { backend, players } = await start();
 		const [ada, ben, cem] = players;

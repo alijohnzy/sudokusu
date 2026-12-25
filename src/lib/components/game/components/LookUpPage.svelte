@@ -6,6 +6,7 @@ older rows when the player wants them.
 <script lang="ts" generics="Row">
 	import type { Snippet } from 'svelte';
 	import type { Account, Connection } from '#lib/account.svelte.ts';
+	import { getPlayer } from '../ts';
 	import { keepAsking } from '../utils/keepAsking.svelte.ts';
 	import { travel } from '../utils/travel';
 	import AccountWindow from './AccountWindow.svelte';
@@ -38,6 +39,10 @@ older rows when the player wants them.
 	/** Where the next ones begin, or null when there are none */
 	let next: string | null = $state(null);
 	let isClosed = $state(false);
+	/** Before the answer, nothing says that there are such pages. The Matches page knows it already. */
+	let hasAnswer = $state(false);
+	const { matches } = getPlayer();
+	const isOpen = $derived(hasAnswer || !!matches.answer?.hasExtras);
 	let isReachable = $state(true);
 	let isBusy = $state(false);
 	let isSigningIn = $state(false);
@@ -54,15 +59,16 @@ older rows when the player wants them.
 		isReachable = answer !== undefined;
 		isClosed = answer === null;
 		if (!answer) return;
+		hasAnswer = true;
 		rows = [...(cursor && rows ? rows : []), ...answer.page];
 		next = answer.isDone ? null : answer.continueCursor;
 	}
 	keepAsking(
 		() => account,
-		() => !rows,
+		() => !rows && !isClosed,
 		() => {
 			const { connection, isSignedOut } = account;
-			if (connection !== owner) rows = null;
+			if (connection !== owner) rows = next = null;
 			owner = connection;
 			if (!rows && (connection || isSignedOut)) load(null);
 		}
@@ -87,10 +93,10 @@ older rows when the player wants them.
 				>
 					‹
 				</button>
-				<h1 class="text-2xl font-bold">{title}</h1>
+				{#if isOpen}<h1 class="text-2xl font-bold">{title}</h1>{/if}
 			</div>
 
-			{#if account.isSignedOut}
+			{#if account.isSignedOut && isOpen}
 				<p class="mt-4">Sign in to see your Matches.</p>
 				<button
 					class="mt-4 rounded-lg bg-blue-600 px-6 py-3 font-bold text-white hover:bg-blue-700"

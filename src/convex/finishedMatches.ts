@@ -52,7 +52,7 @@ export const playedWith = query({
 				/** How often the player finished ahead of them, and behind */
 				ahead: v.number(),
 				behind: v.number(),
-				/** When the player saw the end of their last Match */
+				/** When their last Match ended */
 				last: v.number()
 			})
 		).extend({ played: v.number(), won: v.number() }),

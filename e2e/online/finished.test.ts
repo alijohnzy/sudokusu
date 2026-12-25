@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { headline, line, mistakeIn, news, play, ranking, readBoard, startMatch } from '../match';
-import { heading, holdConnection, join, newPlayer, press, signInButton } from '../player';
+import { cells, heading, holdConnection, join, newPlayer, press, signInButton } from '../player';
 
 const rows = (page: Page) => page.getByRole('main').getByRole('listitem');
 
@@ -67,9 +67,13 @@ test('two players see who is ahead more often, in a Match and on a page of its o
 	await ben.page.goto(new URL(ada.page.url()).pathname);
 	await join(ben.page).click();
 	await press(ada.page, 'Start with 2 players');
+	await ada.page.setViewportSize({ width: 360, height: 740 });
+	const top = async () => (await cells(ada.page).first().boundingBox())!.y;
+	const before = await top();
 	await line(ada.page).filter({ hasText: ben.nickname }).click();
 	await expect(news(ada.page)).toContainText('Score 0');
 	await expect(news(ada.page)).toContainText(`You were never ahead, ${ben.nickname} once`);
+	expect(await top()).toBe(before);
 	await line(ada.page).filter({ hasText: 'You' }).last().click();
 	await expect(news(ada.page)).toContainText('You: Score 0');
 	await expect(news(ada.page)).not.toContainText('ahead');
