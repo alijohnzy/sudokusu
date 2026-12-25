@@ -56,6 +56,23 @@ test('a Match takes two taps, and a friend is in with one link', async ({ page, 
 	await expect(startPage(page)).toBeVisible();
 });
 
+test('"Join" stays under the finger while others join', async ({ page, browser }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	const [guest, ...others] = await Promise.all([
+		newPlayer(browser, page),
+		...Array.from({ length: 4 }, () => newPlayer(browser))
+	]);
+	const path = await createMatch(others[0]);
+	await guest.page.goto(path);
+	await expect(players(page)).toHaveCount(1);
+	const place = await join(page).boundingBox();
+	for (const [i, other] of others.slice(1).entries()) {
+		await joinMatch(other, path);
+		await expect(players(page)).toHaveCount(i + 2);
+		expect(await join(page).boundingBox()).toEqual(place);
+	}
+});
+
 test('the Creator can send the link or say the code', async ({ page, context, browser }) => {
 	await context.grantPermissions(['clipboard-read', 'clipboard-write']);
 	const path = await createMatch(await newPlayer(browser, page));

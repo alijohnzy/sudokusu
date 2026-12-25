@@ -4,6 +4,7 @@ A Match after its start: the players, the board that they share, and the keys.
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { CONTACT, reportTo } from '#lib/contact.ts';
 	import { isQuick, KINDS, matchName, type MatchSettings } from '#lib/rules/matchSettings.ts';
 	import type { LiveBoard, LiveMatch, ShownMatch } from '../ts/match.svelte.ts';
 	import { MatchGame } from '../ts/matchGame.svelte.ts';
@@ -19,6 +20,7 @@ A Match after its start: the players, the board that they share, and the keys.
 	import MatchKeys from './MatchKeys.svelte';
 	import MatchNews from './MatchNews.svelte';
 	import MatchPlayers from './MatchPlayers.svelte';
+	import MatchRules from './MatchRules.svelte';
 	import SudokuGrid from './SudokuGrid.svelte';
 
 	/** Long enough to read why something did not work, in milliseconds */
@@ -39,9 +41,13 @@ A Match after its start: the players, the board that they share, and the keys.
 	const game = untrack(() => new MatchGame(match, settings, () => ({ shown, board })));
 	const { now, current, film, isPlaying } = $derived(game);
 
+	let menu: 'closed' | 'open' | 'rules' | 'reporting' | 'leaving' = $state('closed');
+
 	$effect.pre(game.keepUp);
 	$effect(game.open);
 	$effect(game.keepTime);
+	$effect(() => game.tips.keepUp(menu !== 'closed'));
+	$effect(game.tips.open);
 	// Nobody touches the screen while seven others play, and a phone that sleeps misses the Turn
 	$effect(() => {
 		if (isPlaying && isQuick(settings)) return keepScreenOn();
@@ -54,7 +60,10 @@ A Match after its start: the players, the board that they share, and the keys.
 		return () => clearTimeout(timer);
 	});
 
-	let menu: 'closed' | 'open' | 'leaving' = $state('closed');
+	/** Everyone else with a name that somebody could report */
+	const others = $derived(
+		shown.players.flatMap(({ nickname }, i) => (nickname && i !== shown.me ? nickname : []))
+	);
 
 	function lookBack() {
 		menu = 'closed';
@@ -129,13 +138,13 @@ A Match after its start: the players, the board that they share, and the keys.
 
 		{#if game.isKnown}
 			<MatchPlayers {game} />
-			<MatchNews {game} />
+			<MatchNews {game} onExplain={() => (menu = 'rules')} />
 		{:else}
 			<!-- It would give away what the Recap is going to show -->
 			<div class="h-28"></div>
 		{/if}
 
-		<div class="relative">
+		<div class="relative {game.tips.frame('board')}">
 			<SudokuGrid
 				size={now.size}
 				cells={game.cells}
@@ -167,18 +176,38 @@ A Match after its start: the players, the board that they share, and the keys.
 </div>
 
 {#if menu !== 'closed'}
-	<Dialog label="Menu">
+	<Dialog label={menu === 'rules' ? 'How a Match works' : 'Menu'}>
 		{#if menu === 'open'}
 			<h2 class="text-xl font-bold">{matchName(settings)}</h2>
 			<p class="mt-2">{KINDS[settings.kind].text}</p>
 			<p class="text-sm text-gray-600 dark:text-gray-400">{factsOf(settings).join(' · ')}</p>
 			<div class="mt-6 space-y-3">
+				<button class={outlined} onclick={() => (menu = 'rules')}>How a Match works</button>
 				{#if board.steps}
 					<button class={outlined} onclick={lookBack}>Earlier Turns</button>
+				{/if}
+				{#if others.length}
+					<button class={outlined} onclick={() => (menu = 'reporting')}>Report a Nickname</button>
 				{/if}
 				{#if isPlaying}
 					<button class={outlined} onclick={() => (menu = 'leaving')}>Leave the Match</button>
 				{/if}
+				<button class={outlined} onclick={() => (menu = 'closed')}>Close</button>
+			</div>
+		{:else if menu === 'rules'}
+			<MatchRules {settings} onClose={() => (menu = 'closed')} />
+		{:else if menu === 'reporting'}
+			<h2 class="text-xl font-bold">Report a Nickname</h2>
+			<p class="mt-2">
+				Tap the one that is not okay. This opens an email to {CONTACT}, and nobody else hears about
+				it.
+			</p>
+			<div class="mt-6 space-y-3">
+				{#each others as nickname (nickname)}
+					<a class="{outlined} block font-bold wrap-anywhere" href="mailto:{reportTo(nickname)}">
+						{nickname}
+					</a>
+				{/each}
 				<button class={outlined} onclick={() => (menu = 'closed')}>Close</button>
 			</div>
 		{:else}

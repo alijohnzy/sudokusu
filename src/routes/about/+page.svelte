@@ -2,6 +2,7 @@
 	import { PUBLIC_CONVEX_URL } from '$app/env/public';
 	import { resolve } from '$app/paths';
 	import TextPage from '#lib/components/TextPage.svelte';
+	import { CONTACT } from '#lib/contact.ts';
 </script>
 
 <TextPage heading="About SudokuSu">
@@ -65,7 +66,7 @@
 		SudokuSu is made by AliJohn. Everyone can read the code
 		<a href="https://github.com/alijohnzy/sudokusu">on GitHub</a>. Did you find a bug, or do you
 		have an idea? <a href="https://github.com/alijohnzy/sudokusu/issues">Tell us there</a>, or write
-		to <a href="mailto:caygin@duck.com">caygin@duck.com</a>.
+		to <a href="mailto:{CONTACT}">{CONTACT}</a>.
 	</p>
 
 	<h2>Support SudokuSu</h2>

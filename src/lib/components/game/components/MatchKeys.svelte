@@ -32,19 +32,21 @@ The keys of a Match. A number waits until the player presses Enter, because a Tu
 </script>
 
 <div class="relative mx-auto max-w-[500px]" data-area="keys">
-	<NumberPad
-		{symbols}
-		size={now.size}
-		highlightedNumber={game.highlighted}
-		isNumberDisabled={game.isBlocked}
-		left={game.left}
-		onNumberSelect={game.press}
-	/>
+	<div class={game.tips.frame('numbers')}>
+		<NumberPad
+			{symbols}
+			size={now.size}
+			highlightedNumber={game.highlighted}
+			isNumberDisabled={game.isBlocked}
+			left={game.left}
+			onNumberSelect={game.press}
+		/>
+	</div>
 	<div class="mt-2 grid grid-cols-[1fr_1.6fr_3.6fr] gap-2">
 		<button
 			class="{quiet} {isMarking
 				? 'border-green-600! bg-green-200! text-green-700 dark:bg-green-900! dark:text-green-300'
-				: ''}"
+				: ''} {game.tips.frame('marks')}"
 			aria-pressed={isMarking}
 			disabled={!game.canMark}
 			onclick={game.toggleMarks}
@@ -53,7 +55,7 @@ The keys of a Match. A number waits until the player presses Enter, because a Tu
 			{#if !isMobile}<span class="block text-xs font-normal opacity-50">C</span>{/if}
 		</button>
 		<button
-			class="{quiet} {isDeclared ? 'declared' : ''}"
+			class="{quiet} {isDeclared ? 'declared' : ''} {game.tips.frame('extra move')}"
 			style:--by={game.colorOf(game.me)}
 			aria-pressed={isDeclared}
 			disabled={!hasExtraMove(mine) || !!mine.out}
