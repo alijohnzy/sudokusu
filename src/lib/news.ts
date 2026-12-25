@@ -1,4 +1,5 @@
 // What changed for players, and which of it they have read. WhatsNew.svelte shows it.
+import { PUBLIC_CONVEX_URL } from '$app/env/public';
 
 /** One list per release, the newest last. Add a new list, and never remove one. */
 const RELEASES = [
@@ -15,6 +16,17 @@ const RELEASES = [
 		['Share a board', 'Friends get the same one. Compare your stars and time.']
 	]
 ];
+
+if (PUBLIC_CONVEX_URL)
+	RELEASES.push([
+		["Today's Levels", 'Four new boards every day, the same for everyone.'],
+		['Leaderboards', 'See how you did on every Level you finish.'],
+		['Monthly Ranking', "Today's Levels earn Points. Every month starts from zero."],
+		[
+			'Your games everywhere',
+			'Sign in to have them on all your devices. You can also play without.'
+		]
+	]);
 
 /** How many releases the player has read about */
 const KEY = 'whats-new';

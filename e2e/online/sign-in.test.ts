@@ -127,6 +127,16 @@ test('a sign-in that fails at Google says so', async ({ page, context }) => {
 	await expect(page.getByRole('dialog')).toBeHidden();
 });
 
+test('a player who comes when everybody signs in is asked to wait', async ({ page, context }) => {
+	await context.route('**/api/mutation', (route) =>
+		route.fulfill({ json: { status: 'error', errorMessage: 'Error', errorData: 'TOO_BUSY' } })
+	);
+	await page.goto('/');
+	await signInButton(page).click();
+	await press(page, 'Sign in with Google');
+	await expect(page.getByRole('alert')).toContainText('try again in a minute');
+});
+
 test('an answer of Google that was not asked for signs nobody in', async ({ page }) => {
 	await page.goto('/?convexAuthCode=somebody-else');
 	await expect(page.getByRole('alert')).toContainText('Please try again');

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { PUBLIC_CONVEX_URL } from '$app/env/public';
 	import { resolve } from '$app/paths';
 	import TextPage from '#lib/components/TextPage.svelte';
 </script>
@@ -16,11 +17,27 @@
 		<li>The clock stops when you leave, and your game waits for you.</li>
 	</ul>
 
+	{#if PUBLIC_CONVEX_URL}
+		<h2>Every day</h2>
+		<p>
+			Four new boards come out every day, and everyone gets the same ones. They earn Points for the
+			Monthly Ranking, and one a day keeps your streak. A new day starts at midnight UTC.
+		</p>
+	{/if}
+
 	<h2>Play with friends</h2>
 	<p>
 		Play 4×4 or bigger, press “Share this board” and send the link. Your friend gets the same board,
 		and you can compare your stars and time. Only the first time you finish it counts.
 	</p>
+
+	{#if PUBLIC_CONVEX_URL}
+		<h2>Your account</h2>
+		<p>
+			Sign in with Google to have your games on all your devices, and a place on the Leaderboards.
+			You pick a Nickname, or stay hidden.
+		</p>
+	{/if}
 
 	<h2>On your phone</h2>
 	<p>
@@ -30,7 +47,9 @@
 
 	<h2>Your data</h2>
 	<p>
-		Your games stay on your device. The <a href={resolve('/privacy')}>privacy page</a> has the details.
+		Your games stay on your device.
+		{#if PUBLIC_CONVEX_URL}If you have an account, they are in there too.{/if}
+		The <a href={resolve('/privacy')}>privacy page</a> has the details.
 	</p>
 
 	<h2>Who makes it</h2>

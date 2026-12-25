@@ -1,7 +1,9 @@
 import { vGoogleProfile } from '@convex-dev/auth/methods/google/server';
 import { getAuthUserId } from '@convex-dev/auth/server';
 import { ConvexError, v, type Infer } from 'convex/values';
+import { dayOf } from '../lib/rules/daily.ts';
 import { nicknameKey, nicknameProblem, tidyNickname } from '../lib/rules/nickname.ts';
+import { monthOf } from '../lib/rules/points.ts';
 import { components, internal } from './_generated/api';
 import type { Id } from './_generated/dataModel';
 import {
@@ -13,9 +15,12 @@ import {
 } from './_generated/server';
 import { hasBlockedWord } from './blockedWords';
 import { followNickname, removeResult } from './leaderboards';
-import { limits } from './limits';
+import { forgetLimits, limits } from './limits';
 import { removeAllPoints } from './monthlyRanking';
 import { vStreak } from './schema';
+
+/** An account goes away when nobody has used it for this long */
+const KEPT_YEARS = 3;
 
 const vNickname = v.union(v.string(), v.null());
 const vNicknameProblem = v.union(
@@ -31,8 +36,12 @@ export type NicknameProblem = Infer<typeof vNicknameProblem>;
 export const createFromGoogle = internalMutation({
 	args: { method: v.object({ name: v.literal('google'), profile: vGoogleProfile }) },
 	returns: v.id('players'),
-	handler: (ctx) => ctx.db.insert('players', {})
+	handler: (ctx) => addPlayer(ctx)
 });
+
+export const addPlayer = (ctx: MutationCtx) => ctx.db.insert('players', { lastVisit: thisMonth() });
+
+const thisMonth = () => monthOf(dayOf(Date.now()));
 
 /** What the game shows to the player themselves. Null when nobody is signed in. */
 export const me = query({
@@ -49,17 +58,55 @@ export const me = query({
 });
 
 /** For a device that is signed out, and does not know why. Anyone may ask. */
-export const isDeleted = query({
+export const find = query({
 	args: { player: v.string() },
-	returns: v.boolean(),
+	returns: v.union(
+		v.literal('HERE'),
+		/** By the player or the owner */
+		v.literal('DELETED'),
+		/** Removed because nobody had used it for years */
+		v.literal('GONE')
+	),
 	handler: async (ctx, args) => {
 		const player = ctx.db.normalizeId('players', args.player);
-		if (!player) return false;
+		if (!player) return 'GONE';
+		if (await ctx.db.get('players', player)) return 'HERE';
 		const deleted = await ctx.db
 			.query('deletedPlayers')
 			.withIndex('by_player', (q) => q.eq('player', player))
 			.first();
-		return deleted !== null;
+		return deleted ? 'DELETED' : 'GONE';
+	}
+});
+
+/** The game calls this when a signed-in player opens it. */
+export const visit = mutation({
+	args: {},
+	returns: v.null(),
+	handler: async (ctx) => {
+		const id = await signedInPlayer(ctx);
+		const player = await ctx.db.get('players', id);
+		if (player && player.lastVisit !== thisMonth())
+			await ctx.db.patch('players', id, { lastVisit: thisMonth() });
+		return null;
+	}
+});
+
+/** One after the other. A month only counts once it is over, so nobody loses a day. */
+export const removeUnused = internalMutation({
+	args: {},
+	returns: v.null(),
+	handler: async (ctx) => {
+		const [year, month] = thisMonth().split('-');
+		const oldest = `${Number(year) - KEPT_YEARS}-${month}`;
+		const unused = await ctx.db
+			.query('players')
+			.withIndex('by_lastVisit', (q) => q.lt('lastVisit', oldest))
+			.first();
+		if (!unused) return null;
+		await removePlayer(ctx, unused._id);
+		await ctx.scheduler.runAfter(0, internal.players.removeUnused, {});
+		return null;
 	}
 });
 
@@ -123,12 +170,16 @@ export async function saveNickname(
 	await followNickname(ctx, player);
 }
 
-/** Ends every sign-in at once. When there is very much to remove, the rest follows within moments. */
+/** The devices of the player find out, and remove everything too. */
 export async function deletePlayer(ctx: MutationCtx, player: Id<'players'>): Promise<void> {
-	await ctx.db.delete('players', player);
+	await removePlayer(ctx, player);
 	await ctx.db.insert('deletedPlayers', { player });
-	await limits.reset(ctx, 'changeNickname', { key: player });
-	await limits.reset(ctx, 'finishLevel', { key: player });
+}
+
+/** Ends every sign-in at once. When there is very much to remove, the rest follows within moments. */
+async function removePlayer(ctx: MutationCtx, player: Id<'players'>): Promise<void> {
+	await ctx.db.delete('players', player);
+	await forgetLimits(ctx, player);
 	await ctx.runMutation(components.authGoogle.provider.deleteUser, { userId: player });
 	const sessions = await ctx.runQuery(components.auth.public.listSessions, { userId: player });
 	await ctx.runMutation(components.auth.public.revokeSessions, {

@@ -141,10 +141,10 @@ async function changeForAccount(change: (saved?: SavedAccount) => Entry[]): Prom
 }
 
 /** Every tab has to use the same device, or the account would count its statistics twice. */
-export async function claimAccount(account: SavedAccount): Promise<SavedAccount> {
+export async function claimAccount(account: SavedAccount, entries: Entry[]): Promise<SavedAccount> {
 	let claimed = account;
 	await changeForAccount((saved) => {
-		if (saved?.player !== account.player) return [{ key: ACCOUNT, value: account }];
+		if (saved?.player !== account.player) return [...entries, { key: ACCOUNT, value: account }];
 		claimed = saved;
 		return [];
 	});

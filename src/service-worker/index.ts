@@ -1,6 +1,6 @@
 import { self as sw } from '$app/service-worker';
 import { version } from '$app/env';
-import { immutable, prerendered } from '$app/manifest';
+import { immutable } from '$app/manifest';
 import { asset } from '$app/paths';
 import type { AssetPath } from '$app/types';
 
@@ -8,8 +8,8 @@ const CACHE = `game-sudokusu-${version}`;
 
 /** Every address of the game opens with this page, and the game then reads the address itself. */
 const START_PAGE = '/';
-/** About and Privacy are finished pages of their own */
-const PAGES = [START_PAGE, ...prerendered.map(({ path }) => path)];
+/** The others can be read without the game */
+const PAGES = [START_PAGE, '/about', '/privacy'];
 
 // All that the game needs without a connection. It is saved once per version and nothing is added
 // later, so the page always fits its files, and answers about players can never end up here.

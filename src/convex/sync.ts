@@ -126,8 +126,19 @@ async function saveStatistics(
 		.query('deviceStatistics')
 		.withIndex('by_player_device', (q) => q.eq('player', player).eq('device', device))
 		.unique();
-	if (known) await ctx.db.patch('deviceStatistics', known._id, { statistics });
-	else await ctx.db.insert('deviceStatistics', { player, device, statistics });
+	if (known) return ctx.db.patch('deviceStatistics', known._id, { statistics });
+	await count(ctx, player, 'addDevice');
+	await ctx.db.insert('deviceStatistics', { player, device, statistics });
+}
+
+/** Fails when there were too many, and then nothing is saved. The device tries again later. */
+async function count(
+	ctx: MutationCtx,
+	player: Id<'players'>,
+	what: 'addDevice' | 'startLevel'
+): Promise<void> {
+	const { ok } = await limits.limit(ctx, what, { key: player });
+	if (!ok) throw new ConvexError('TOO_MANY');
 }
 
 /** Null when the player has finished too many in the last hour. */
@@ -180,8 +191,9 @@ async function savePlace(ctx: MutationCtx, player: Id<'players'>, place: Place):
 	if (board.day && board.day < keptSince(dayOf(Date.now()))) return;
 	if (await findResult(ctx, player, place.level)) return;
 	const mistakes = Math.max(place.mistakes, known?.mistakes ?? 0);
-	if (known) await ctx.db.patch('startedLevels', known._id, { ...place, mistakes });
-	else await ctx.db.insert('startedLevels', { ...place, player });
+	if (known) return ctx.db.patch('startedLevels', known._id, { ...place, mistakes });
+	await count(ctx, player, 'startLevel');
+	await ctx.db.insert('startedLevels', { ...place, player });
 }
 
 const isTime = (value: number) => Number.isFinite(value) && value >= 0;

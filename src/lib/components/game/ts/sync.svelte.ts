@@ -88,7 +88,10 @@ export class Sync {
 
 	/** A sign-in that ends by itself leaves everything here, but not when the account is gone. */
 	private async checkIfDeleted(account: Account): Promise<void> {
-		if (!this.account || !(await account.isDeleted(this.account.player))) return;
+		if (!this.account) return;
+		// Without a connection it is found out the next time
+		const state = await account.find(this.account.player).catch(() => null);
+		if (state !== 'DELETED') return;
 		await this.player.clear();
 		location.reload();
 	}
@@ -105,9 +108,10 @@ export class Sync {
 		try {
 			while (this.connection === connection && !player.runningGame && !player.isOutdated) {
 				const { changes } = this;
-				this.changes = null;
 				if (changes) {
 					await this.take(changes);
+					// Newer ones may have arrived meanwhile
+					if (this.changes === changes) this.changes = null;
 					continue;
 				}
 				const unsent = this.account && this.getUnsent(hasRoom);
@@ -158,13 +162,22 @@ export class Sync {
 	/** Whatever was played signed out belongs to the first one who signs in. */
 	private async join(id: string): Promise<void> {
 		const { player } = this;
-		if (this.account) await player.clear();
+		let unsent: Entry[] = [];
+		if (this.account) {
+			// The games of an account that nobody used for years are only on this device any more
+			const state = await this.signedIn!.find(this.account.player);
+			if (state === 'GONE') unsent = player.forgetSent();
+			else await player.clear();
+		}
 		const games = player.statistics.totalGamesWon;
 		const levels = player.startedLevels.size;
 		if (games || levels) this.added = { games, levels };
 		// A new device every time, because signing out starts its statistics over
 		const device = crypto.randomUUID();
-		this.account = await claimAccount({ player: id, device, statistics: {}, resultsUntil: 0 });
+		this.account = await claimAccount(
+			{ player: id, device, statistics: {}, resultsUntil: 0 },
+			unsent
+		);
 	}
 
 	/** Daily Levels first, because they are the only ones that can be too late */
@@ -186,7 +199,8 @@ export class Sync {
 		if (isSame && !results.length && !places.length) return null;
 		return {
 			statistics,
-			startedLevels: places.slice(0, BATCH).map((game) => game.toPlace()),
+			// After the Results, which must not wait when the account takes no more started Levels for now
+			startedLevels: results.length ? [] : places.slice(0, BATCH).map((game) => game.toPlace()),
 			results: results
 				.slice(0, BATCH)
 				.map(([level, { time, mistakes }]) => ({ level, time, mistakes }))

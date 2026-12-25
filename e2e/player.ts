@@ -3,6 +3,9 @@ import { findSolution } from '../src/lib/rules/board.ts';
 
 // What a player does, shared by all tests
 
+/** The one on this computer, see scripts/backend.ts */
+export const BACKEND = 'http://127.0.0.1:3210';
+
 /** Players who know the tutorial do not see it again. */
 export const knowsTutorial = (page: Page) =>
 	page.addInitScript(() => localStorage.setItem('tutorial-completed', 'true'));

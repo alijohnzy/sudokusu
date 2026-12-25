@@ -1,7 +1,8 @@
-import { expect, test, vi } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import { makeBoard } from '../lib/rules/board.ts';
 import { levelPath } from '../lib/rules/level.ts';
 import { api } from './_generated/api';
+import { LIMITS, limits } from './limits';
 import { finishMany, signIn as signInDevice, startBackend, type Backend } from './spec.setup';
 
 /** A 4×4 with 11 empty cells */
@@ -55,6 +56,10 @@ async function signIn(backend: Backend, name: string) {
 		}
 	};
 }
+
+afterEach(() => {
+	vi.useRealTimers();
+});
 
 test('every device counts its own statistics', async () => {
 	const backend = startBackend();
@@ -156,7 +161,34 @@ test('more than 120 Results in an hour wait', async () => {
 	expect(await ada.save({ results: results.slice(120) })).toEqual([]);
 	vi.setSystemTime(Date.now() + 60 * 60 * 1000);
 	expect(await ada.save({ results: results.slice(120) })).toHaveLength(1);
-	vi.useRealTimers();
+});
+
+test('more than 120 new started Levels in an hour wait, and the known ones go on', async () => {
+	vi.useFakeTimers({ toFake: ['Date'] });
+	const ada = await signIn(startBackend(), 'Ada');
+	const levels = new Set<string>();
+	while (levels.size < 121) levels.add(newLevel());
+	const places = [...levels].map((level) => place(9, 0, level));
+
+	await ada.save({ startedLevels: places.slice(0, 120) });
+	await expect(ada.save({ startedLevels: places.slice(120) })).rejects.toThrow('TOO_MANY');
+	await ada.save({ startedLevels: [{ ...places[0], time: 20 }] });
+	expect((await ada.changes()).startedLevels.map(({ time }) => time)).toContain(20);
+	vi.setSystemTime(Date.now() + 60 * 60 * 1000);
+	await ada.save({ startedLevels: places.slice(120) });
+	expect((await ada.changes()).startedLevels).toHaveLength(121);
+});
+
+test('a player can add 50 devices a day', async () => {
+	vi.useFakeTimers({ toFake: ['Date'] });
+	const ada = await signIn(startBackend(), 'Ada');
+	for (let i = 0; i < 50; i++) await ada.save({ device: `phone ${i}` });
+
+	await expect(ada.save({ device: 'one more' })).rejects.toThrow('TOO_MANY');
+	await ada.save({ device: 'phone 0', statistics: statistics(1) });
+	vi.setSystemTime(Date.now() + 24 * 60 * 60 * 1000);
+	await ada.save({ device: 'one more' });
+	expect(Object.keys((await ada.changes()).statistics)).toHaveLength(51);
 });
 
 test('a device only gets the Results that it does not have', async () => {
@@ -184,7 +216,6 @@ test('a device only gets the Results that it does not have', async () => {
 	// Somebody else signs in on that device
 	await grace.finish(20);
 	expect((await grace.changes(known)).results).toHaveLength(1);
-	vi.useRealTimers();
 });
 
 test('statistics of a Size that does not exist are refused', async () => {
@@ -231,5 +262,13 @@ test('deleting an account removes everything of the player', async () => {
 		...(await ctx.db.query('deviceStatistics').collect())
 	]);
 	expect(left.map(({ player }) => player)).toEqual([grace.id, grace.id, grace.id]);
-	vi.useRealTimers();
+	// How often the player did something is gone too
+	const used = (key: string) =>
+		backend.run(async (ctx) => {
+			const look = (name: string) => limits.getValue(ctx, name as 'finishLevel', { key });
+			const values = await Promise.all(LIMITS.map(look));
+			return values.filter(({ value, config }) => value < config.rate);
+		});
+	expect(await used(grace.id)).toHaveLength(3);
+	expect(await used(ada.id)).toHaveLength(0);
 });

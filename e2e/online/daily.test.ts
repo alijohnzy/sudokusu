@@ -4,6 +4,7 @@ import { api } from '../../src/convex/_generated/api.js';
 import { addDays, dailyPath, dayOf } from '../../src/lib/rules/daily.ts';
 import {
 	accountButton,
+	BACKEND,
 	cells,
 	finishScreen,
 	knowsTutorial,
@@ -24,7 +25,6 @@ import {
 } from '../player';
 
 const HOUR = 3_600_000;
-const BACKEND = 'http://127.0.0.1:3210';
 
 const section = (page: Page) => page.getByRole('region', { name: "Today's Levels" });
 /** Of a Level of today, on the start page */

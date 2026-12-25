@@ -13,6 +13,8 @@ test('a returning player reads once what changed', async ({ page }) => {
 	await visitedEarlierVersion(page);
 	await page.goto('/');
 	await expect(news(page)).toBeVisible();
+	// Only where they are, see online/pages.test.ts
+	await expect(news(page)).not.toContainText('Leaderboards');
 
 	// Closing the game is not the same as having read it
 	await page.reload();
