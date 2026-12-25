@@ -13,9 +13,11 @@ of the Monthly Ranking.
 	import { dayOf, readDaily } from '#lib/rules/daily.ts';
 	import type { LevelPath } from '#lib/rules/level.ts';
 	import { starsFor } from '#lib/rules/stars.ts';
+	import { inSymbols, SYMBOLS } from '#lib/rules/symbols.ts';
 	import { getPlayer } from '../ts';
 	import { fetchFromIndexedDB } from '../ts/indexedDB';
 	import type { SudokuGame } from '../ts/sudoku.svelte';
+	import { chosenSymbols } from '../utils/chosenSymbols.svelte.ts';
 	import { dayName } from '../utils/day.svelte.ts';
 	import { formatTime } from '../utils/formatTime';
 	import { travel, type GamePath, type PagePath } from '../utils/travel';
@@ -25,8 +27,10 @@ of the Monthly Ranking.
 	import Logo from './Logo.svelte';
 	import MonthlyRanking from './MonthlyRanking.svelte';
 	import MovedWindow from './MovedWindow.svelte';
+	import Sign from './Sign.svelte';
 	import Stars from './Stars.svelte';
 	import StatisticView from './StatisticView.svelte';
+	import SymbolsWindow from './SymbolsWindow.svelte';
 	import WhatsNew from './WhatsNew.svelte';
 
 	const player = getPlayer();
@@ -41,6 +45,7 @@ of the Monthly Ranking.
 			.map((game) => ({
 				address: (game.path ?? '/play') as GamePath,
 				title: titleOf(game),
+				symbols: game.symbols,
 				stars: starsFor(game.mistakes.current),
 				time: formatTime(game.timeElapsed)
 			}))
@@ -58,6 +63,7 @@ of the Monthly Ranking.
 		return path ? `${size}×${size} Level` : `Your ${size}×${size} game`;
 	}
 
+	const { suggested } = $derived(chosenSymbols);
 	const ranking = $derived(player.daily.today?.ranking);
 
 	/** While a game opens, this page keeps still */
@@ -74,6 +80,7 @@ of the Monthly Ranking.
 	/** Players of the old address read this once they have moved */
 	let news = $state.raw(isOldAddress ? [] : unreadNews());
 	let showStatistics = $state(false);
+	let showSymbols = $state(false);
 	let showAccount = $state(false);
 	let statisticsOf = $state<Size | null>(null);
 	let isNothingToPaste = $state(false);
@@ -137,13 +144,19 @@ of the Monthly Ranking.
 	{#if shown.unfinished.length}
 		<section class="mt-8">
 			<h2 class="text-lg font-bold">Continue</h2>
-			{#each shown.unfinished as { address, title, stars, time } (address)}
+			{#each shown.unfinished as { address, title, symbols, stars, time } (address)}
 				<button
 					class="{card} mt-2 flex w-full items-center justify-between p-4"
 					style:view-transition-name={shared === address ? 'game' : null}
 					onclick={() => open(address, address)}
 				>
-					<span class="font-bold">{title}</span>
+					<span class="flex items-center gap-2 text-left font-bold [--sign-size:1.4rem]">
+						{title}
+						{#if symbols}
+							<Sign number={1} {symbols} />
+							<span class="sr-only">{inSymbols(symbols)}</span>
+						{/if}
+					</span>
 					<span class="flex items-center gap-3 text-gray-600 dark:text-gray-400">
 						<Stars {stars} />
 						<span class="tabular-nums">{time}</span>
@@ -164,11 +177,39 @@ of the Monthly Ranking.
 				<button
 					class="rounded-lg bg-blue-600 py-3 font-bold text-white hover:bg-blue-700"
 					style:view-transition-name={shared === size ? 'game' : null}
-					onclick={() => open(size, '/play', () => player.normalGame.newGame(size))}
+					onclick={() =>
+						open(size, '/play', () => player.normalGame.newGame(size, chosenSymbols.for(size)))}
 				>
 					{size}×{size}
 				</button>
 			{/each}
+		</div>
+		<div class="mt-2 flex flex-wrap gap-2">
+			<button
+				class="{card} flex grow-99 items-center justify-between gap-1 px-2.5 py-3"
+				onclick={() => (showSymbols = true)}
+			>
+				<span>
+					Symbols: <b>{chosenSymbols.current ? SYMBOLS[chosenSymbols.current].name : 'Numbers'}</b>
+				</span>
+				<span class="flex items-center gap-2 [--sign-size:1.4rem]" aria-hidden="true">
+					{#if !suggested && chosenSymbols.current}
+						{#each { length: 4 }, i (i)}
+							<Sign number={i + 1} symbols={chosenSymbols.current} />
+						{/each}
+					{/if}
+					›
+				</span>
+			</button>
+			{#if suggested}
+				<button
+					class="flex grow items-center justify-center gap-1.5 rounded-xl border border-blue-600 bg-white px-2.5 py-3 font-bold text-blue-600 [--sign-size:1.4rem] dark:border-blue-400 dark:bg-gray-800 dark:text-blue-400"
+					onclick={() => chosenSymbols.choose(suggested)}
+				>
+					<Sign number={1} symbols={suggested} />
+					Try {SYMBOLS[suggested].name}
+				</button>
+			{/if}
 		</div>
 	</section>
 
@@ -235,6 +276,8 @@ of the Monthly Ranking.
 	<WhatsNew {news} onClose={() => (news = [])} />
 {:else if account && (showAccount || account.isNew || account.problem)}
 	<AccountWindow {account} onClose={() => (showAccount = false)} />
+{:else if showSymbols}
+	<SymbolsWindow onClose={() => (showSymbols = false)} />
 {:else if showStatistics}
 	<Dialog label="Statistics">
 		<h2 class="mb-6 text-xl font-bold">Statistics</h2>

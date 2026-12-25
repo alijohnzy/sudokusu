@@ -1,5 +1,9 @@
 <script lang="ts">
+	import { nameOf } from '#lib/rules/symbols.ts';
+	import Sign from './Sign.svelte';
+
 	let {
+		symbols,
 		size = $bindable(),
 		isGuess = $bindable(false),
 		isMobile = $bindable(false),
@@ -12,8 +16,10 @@
 
 <div data-area="number-pad" class="mx-auto mt-4 grid max-w-[500px] grid-cols-5 gap-2">
 	{#each Array.from({ length: size }, (_, i) => i + 1) as number (number)}
+		{@const letter = 'QWERT'[number - 5]}
 		<button
 			data-numpad={number}
+			aria-label={symbols && nameOf(symbols, number)}
 			class="relative grid aspect-square touch-manipulation place-items-center rounded-md border border-gray-500 text-xl font-bold dark:border-gray-600 dark:text-white
             {highlightedNumber === number
 				? 'bg-yellow-100 dark:bg-yellow-900'
@@ -24,24 +30,24 @@
 			onclick={() => onNumberSelect(number)}
 			disabled={isNumberDisabled(number)}
 		>
-			<div class="flex h-4 flex-col items-center justify-start">
-				<span class="mb-1 leading-none">{number}</span>
-				{#if !isMobile && number > 4}
-					<span class="text-sm leading-none opacity-50">
-						{number === 5
-							? 'Q'
-							: number === 6
-								? 'W'
-								: number === 7
-									? 'E'
-									: number === 8
-										? 'R'
-										: number === 9
-											? 'T'
-											: ''}
-					</span>
-				{/if}
-			</div>
+			{#if symbols}
+				<span class="grid justify-items-center gap-1 [--sign-size:2rem]">
+					<Sign {number} {symbols} />
+					{#if !isMobile}
+						<!-- A picture does not say which key it is -->
+						<span class="text-sm leading-none opacity-50">
+							{letter ? `${number} or ${letter}` : number}
+						</span>
+					{/if}
+				</span>
+			{:else}
+				<div class="flex h-4 flex-col items-center justify-start">
+					<span class="mb-1 leading-none">{number}</span>
+					{#if !isMobile && letter}
+						<span class="text-sm leading-none opacity-50">{letter}</span>
+					{/if}
+				</div>
+			{/if}
 		</button>
 	{/each}
 	<button

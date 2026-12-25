@@ -45,7 +45,7 @@
 		if (!daily || isReplay || !saved || !account?.isSignedIn || isRefused(saved.note)) return 0;
 		return saved.isSent || timeLeft(daily.day) ? pointsFor(daily.size, saved.mistakes) : 0;
 	});
-	const modeStats = player.totals.modes[game.size as Size];
+	const modeStats = player.totalsOf(game.size as Size, game.symbols);
 	const isNewRecord = !isReplay && modeStats.fastestWin === game.timeElapsed;
 
 	// Calculate improvement over average time

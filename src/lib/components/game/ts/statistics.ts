@@ -1,5 +1,10 @@
-import type { Size } from '#lib/rules/board.ts';
-import { DEFAULT_MODE_STATS, type ModeStats, type Statistics } from './types.ts';
+import { STATISTICS_KEYS } from '#lib/rules/symbols.ts';
+import {
+	DEFAULT_MODE_STATS,
+	DEFAULT_STATISTICS,
+	type ModeStats,
+	type Statistics
+} from './types.ts';
 
 /** Old versions of the game saved less, and a link can say anything */
 export const number = (value: unknown) => (Number.isFinite(value) ? (value as number) : 0);
@@ -14,8 +19,8 @@ export function addStatistics(
 	there: Statistics,
 	before?: Statistics
 ): Statistics {
-	const addMode = (size: Size): ModeStats => {
-		const [ours, theirs, last] = [here, there, before].map((all) => all?.modes[size]);
+	const addMode = (key: string): ModeStats => {
+		const [ours, theirs, last] = [here, there, before].map((all) => all?.modes[key]);
 		const keys = Object.keys(DEFAULT_MODE_STATS) as (keyof ModeStats)[];
 		const sums = keys.map((key) => [key, add(ours?.[key], theirs?.[key], last?.[key])]);
 		// 0 and null both mean that no board was finished yet
@@ -28,8 +33,12 @@ export function addStatistics(
 			longestWin: wins.length ? Math.max(...wins) : null
 		};
 	};
+	// Always in the same order, so that two can be compared
+	const keys = STATISTICS_KEYS.filter((key) =>
+		[DEFAULT_STATISTICS, here, there].some((all) => all?.modes[key])
+	);
 	return {
-		modes: { 2: addMode(2), 4: addMode(4), 6: addMode(6), 8: addMode(8), 9: addMode(9) },
+		modes: Object.fromEntries(keys.map((key) => [key, addMode(key)])) as Statistics['modes'],
 		totalMistakes: add(here?.totalMistakes, there.totalMistakes, before?.totalMistakes),
 		totalGamesWon: add(here?.totalGamesWon, there.totalGamesWon, before?.totalGamesWon)
 	};

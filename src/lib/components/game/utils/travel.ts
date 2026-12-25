@@ -3,6 +3,7 @@ import { prefersReducedMotion } from 'svelte/motion';
 import { goto, preloadData } from '$app/navigation';
 import { resolve } from '$app/paths';
 import type { LevelPath } from '#lib/rules/level.ts';
+import type { SymbolSet } from '#lib/rules/symbols.ts';
 
 export type GamePath = '/play' | LevelPath;
 export type PagePath = '/' | '/ranking' | GamePath;
@@ -26,10 +27,14 @@ export const open = (path: PagePath, options?: { replaceState: boolean }): Promi
 
 function address(path: PagePath) {
 	if (path === '/' || path === '/play' || path === '/ranking') return resolve(path);
-	const [, mode, first, second] = path.split('/');
-	return mode === 'daily'
-		? resolve('/daily/[day]/[size]', { day: first, size: second })
-		: resolve('/classic/[size]/[board]', { size: first, board: second });
+	const [, mode, first, ...rest] = path.split('/');
+	if (mode === 'daily') return resolve('/daily/[day]/[size]', { day: first, size: rest[0] });
+	const symbols = rest.length > 1 ? (rest[0] as SymbolSet) : undefined;
+	return resolve('/classic/[size]/[[symbols=symbols]]/[board]', {
+		size: first,
+		symbols,
+		board: rest.at(-1)!
+	});
 }
 
 /** Turns the page smoothly into what it looks like after `update`. */

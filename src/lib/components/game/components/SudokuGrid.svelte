@@ -4,6 +4,8 @@
 	import { getSudokusuContent, type SudokuCell } from '../ts';
 	import type { Glow } from '../ts/types';
 	import { fadeTime } from '../utils/motion';
+	import { nameOf } from '#lib/rules/symbols.ts';
+	import Sign from './Sign.svelte';
 
 	let {
 		isGuess,
@@ -91,7 +93,9 @@
 					id="cell-{id}"
 					data-cell={`${cell.x}-${cell.y}`}
 					data-empty={cell.val === 0 || undefined}
-					aria-label="Row {cell.y}, column {cell.x}{!isHidden && cell.val ? `: ${cell.val}` : ''}"
+					aria-label="Row {cell.y}, column {cell.x}{!isHidden && cell.val
+						? `: ${nameOf(game.symbols, cell.val)}`
+						: ''}"
 					aria-selected={cell === selected}
 					aria-invalid={isWrong || undefined}
 					class="cell relative aspect-square touch-manipulation text-lg font-bold {getBorders(
@@ -115,10 +119,11 @@
 								{@const isEntered = untrack(() => !isAppearing)}
 								<span
 									class="number"
+									class:crossed={game.symbols && !cell.isValid}
 									class:shake={!cell.isValid && isEntered}
 									out:fade={{ duration: fadeTime(110) }}
 								>
-									{cell.val}
+									<Sign number={cell.val} symbols={game.symbols} isPlain={!cell.isValid} />
 								</span>
 							{/key}
 						{:else}
@@ -128,7 +133,9 @@
 								{#each { length: 9 }, i (i)}
 									<span class="grid place-items-center">
 										{#if cell.guess.has(i + 1)}
-											<span class="guess" out:fade={{ duration: fadeTime(180) }}>{i + 1}</span>
+											<span class="guess" out:fade={{ duration: fadeTime(180) }}>
+												<Sign number={i + 1} symbols={game.symbols} />
+											</span>
 										{/if}
 									</span>
 								{/each}
@@ -165,6 +172,26 @@
 		inset: 0;
 		display: grid;
 		place-items: center;
+		--sign-size: 64%;
+	}
+	/* Behind the picture, because in front of a small one nobody could tell what it is */
+	.crossed {
+		isolation: isolate;
+	}
+	.crossed::before {
+		content: '';
+		position: absolute;
+		inset: 47% 6%;
+		z-index: -1;
+		border-radius: 2px;
+		background: currentColor;
+		rotate: -38deg;
+	}
+	.guess {
+		display: grid;
+		width: 100%;
+		place-items: center;
+		--sign-size: 86%;
 	}
 	.glow {
 		opacity: 0;

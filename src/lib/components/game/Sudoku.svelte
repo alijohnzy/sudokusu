@@ -17,6 +17,7 @@ The board of the game that the page chose, with everything around it. `level` is
 	import { SIZES, type Size } from '#lib/rules/board.ts';
 	import type { Level } from '#lib/rules/level.ts';
 	import type { Glow, Solved } from './ts/types';
+	import { chosenSymbols } from './utils/chosenSymbols.svelte.ts';
 	import { glowAfter } from './utils/glow';
 	import { moveTime } from './utils/motion';
 	import { travel } from './utils/travel';
@@ -64,7 +65,9 @@ The board of the game that the page chose, with everything around it. `level` is
 		game.resume();
 	}
 
-	const handleNewGame = (size: Size) => startOver(() => game.newGame(size));
+	/** Goes on with the same Symbols. Only the smallest board has none to go on with. */
+	const handleNewGame = (next: Size) =>
+		startOver(() => game.newGame(next, size === 2 ? chosenSymbols.for(next) : game.symbols));
 
 	/** Lights up the whole board, starting at the last cell. */
 	function celebrate(solved: Solved[]) {
@@ -208,6 +211,7 @@ The board of the game that the page chose, with everything around it. `level` is
 
 	<!-- Number pad -->
 	<NumberPad
+		symbols={game.symbols}
 		{size}
 		bind:isGuess
 		{isMobile}

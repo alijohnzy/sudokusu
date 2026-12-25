@@ -15,6 +15,7 @@ import {
 } from './components/game/ts/types.ts';
 import { markNewsUnread } from './news.ts';
 import { BOX } from './rules/board.ts';
+import { isSymbolSet } from './rules/symbols.ts';
 
 // The game moved from sudokusu.vercel.app to sudokusu.app. A browser keeps the data of each address
 // apart, so the old one sends it along in the link, behind the #. Browsers never send that part to
@@ -121,9 +122,10 @@ function unpack(hash: string): MovedData | null {
 function isGame(game: SavedGame | null): boolean {
 	const isUpTo = (max: number, value: number) => value >= 0 && value <= max;
 	try {
-		const { size, sudoku, remainingNumbers, mistakes, autoPause = 0 } = game!;
+		const { size, symbols, sudoku, remainingNumbers, mistakes, autoPause = 0 } = game!;
 		return (
 			size in BOX &&
+			(symbols === undefined || isSymbolSet(symbols)) &&
 			sudoku.length === size * size &&
 			sudoku.every(
 				([, { x, y, val, solution, guess = [] }]) =>

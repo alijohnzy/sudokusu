@@ -63,6 +63,8 @@ export default defineSchema({
 		day: v.string(),
 		size: v.number(),
 		givens: v.array(v.number()),
+		/** Missing for numbers. Players cannot change it. */
+		symbols: v.optional(v.string()),
 		/** False until the day starts, because nobody may see the board before */
 		isOpen: v.boolean()
 	})

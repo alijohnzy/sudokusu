@@ -1,5 +1,6 @@
 import type { Cells } from '#lib/rules/board.ts';
 import type { LevelPath } from '#lib/rules/level.ts';
+import type { SymbolSet } from '#lib/rules/symbols.ts';
 import type {
 	Result,
 	Saved,
@@ -24,6 +25,8 @@ const RESULT = 'result:';
 const ACCOUNT = 'account';
 /** The Givens of a Daily Level, because its address does not have them */
 const BOARD = 'board:';
+/** Its Symbols, unless it has numbers. Not in one entry with the board, which older versions read too. */
+const SYMBOLS = 'symbols:';
 
 let connection: Promise<IDBDatabase> | null = null;
 
@@ -189,16 +192,34 @@ export async function fetchFromIndexedDB(key: string): Promise<unknown> {
 	}
 }
 
-export const loadBoard = (path: LevelPath) =>
-	fetchFromIndexedDB(BOARD + path).catch(() => undefined) as Promise<Cells | undefined>;
+/** What the address of a Daily Level does not say */
+export interface DailyBoard {
+	level: LevelPath;
+	givens: Cells;
+	symbols: SymbolSet | null;
+}
+
+export async function loadBoard(level: LevelPath): Promise<DailyBoard | null> {
+	const [givens, symbols] = await Promise.all(
+		[BOARD, SYMBOLS].map((word) => fetchFromIndexedDB(word + level).catch(() => undefined))
+	);
+	return givens
+		? { level, givens: givens as Cells, symbols: (symbols as SymbolSet | undefined) ?? null }
+		: null;
+}
 
 /** Also removes the boards from before the day `since`. */
-export async function saveBoards(boards: [LevelPath, Cells][], since?: string): Promise<void> {
+export async function saveBoards(boards: DailyBoard[], since = ''): Promise<void> {
 	try {
 		await run(GAME_STORE, 'readwrite', (store) => {
-			for (const [path, givens] of boards) store.put(givens, BOARD + path);
-			const first = `${BOARD}/daily/`;
-			return store.delete(IDBKeyRange.bound(first, first + (since ?? '')));
+			for (const { level, givens, symbols } of boards) {
+				store.put(givens, BOARD + level);
+				if (symbols) store.put(symbols, SYMBOLS + level);
+			}
+			const before = (word: string) =>
+				IDBKeyRange.bound(`${word}/daily/`, `${word}/daily/${since}`);
+			store.delete(before(SYMBOLS));
+			return store.delete(before(BOARD));
 		});
 	} catch (error) {
 		console.error('Error saving the Daily Levels:', error);

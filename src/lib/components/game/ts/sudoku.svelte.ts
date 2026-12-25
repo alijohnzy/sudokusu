@@ -4,6 +4,7 @@ import { comboAfter } from '#lib/rules/combo.ts';
 import { endOf, readDaily } from '#lib/rules/daily.ts';
 import type { Level, LevelPath } from '#lib/rules/level.ts';
 import { cutToTenths } from '#lib/rules/result.ts';
+import type { SymbolSet } from '#lib/rules/symbols.ts';
 import { gameEntry, levelEntry, save, type Entry } from './indexedDB';
 import type { Player } from './player.svelte';
 import type {
@@ -43,6 +44,8 @@ export class SudokuGame {
 	 * Daily Level that somebody starts after its day.
 	 */
 	isReplay = $state(false);
+	/** What the board shows. Null for numbers. */
+	symbols: SymbolSet | null = $state(null);
 	/** In seconds */
 	timeElapsed = $state(0);
 	/** The clock runs only while the game is not paused */
@@ -67,8 +70,9 @@ export class SudokuGame {
 	}
 
 	/** Replaces the normal game with a new one. The clock waits for `resume()`. */
-	newGame(size: Size) {
+	newGame(size: Size, symbols: SymbolSet | null = null) {
 		const { givens, solution } = makeBoard(size);
+		this.symbols = symbols;
 		this.setBoard(size, givens, solution);
 		// Older versions, which may still open offline, replace the board when this is another size
 		localStorage.setItem('gamemode-size', String(size));
@@ -76,10 +80,11 @@ export class SudokuGame {
 	}
 
 	/** Starts the Attempt, or plays just for fun when there can be none any more. */
-	startLevel({ path, size, givens, solution }: Level) {
+	startLevel({ path, size, symbols, givens, solution }: Level) {
 		const daily = readDaily(path);
 		const isTooLate = !!daily && Date.now() >= endOf(daily.day);
 		this.isReplay = this.player.results.has(path) || isTooLate;
+		this.symbols = symbols;
 		this.setBoard(size, givens, solution);
 		if (this.isReplay) return;
 		this.player.startedLevels.set(path, this);
@@ -142,7 +147,7 @@ export class SudokuGame {
 		const secondBefore = Math.floor(this.timeElapsed);
 		this.timeElapsed = addMs(this.timeElapsed, passed);
 		if (!this.isReplay) {
-			const modeStats = this.player.statistics.modes[this.size as Size];
+			const modeStats = this.player.statisticsOf(this);
 			this.player.totalTime = addMs(this.player.totalTime, passed);
 			modeStats.totalPlayTime = addMs(modeStats.totalPlayTime, passed);
 		}
@@ -270,7 +275,7 @@ export class SudokuGame {
 		this.mistakes.current++;
 		this.mistakes.total++;
 
-		if (!this.isReplay) this.player.countMistake(this.size as Size);
+		if (!this.isReplay) this.player.countMistake(this);
 	}
 
 	/**
@@ -342,6 +347,7 @@ export class SudokuGame {
 	toEntries(): Entry[] {
 		const saved: SavedGame = {
 			size: this.size,
+			...(this.symbols && { symbols: this.symbols }),
 			mistakes: this.mistakes,
 			autoPause: this.player.autoPause,
 			sudoku: Array.from(this.sudoku.entries()).map(([id, cell]) => [
@@ -376,7 +382,11 @@ export class SudokuGame {
 	}
 
 	/** Goes to where the player was on another device. The board may be on the screen already. */
-	setPlace({ size, givens, solution }: Level, { numbers, pencilMarks, time, mistakes }: Place) {
+	setPlace(
+		{ size, symbols, givens, solution }: Level,
+		{ numbers, pencilMarks, time, mistakes }: Place
+	) {
+		this.symbols = symbols;
 		if (!this.sudoku.size) this.setBoard(size, givens, solution);
 		for (const [i, cell] of [...this.sudoku.values()].entries()) {
 			cell.val = givens[i] || numbers[i];
@@ -394,6 +404,7 @@ export class SudokuGame {
 	load(saved: SavedGame, timeElapsed: number): boolean {
 		try {
 			this.size = saved.size as Size | 0;
+			this.symbols = saved.symbols ?? null;
 			for (const [, cell] of saved.sudoku) {
 				this.addCell({
 					x: cell.x,

@@ -235,3 +235,30 @@ async function takeOffline(page: Page) {
 	await page.context().setOffline(true);
 	await page.reload();
 }
+
+test('a Daily Level shows the Symbols that the server gave it', async ({ page }) => {
+	await page.goto('/');
+	await expect(card(page, 4)).toBeEnabled();
+	const path = dailyPath(dayOf(Date.now()), 4);
+	// The server does this for a holiday, and a device keeps it next to the board
+	await page.evaluate(
+		(path) =>
+			new Promise<void>((resolve) => {
+				indexedDB.open('sudokusuDB').onsuccess = ({ target }) => {
+					const { result } = target as IDBOpenDBRequest;
+					const saving = result.transaction('gameState', 'readwrite');
+					saving.objectStore('gameState').put('halloween', `symbols:${path}`);
+					saving.oncomplete = () => resolve();
+				};
+			}),
+		path
+	);
+	await takeOffline(page);
+	await expect(card(page, 4)).toHaveAccessibleName(/^4×4 with Halloween pictures/);
+	await card(page, 4).click();
+	await expect(page.getByText('It has Halloween pictures in place of numbers.')).toBeVisible();
+	await startLevel(page);
+	await expect(page.getByRole('gridcell', { name: /: (pumpkin|bat|hat|candy)$/ })).not.toHaveCount(
+		0
+	);
+});

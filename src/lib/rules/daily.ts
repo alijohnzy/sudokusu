@@ -5,6 +5,9 @@ const DAY = 24 * 60 * 60 * 1000;
 
 /** Days look like 2026-12-24, and start at midnight UTC for everyone at once. */
 export const dayOf = (time: number) => new Date(time).toISOString().slice(0, 10);
+/** The day on this device. Only for what has nothing to do with Daily Levels. */
+export const localDayOf = (time: number) =>
+	dayOf(time - new Date(time).getTimezoneOffset() * 60 * 1000);
 export const addDays = (day: string, days: number) => dayOf(Date.parse(day) + days * DAY);
 export const endOf = (day: string) => Date.parse(day) + DAY;
 

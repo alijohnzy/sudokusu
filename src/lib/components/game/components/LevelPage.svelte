@@ -10,6 +10,7 @@ was started before opens on its paused board.
 	import type { Level } from '#lib/rules/level.ts';
 	import { pointsPerStar } from '#lib/rules/points.ts';
 	import { starsFor } from '#lib/rules/stars.ts';
+	import { SYMBOLS } from '#lib/rules/symbols.ts';
 	import { getPlayer, setSudokusuContent } from '../ts';
 	import Sudoku from '../Sudoku.svelte';
 	import { dayName, timeLeft } from '../utils/day.svelte.ts';
@@ -19,13 +20,14 @@ was started before opens on its paused board.
 	import Logo from './Logo.svelte';
 	import ResultNote from './ResultNote.svelte';
 	import ShareButton from './ShareButton.svelte';
+	import Sign from './Sign.svelte';
 	import Stars from './Stars.svelte';
 
 	let { level }: { level: Level } = $props();
 
 	const player = getPlayer();
 	// Another Level gets a page of its own
-	const { path, size } = untrack(() => level);
+	const { path, size, symbols } = untrack(() => level);
 	const game = setSudokusuContent(player.levelGame(path, size));
 	const daily = readDaily(path);
 	const left = $derived(daily && timeLeft(daily.day));
@@ -75,6 +77,12 @@ was started before opens on its paused board.
 					{dayName(daily.day)}. This day has ended, and its Leaderboard is final.
 				{/if}
 			</p>
+			{#if symbols}
+				<p class="mt-4">It has {SYMBOLS[symbols].text} in place of numbers.</p>
+				<div class="mt-2 flex justify-center gap-3 [--sign-size:1.75rem]">
+					{#each { length: size }, i (i)}<Sign number={i + 1} {symbols} />{/each}
+				</div>
+			{/if}
 
 			{#if result}
 				<section

@@ -116,7 +116,10 @@ date at the end too. A site with a backend says more, see src/env.ts.
 	</p>
 
 	<h2>What a shared link contains</h2>
-	<p>Only the board. It does not say who shared it, how you played or how long you took.</p>
+	<p>
+		Only the board and its Symbols. It does not say who shared it, how you played or how long you
+		took.
+	</p>
 
 	<h2>Links to other sites</h2>
 	<p>
@@ -143,6 +146,6 @@ date at the end too. A site with a backend says more, see src/env.ts.
 		{#if !PUBLIC_CONVEX_URL}
 			Accounts and leaderboards are planned. Before they open, this page will say what they keep.
 		{/if}
-		This page was last changed on 24 December 2026.
+		This page was last changed on 25 December 2026.
 	</p>
 </TextPage>
