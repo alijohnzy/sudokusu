@@ -21,6 +21,7 @@ of the Monthly Ranking.
 	import type { SudokuGame } from '../ts/sudoku.svelte';
 	import { chosenSymbols } from '../utils/chosenSymbols.svelte.ts';
 	import { dayName } from '../utils/day.svelte.ts';
+	import { effects } from '../utils/effects.svelte.ts';
 	import { formatTime } from '../utils/formatTime';
 	import { moveTime } from '../utils/motion';
 	import { travel, type GamePath, type PagePath } from '../utils/travel';
@@ -275,6 +276,11 @@ of the Monthly Ranking.
 	>
 		<a class="p-2 underline" href={resolve('/about')}>About</a>
 		<a class="p-2 underline" href={resolve('/privacy')}>Privacy</a>
+		{#if effects.isSnowTime}
+			<button class="p-2 underline" onclick={() => effects.toggle()}>
+				{effects.isOn ? 'Stop the snow' : 'Let it snow'}
+			</button>
+		{/if}
 	</footer>
 </main>
 

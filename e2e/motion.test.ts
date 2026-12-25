@@ -24,6 +24,9 @@ const firstEmptyCell = async (page: Page) =>
 test('a tap on the board counts while the start page is still changing into it', async ({
 	page
 }) => {
+	// Snow would always move
+	await page.evaluate(() => localStorage.setItem('effects', 'off'));
+	await page.reload();
 	await startGame(page);
 	const cell = await firstEmptyCell(page);
 	await page.goBack();

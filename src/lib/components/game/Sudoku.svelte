@@ -6,12 +6,14 @@ The board of the game that the page chose, with everything around it. `level` is
 	import { navigating } from '$app/state';
 	import { getSudokusuContent, type SudokuCell } from './ts';
 	import GameHeader from './components/GameHeader.svelte';
+	import Heap from './components/Heap.svelte';
 	import RemainingNumbers from './components/RemainingNumbers.svelte';
 	import WinModal from './components/WinModal.svelte';
 	import PauseModal from './components/PauseModal.svelte';
 	import SudokuGrid from './components/SudokuGrid.svelte';
 	import NumberPad from './components/NumberPad.svelte';
 	import Tutorial from './components/Tutorial.svelte';
+	import Weather from './components/Weather.svelte';
 
 	import { handleKeyboardInput, type KeyboardHandlers } from './utils/keyboardControls';
 	import { SIZES, type Size } from '#lib/rules/board.ts';
@@ -21,12 +23,15 @@ The board of the game that the page chose, with everything around it. `level` is
 	import { glowAfter } from './utils/glow';
 	import { moveTime } from './utils/motion';
 	import { travel } from './utils/travel';
+	import { heightOn } from './utils/weather';
 	import { onNavigate } from '$app/navigation';
 
 	let { level }: { level?: Level } = $props();
 
 	const game = getSudokusuContent();
 	const size = $derived(game.size as Size);
+	const cells = $derived([...game.sudoku.values()]);
+	const height = $derived(heightOn(cells));
 
 	let isGuess = $state(false);
 	let isWon = $state(game.isPuzzleComplete());
@@ -160,7 +165,7 @@ The board of the game that the page chose, with everything around it. `level` is
 <svelte:window onpointerdowncapture={endCelebration} onkeydowncapture={endCelebration} />
 
 <div
-	class="min-h-screen p-4 transition-colors duration-500 {isGuess
+	class="isolate min-h-screen p-4 transition-colors duration-500 {isGuess
 		? 'bg-green-50 dark:bg-[#08130b]'
 		: 'bg-yellow-50 dark:bg-gray-900'}"
 	style:view-transition-name="game"
@@ -169,6 +174,7 @@ The board of the game that the page chose, with everything around it. `level` is
 		<Tutorial onComplete={closeTutorial} onSkip={closeTutorial} />
 	{/if}
 
+	<Weather symbols={game.symbols} {height} isStill={game.isPaused && !celebration} />
 	<GameHeader />
 
 	<RemainingNumbers {highlightedNumber} />
@@ -185,21 +191,24 @@ The board of the game that the page chose, with everything around it. `level` is
 	{/if}
 
 	<!-- Sudoku grid -->
-	<SudokuGrid
-		{size}
-		cells={[...game.sudoku.values()]}
-		symbols={game.symbols}
-		isPaused={game.isPaused}
-		isComplete={game.isPuzzleComplete()}
-		{isGuess}
-		{selectedCell}
-		{highlightedNumber}
-		{glow}
-		hint={showTutorial ? null : game.hint}
-		onKeydown={handleKeydown}
-		onCellClick={handleCellClick}
-		onToggleGuess={toggleGuessMode}
-	/>
+	<div class="relative mx-auto max-w-[500px]">
+		<Heap symbols={game.symbols} {height} isOnBoard />
+		<SudokuGrid
+			{size}
+			{cells}
+			symbols={game.symbols}
+			isPaused={game.isPaused}
+			isComplete={game.isPuzzleComplete()}
+			{isGuess}
+			{selectedCell}
+			{highlightedNumber}
+			{glow}
+			hint={showTutorial ? null : game.hint}
+			onKeydown={handleKeydown}
+			onCellClick={handleCellClick}
+			onToggleGuess={toggleGuessMode}
+		/>
+	</div>
 
 	<!-- Pause Overlay -->
 	{#if game.isPaused && !isWon}

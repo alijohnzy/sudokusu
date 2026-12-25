@@ -12,6 +12,7 @@ A Match after its start: the players, the board that they share, and the keys.
 	import { keepScreenOn } from '../utils/keepScreenOn.ts';
 	import { factsOf } from '../utils/matchWords.ts';
 	import { travel } from '../utils/travel';
+	import { heightOn } from '../utils/weather';
 	import Countdown from './Countdown.svelte';
 	import Dialog from './Dialog.svelte';
 	import MatchEffects from './MatchEffects.svelte';
@@ -22,6 +23,7 @@ A Match after its start: the players, the board that they share, and the keys.
 	import MatchPlayers from './MatchPlayers.svelte';
 	import MatchRules from './MatchRules.svelte';
 	import SudokuGrid from './SudokuGrid.svelte';
+	import Weather from './Weather.svelte';
 
 	/** Long enough to read why something did not work, in milliseconds */
 	const PROBLEM = 6000;
@@ -137,11 +139,12 @@ A Match after its start: the players, the board that they share, and the keys.
 <svelte:window {onkeydown} onclickcapture={game.skip} />
 
 <div
-	class="min-h-screen px-2.5 pt-1 pb-6 transition-colors duration-500 dark:text-white short:pb-2 {game.isMarking
+	class="isolate min-h-screen px-2.5 pt-1 pb-6 transition-colors duration-500 dark:text-white short:pb-2 {game.isMarking
 		? 'bg-green-50 dark:bg-[#08130b]'
 		: 'bg-yellow-50 dark:bg-gray-900'}"
 	style:view-transition-name="game"
 >
+	<Weather symbols={settings.symbols} height={heightOn(game.cells)} />
 	<main class="mx-auto max-w-[500px]">
 		<header class="flex items-center justify-between">
 			<button

@@ -90,7 +90,13 @@ const RELEASES = [
 					'They now open without a connection too. Sign in and go online before the day ends, and they count.'
 				]
 			]
-		: []
+		: [],
+	[
+		[
+			'Snow and leaves',
+			'It snows in December and January, and on Christmas boards at any time. Halloween boards get leaves. You can turn it off when you pause a game.'
+		]
+	]
 ];
 
 /** How many releases the player has read about */

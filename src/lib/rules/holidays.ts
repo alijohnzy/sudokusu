@@ -43,6 +43,9 @@ export function seasonOn(day: string): Season | null {
 	return null;
 }
 
+/** When it snows behind the menus */
+export const isSnowTime = (day: string) => ['12', '01'].includes(day.slice(5, 7));
+
 /** What a Daily Level shows in place of numbers, or null */
 export function dailySymbols(day: string, size: Size): SymbolSet | null {
 	if (size !== DAILY_SIZE) return null;

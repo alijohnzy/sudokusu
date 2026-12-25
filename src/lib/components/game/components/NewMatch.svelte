@@ -22,6 +22,7 @@ What the next Match is like. Everything is chosen already, and a line opens its 
 	import { moveTime } from '../utils/motion';
 	import { change, open, travel } from '../utils/travel';
 	import { Wish } from '../utils/wish.svelte.ts';
+	import MenuWeather from './MenuWeather.svelte';
 	import Problem from './Problem.svelte';
 	import Sign from './Sign.svelte';
 	import WishWindow from './WishWindow.svelte';
@@ -126,9 +127,10 @@ What the next Match is like. Everything is chosen already, and a line opens its 
 </script>
 
 <div
-	class="min-h-screen bg-yellow-50 p-4 pb-0 dark:bg-gray-900 dark:text-white"
+	class="isolate min-h-screen bg-yellow-50 p-4 pb-0 dark:bg-gray-900 dark:text-white"
 	style:view-transition-name="game"
 >
+	<MenuWeather />
 	<main class="mx-auto flex min-h-[calc(100dvh-1rem)] max-w-xl flex-col">
 		<div class="flex items-center">
 			<button

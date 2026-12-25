@@ -108,7 +108,7 @@ There are ten routes for the game, all with `ssr = false`. Everything they show 
 **Persistence** is in the browser only:
 
 - IndexedDB `sudokusuDB` (`ts/indexedDB.ts`): the game is stored under key `gameState` and the statistics under key `statistics`, both in the `gameState` store. Its time is in `timeState`, together with the playing time of all games. Started Levels are under `started:<path>`, with their time, and Results under `result:<path>`. What the device knows about the account is under `account`, and the boards of Daily Levels are under `board:<path>`, with their Symbols under `symbols:<path>`. `changeSaved` changes everything except Levels in one step. The `statsState` store is unused. One connection stays open, and every save commits at once: a save made while the page closes is lost if it has to open the database first. For the same reason, save what belongs together with one call of `save`, because a closing page may lose the second one. Values go through `JSON.stringify`, so the `guess` sets are converted to arrays on save and rebuilt as `SvelteSet` in `load`. A new object store needs a higher `DB_VERSION`, and then older versions of the game cannot open the database any more.
-- `localStorage`: `gamemode-size`, `tutorial-completed`, `whats-new`, `symbols`, `symbols-tried` (the season in which the player last took a suggestion), `match-settings` and `match-colour` with what the player chose for the last Match, `has-matches` once the backend has said that there are Matches, `match-tips` with the tips that this device has shown, `notifications` with the address of this device while they are on, `no-notifications` once the player does not want to be asked again, and `theme` only when the player picked other colours than the device. `sudoku-dark-mode` from older versions means nothing, because the button never worked then.
+- `localStorage`: `gamemode-size`, `tutorial-completed`, `whats-new`, `effects` when the player turned them off, `symbols`, `symbols-tried` (the season in which the player last took a suggestion), `match-settings` and `match-colour` with what the player chose for the last Match, `has-matches` once the backend has said that there are Matches, `match-tips` with the tips that this device has shown, `notifications` with the address of this device while they are on, `no-notifications` once the player does not want to be asked again, and `theme` only when the player picked other colours than the device. `sudoku-dark-mode` from older versions means nothing, because the button never worked then.
 
 **Service worker** (`src/service-worker/index.ts`) makes the game open without a connection after one visit.
 
@@ -266,6 +266,12 @@ There are ten routes for the game, all with `ssr = false`. Everything they show 
 - **Devices set to reduce motion get quick fades only.** Styles that move something go inside `@media (prefers-reduced-motion: no-preference)` or `motion-safe:`. Svelte transitions use `utils/motion.ts`. `e2e/motion.test.ts` fails when anything moves anyway.
 - Every window over the game is a `Dialog.svelte`. Its transitions must not be `|global`: the old page would stay alive until they end. The shared speeds `--pop` and `--glide` are in `src/app.css`.
 - When the clock stops, numbers disappear at once and are never faded out.
+
+**Effects** (`Weather.svelte`, `Heap.svelte`, `utils/weather.ts`, `e2e/effects.test.ts`) are the snow behind Christmas boards and the leaves behind Halloween boards. They gather at the bottom of the screen and on the board, the fuller it gets. In a Match nothing lies on the board, because the news is right above it.
+
+- In December and January it also snows behind the menus (`MenuWeather.svelte`): the pages of the game without a board, except messages. A new one needs it too, and `isolate` on the element with its background.
+- They are behind everything, stop with the clock, and a player can turn them off (`utils/effects.svelte.ts`).
+- **A phone must hardly notice them.** Measure a change: with and without them, the main thread has to be equally idle.
 
 **Colours**: `dark:` follows the `dark` class on `<html>`, not the device. `src/lib/theme.svelte.ts` decides, and a small script in `src/app.html` sets the class before the first paint.
 
