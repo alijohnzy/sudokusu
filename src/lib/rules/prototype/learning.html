@@ -512,7 +512,7 @@ const OPTIONS = [
 	['motion', 'Movement', [['device', 'As the device'], ['still', 'Reduced']]],
 	['theme', 'Colours', [['', 'As the device'], ['light', 'Light'], ['dark', 'Dark']]]
 ];
-const now = { version: 'B', look: 'A', recap: 'A', see: 'turn', between: 'open', sign: 'tap', pace: 900, motion: 'device', theme: '' };
+const now = { version: 'A', look: 'A', recap: 'A', see: 'turn', between: 'open', sign: 'tap', pace: 900, motion: 'device', theme: '' };
 const others = (match) => match.events.at(-1).turn - (match.events.findLast((e) => e.player === you)?.turn ?? 0);
 const SCENES = [
 	{ name: 'Invited, 1 day per Turn', text: 'You have never played a Match. Ada has sent you a link.', rules: { count: 4, seconds: DAY }, invite: true, ok: (m) => { const c = structuredClone(m); untilMine(c); return c.events.length === 3 && c.events.some((e) => e.opened?.length) && c.events.every((e) => e.type !== 'missed'); } },
