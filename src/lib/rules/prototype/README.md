@@ -17,3 +17,9 @@ The simulated players are a model, not real people. They notice certain numbers 
 ## What players see while others play
 
 For [this ticket](https://github.com/alijohnzy/sudokusu/issues/47): `watching.html`, open it in a browser. It plays the final rules in 12 situations, such as coming back after a day, 8 players or the end, and switches between three ways to show the players (Line, Seats, Headline) and three Recaps (Film, At a glance, Step by step).
+
+## How a new player learns it
+
+`learning.html` answers [How does a new player learn how a Match works?](https://github.com/alijohnzy/sudokusu/issues/68) It has the Match from `watching.html` and three versions: Cards while you wait, Tips in the moment, and a Practice Match. Open it in a browser. `?variant=A`, `B` or `C` and `?scene=1` to `5` lead to one of them.
+
+`first-match.ts` simulates when a new player first meets each rule. Its figures are in `results-first-match.txt`.

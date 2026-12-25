@@ -1,0 +1,50 @@
+
+6×6, 2 players: 5 own Turns, 1 Turns of others before the first one (at most 1)
+  a new Round          in 100% of the Matches, usually around own Turn 1
+  own Combo            in 100% of the Matches, usually around own Turn 2
+  somebody's Combo     in 100% of the Matches, usually around own Turn 1
+  own Mistake          in  31% of the Matches, usually around own Turn 3
+  somebody's Mistake   in  54% of the Matches, usually around own Turn 2
+  Extra Move ready     in 100% of the Matches, usually around own Turn 3
+  Extra Move used      in  93% of the Matches, usually around own Turn 3
+  most new things in one Turn: 2, at worst 3
+
+6×6, 4 players: 3 own Turns, 1 Turns of others before the first one (at most 3)
+  a new Round          in 100% of the Matches, usually around own Turn 1
+  own Combo            in  92% of the Matches, usually around own Turn 2
+  somebody's Combo     in 100% of the Matches, usually around own Turn 1
+  own Mistake          in  16% of the Matches, usually around own Turn 2
+  somebody's Mistake   in  54% of the Matches, usually around own Turn 1
+  Extra Move ready     in  59% of the Matches, usually around own Turn 3
+  Extra Move used      in  47% of the Matches, usually around own Turn 3
+  most new things in one Turn: 2, at worst 3
+
+9×9, 2 players: 12 own Turns, 0 Turns of others before the first one (at most 1)
+  a new Round          in 100% of the Matches, usually around own Turn 2
+  own Combo            in 100% of the Matches, usually around own Turn 4
+  somebody's Combo     in 100% of the Matches, usually around own Turn 2
+  own Mistake          in  63% of the Matches, usually around own Turn 5
+  somebody's Mistake   in  85% of the Matches, usually around own Turn 3
+  Extra Move ready     in 100% of the Matches, usually around own Turn 3
+  Extra Move used      in 100% of the Matches, usually around own Turn 3
+  most new things in one Turn: 2, at worst 3
+
+9×9, 4 players: 6 own Turns, 1 Turns of others before the first one (at most 3)
+  a new Round          in 100% of the Matches, usually around own Turn 1
+  own Combo            in 100% of the Matches, usually around own Turn 3
+  somebody's Combo     in 100% of the Matches, usually around own Turn 1
+  own Mistake          in  36% of the Matches, usually around own Turn 3
+  somebody's Mistake   in  79% of the Matches, usually around own Turn 2
+  Extra Move ready     in 100% of the Matches, usually around own Turn 3
+  Extra Move used      in  96% of the Matches, usually around own Turn 3
+  most new things in one Turn: 2, at worst 3
+
+9×9, 8 players: 3 own Turns, 3 Turns of others before the first one (at most 7)
+  a new Round          in 100% of the Matches, usually around own Turn 1
+  own Combo            in  88% of the Matches, usually around own Turn 2
+  somebody's Combo     in 100% of the Matches, usually around own Turn 1
+  own Mistake          in  23% of the Matches, usually around own Turn 2
+  somebody's Mistake   in  84% of the Matches, usually around own Turn 1
+  Extra Move ready     in  83% of the Matches, usually around own Turn 3
+  Extra Move used      in  69% of the Matches, usually around own Turn 3
+  most new things in one Turn: 1, at worst 3
