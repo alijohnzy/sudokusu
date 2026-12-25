@@ -76,12 +76,17 @@ date at the end too. A site with a backend says more, see src/env.ts.
 		<p>
 			Sign in, tap your Nickname or “Hidden” at the top of the start page, and choose “Delete
 			account”. This removes everything that your account keeps, and the games on all your devices.
-			Nobody can bring them back. Only a random number stays, so that your other devices find out
-			that the account is gone.
+			You cannot get them back. Only a random number stays, so that your other devices find out that
+			the account is gone.
 		</p>
 		<p>
 			An account that nobody has used for three years is deleted automatically. The games on your
 			device then stay there.
+		</p>
+		<p>
+			Every day we save a copy of all accounts on a computer of our own, in case something breaks.
+			We delete each copy after about a month. Until then, the older copies still have an account
+			that was deleted.
 		</p>
 	{/if}
 
