@@ -1,58 +1,30 @@
-import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import {
-	accountButton,
 	BACKEND,
+	board,
+	createMatch,
 	heading,
+	join,
+	joinMatch,
 	newName,
 	newNickname,
+	newPage,
+	newPlayer,
 	nicknameField,
 	pick,
 	players,
 	press,
-	signIn,
 	signInOnTheWay,
 	signUp,
 	startPage,
 	watchMovement
 } from '../player';
 
-const newPage = async (browser: Browser) => (await browser.newContext()).newPage();
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name });
-/** The big blue button that a guest sees */
-const join = (page: Page) => page.getByRole('button', { name: 'Join', exact: true });
-const line = (page: Page, name: string) =>
-	page.getByRole('button', { name: new RegExp(`^${name}`) });
+const line = (page: Page, name: string) => button(page, new RegExp(`^${name}`));
 
-/** Somebody with a Nickname, on a device of their own */
-async function newPlayer(browser: Browser, page?: Page) {
-	page ??= await newPage(browser);
-	const [name, nickname] = [newName(), newNickname()];
-	await signIn(page, name);
-	await pick(page, nickname);
-	await expect(accountButton(page)).toContainText(nickname);
-	return { page, name, nickname };
-}
-type Player = Awaited<ReturnType<typeof newPlayer>>;
-
-/** Creates a Match with these choices, and returns its address */
-async function invite({ page }: Player, choices: Record<string, string> = {}) {
-	await page.goto('/match/new');
-	for (const [name, choice] of Object.entries(choices)) {
-		await line(page, name).click();
-		await button(page, new RegExp(`^${choice}`)).click();
-	}
-	await press(page, 'Create');
-	await expect(heading(page)).toHaveText('Your Match');
-	return new URL(page.url()).pathname;
-}
-
-async function enter({ page }: Pick<Player, 'page'>, path: string) {
-	await page.goto(path);
-	await join(page).click();
-	await expect(heading(page)).toHaveText('You are in');
-}
-
-const running = (page: Page) => page.getByText(/^It is (your Turn|the Turn of)/);
+/** The board of a Match that has started */
+const running = (page: Page) => page.getByRole('grid', { name: 'Board' });
 
 test('a Match takes two taps, and a friend is in with one link', async ({ page, browser }) => {
 	const [ada, friend] = [newNickname(), newNickname()];
@@ -86,7 +58,7 @@ test('a Match takes two taps, and a friend is in with one link', async ({ page, 
 
 test('the Creator can send the link or say the code', async ({ page, context, browser }) => {
 	await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-	const path = await invite(await newPlayer(browser, page));
+	const path = await createMatch(await newPlayer(browser, page));
 	const copied = () => page.evaluate(() => navigator.clipboard.readText());
 	await press(page, 'Send the link');
 	await expect(page.getByText('Link copied.')).toBeVisible();
@@ -99,7 +71,7 @@ test('the Creator can send the link or say the code', async ({ page, context, br
 
 test('the settings of the last Match are chosen already', async ({ page, browser }) => {
 	const player = await newPlayer(browser, page);
-	await invite(player, {
+	await createMatch(player, {
 		Kind: 'Survival',
 		Lives: '3 Lives',
 		Size: '6×6',
@@ -144,7 +116,7 @@ async function pretendGoogle(context: BrowserContext, back: string) {
 
 test('the wish to join survives the way to Google', async ({ page, browser, baseURL }) => {
 	const creator = await newPlayer(browser);
-	const path = await invite(creator);
+	const path = await createMatch(creator);
 	await pretendGoogle(page.context(), `${baseURL}${path}?convexAuthCode=1`);
 	await page.goto(path);
 	await join(page).click();
@@ -159,7 +131,7 @@ test('the wish to join survives the way to Google', async ({ page, browser, base
 });
 
 test('nobody joins who has changed their mind', async ({ page, browser, baseURL }) => {
-	const path = await invite(await newPlayer(browser));
+	const path = await createMatch(await newPlayer(browser));
 	await pretendGoogle(page.context(), `${baseURL}${path}?convexAuthError=access_denied`);
 	await page.goto(path);
 	await join(page).click();
@@ -181,7 +153,7 @@ test('nobody joins who has changed their mind', async ({ page, browser, baseURL 
 });
 
 test('a hidden player picks a Nickname before joining', async ({ page, browser }) => {
-	const path = await invite(await newPlayer(browser));
+	const path = await createMatch(await newPlayer(browser));
 	await signUp(page);
 	await page.goto(path);
 	await join(page).click();
@@ -198,8 +170,8 @@ test('a hidden player picks a Nickname before joining', async ({ page, browser }
 
 test('everyone has another colour, and keeps their last one', async ({ page, browser }) => {
 	const [ada, ben] = [await newPlayer(browser, page), await newPlayer(browser)];
-	const path = await invite(ada);
-	await enter(ben, path);
+	const path = await createMatch(ada);
+	await joinMatch(ben, path);
 	const colour = (page: Page, number: number) => button(page, new RegExp(`^Colour ${number}`));
 	await expect(colour(page, 1)).toHaveAttribute('aria-pressed', 'true');
 	await expect(colour(page, 2)).toHaveAccessibleName(`Colour 2, ${ben.nickname}`);
@@ -210,14 +182,14 @@ test('everyone has another colour, and keeps their last one', async ({ page, bro
 	await expect(colour(page, 5)).toBeDisabled();
 	await expect(colour(page, 2)).toBeEnabled();
 
-	await enter(ben, await invite(ada));
+	await joinMatch(ben, await createMatch(ada));
 	await expect(colour(ben.page, 5)).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('a removed player cannot come back', async ({ page, browser }) => {
 	const [ada, ben] = [await newPlayer(browser, page), await newPlayer(browser)];
-	const path = await invite(ada);
-	await enter(ben, path);
+	const path = await createMatch(ada);
+	await joinMatch(ben, path);
 	await press(page, `Remove ${ben.nickname}`);
 	await press(page, 'Cancel');
 	await expect(players(page)).toHaveCount(2);
@@ -235,8 +207,8 @@ test('players can leave and come back, but without its Creator an Invite closes'
 	browser
 }) => {
 	const [ada, ben] = [await newPlayer(browser, page), await newPlayer(browser)];
-	const path = await invite(ada);
-	await enter(ben, path);
+	const path = await createMatch(ada);
+	await joinMatch(ben, path);
 	await press(ben.page, 'Leave the Match');
 	await expect(heading(ben.page)).toHaveText(`${ada.nickname} invites you`);
 	await expect(players(page)).toHaveCount(1);
@@ -255,8 +227,8 @@ test('players can leave and come back, but without its Creator an Invite closes'
 
 test('who comes too late reads why', async ({ page, browser }) => {
 	const [ada, ben, cem, dan] = await Promise.all([1, 2, 3, 4].map(() => newPlayer(browser)));
-	const path = await invite(ada, { Size: '6×6' });
-	for (const player of [ben, cem, dan]) await enter(player, path);
+	const path = await createMatch(ada, { Size: '6×6' });
+	for (const player of [ben, cem, dan]) await joinMatch(player, path);
 	await page.goto(path);
 	await expect(heading(page)).toHaveText('This Match is full');
 	await press(dan.page, 'Leave the Match');
@@ -270,7 +242,7 @@ test('who comes too late reads why', async ({ page, browser }) => {
 
 test('the game says when somebody is in too many Matches', async ({ page, browser }) => {
 	const player = await newPlayer(browser, page);
-	for (let i = 0; i < 10; i++) await invite(player);
+	for (let i = 0; i < 10; i++) await createMatch(player);
 	await page.goto('/match/new');
 	await press(page, 'Create');
 	await expect(page.getByRole('alert')).toContainText('You are in 10 Matches');
@@ -321,9 +293,9 @@ test.describe('a quick Match', () => {
 			Object.assign(window, { held });
 		});
 		const ada = await newPlayer(browser, page);
-		const path = await invite(ada, { 'Time per Turn': '1 minute' });
-		await enter(ben, path);
-		await enter(cem, path);
+		const path = await createMatch(ada, { 'Time per Turn': '1 minute' });
+		await joinMatch(ben, path);
+		await joinMatch(cem, path);
 		await expect(ben.page.getByText('Only those who are here can play.')).toBeVisible();
 		await expect(page.getByText('Not here')).toBeHidden();
 		expect(await page.evaluate(() => (window as unknown as { held: string[] }).held)).toEqual([
@@ -346,9 +318,12 @@ test.describe('a quick Match', () => {
 		await Promise.all(
 			[page, ben.page].map(async (page) => {
 				await expect(countdown(page)).toContainText(/3.*start/);
+				// Everyone sees the order, but nobody thinks ahead
+				await expect(page.getByRole('list', { name: 'Players' })).toBeVisible();
+				expect(await board(page)).toMatch(/^\|*$/);
 				await expect(countdown(page)).toContainText('1', { timeout: 5000 });
 				await expect(countdown(page)).toBeHidden();
-				await expect(running(page)).toBeVisible();
+				expect(await board(page)).toMatch(/\d/);
 			})
 		);
 		await cem.page.goto(path);
@@ -357,8 +332,8 @@ test.describe('a quick Match', () => {
 
 	test('counts nobody who is back', async ({ page, browser }) => {
 		const [ada, ben] = [await newPlayer(browser, page), await newPlayer(browser)];
-		const path = await invite(ada, { 'Time per Turn': '5 minutes' });
-		await enter(ben, path);
+		const path = await createMatch(ada, { 'Time per Turn': '5 minutes' });
+		await joinMatch(ben, path);
 		await goAway(page, path, ben.name);
 		await press(page, 'Start with 2 players');
 		await expect(page.getByRole('dialog')).toContainText('You need at least one other player.');
@@ -370,7 +345,7 @@ test.describe('a quick Match', () => {
 });
 
 test('without a connection an Invite says so', async ({ page, context, browser }) => {
-	const path = await invite(await newPlayer(browser));
+	const path = await createMatch(await newPlayer(browser));
 	await page.goto(path);
 	await expect(join(page)).toBeVisible();
 	await page.evaluate(() => navigator.serviceWorker.ready.then(() => {}));
@@ -382,7 +357,7 @@ test('without a connection an Invite says so', async ({ page, context, browser }
 });
 
 test('a break of all Matches stops the Invites too', async ({ page, browser }) => {
-	const path = await invite(await newPlayer(browser));
+	const path = await createMatch(await newPlayer(browser));
 	// Pausing the backend would pause the other tests as well
 	await page.routeWebSocket(/./, (socket) => {
 		const server = socket.connectToServer();
@@ -400,8 +375,8 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
 		const [ada, ben] = [await newPlayer(browser, page), await newPlayer(browser)];
 		await page.emulateMedia({ reducedMotion });
 		const moved = await watchMovement(page);
-		const path = await invite(ada, { Kind: 'Survival', 'Time per Turn': '1 minute' });
-		await enter(ben, path);
+		const path = await createMatch(ada, { Kind: 'Survival', 'Time per Turn': '1 minute' });
+		await joinMatch(ben, path);
 		await press(page, 'Start with 2 players');
 		await expect(running(page)).toBeVisible();
 		if (reducedMotion === 'reduce') expect(await moved()).toEqual([]);

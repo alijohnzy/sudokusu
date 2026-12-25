@@ -72,25 +72,19 @@ export const board = query({
 	}
 });
 
-/** Everything that happened, for the Recap. Ask once, because it is long. */
+const vHistory = v.object({
+	/** The order of the first Round */
+	order: v.array(v.number()),
+	steps: v.array(vStep)
+});
+
+/** Everything that happened. Ask once, because it is long. */
 export const list = query({
 	args: { code: v.string() },
-	returns: v.union(
-		v.object({
-			/** The order of the first Round */
-			order: v.array(v.number()),
-			steps: v.array(vStep)
-		}),
-		v.null()
-	),
+	returns: v.union(vHistory, v.null()),
 	handler: async (ctx, { code }) => {
 		const playing = await findMyGame(ctx, code);
-		if (!playing) return null;
-		const steps = await ctx.db
-			.query('matchSteps')
-			.withIndex('by_match_number', (q) => q.eq('match', playing.match))
-			.collect();
-		return { order: playing.order, steps: steps.map(({ step }) => step) };
+		return playing && historyOf(ctx, playing);
 	}
 });
 
@@ -103,6 +97,8 @@ export const visit = mutation({
 			now: v.number(),
 			/** How many Steps they have watched */
 			seen: v.number(),
+			/** Everything that happened, when there is something that they have not watched */
+			history: v.union(vHistory, v.null()),
 			/** Their Secret Pencil Marks for every cell, or null without any */
 			marks: v.union(v.array(v.array(v.number())), v.null())
 		}),
@@ -114,7 +110,9 @@ export const visit = mutation({
 		const { match, player } = mine;
 		const { seen } = (await findPlace(ctx, match._id, player))!;
 		const marks = await findMarks(ctx, match._id, player);
-		return { now: Date.now(), seen, marks: marks?.marks ?? null };
+		const playing = await findMyGame(ctx, code);
+		const history = playing && playing.steps > seen ? await historyOf(ctx, playing) : null;
+		return { now: Date.now(), seen, history, marks: marks?.marks ?? null };
 	}
 });
 
@@ -123,7 +121,7 @@ export const play = mutation({
 	args: { code: v.string(), turn: v.number(), move: vMove },
 	returns: v.union(vProblem, v.null()),
 	handler: async (ctx, { code, turn, move }): Promise<Infer<typeof vProblem> | null> => {
-		const { match, seat } = await mustBeIn(ctx, code);
+		const { match, seat, player } = await mustBeIn(ctx, code);
 		if (!isRunning((await readSwitch(ctx)).state)) return 'PAUSED';
 		const playing = await findGame(ctx, match._id);
 		if (match.state !== 'running' || playing?.game.turn !== turn) return 'TOO_LATE';
@@ -131,25 +129,40 @@ export const play = mutation({
 		const step = playMove(playing.game, seat, move, solution);
 		if (!step) return 'NOT_POSSIBLE';
 		await take(ctx, match, playing, step);
+		// Whoever plays has seen everything before it, so the page does not have to say so
+		// (the end counts only once it was on the screen)
+		const place = (await findPlace(ctx, match._id, player))!;
+		if (!step.next.winners)
+			await ctx.db.patch('matchPlaces', place._id, { seen: playing.steps + 1 });
 		return null;
 	}
 });
 
-/** Replaces all of them. The page collects changes for a few seconds. */
+/**
+ * Replaces those in some cells. The rest can be from another device of the player. The page collects
+ * changes for a few seconds.
+ */
 export const saveMarks = mutation({
-	args: { code: v.string(), marks: v.array(v.array(v.number())) },
+	args: {
+		code: v.string(),
+		changed: v.array(v.object({ cell: v.number(), numbers: v.array(v.number()) }))
+	},
 	returns: v.null(),
-	handler: async (ctx, { code, marks }) => {
+	handler: async (ctx, { code, changed }) => {
 		const { match, player } = await mustBeIn(ctx, code);
 		const { size, hasOpenMarks } = match.settings;
+		const marks: number[][] = Array.from({ length: size * size }, () => []);
 		const isNumber = (mark: number) => Number.isInteger(mark) && mark > 0 && mark <= size;
-		const isPossible =
-			marks.length === size * size &&
-			marks.every((cell) => cell.length <= size && cell.every(isNumber));
+		const isPossible = changed.every(
+			({ cell, numbers }) =>
+				cell in marks && numbers.length <= size && numbers.every((number) => isNumber(number))
+		);
 		if (!isPossible || hasOpenMarks) throw new ConvexError('BROKEN');
 		// They have no use after the end
 		if (match.state !== 'running') return null;
 		const known = await findMarks(ctx, match._id, player);
+		Object.assign(marks, known?.marks);
+		for (const { cell, numbers } of changed) marks[cell] = numbers;
 		if (known) await ctx.db.patch('matchMarks', known._id, { marks });
 		else await ctx.db.insert('matchMarks', { match: match._id, player, marks });
 		return null;
@@ -407,7 +420,15 @@ const findMarks = (ctx: QueryCtx, match: Id<'matches'>, player: Id<'players'>) =
 		.withIndex('by_match_player', (q) => q.eq('match', match).eq('player', player))
 		.unique();
 
-const findGame = (ctx: QueryCtx, match: Id<'matches'>) =>
+async function historyOf(ctx: QueryCtx, { match, order }: Playing) {
+	const steps = await ctx.db
+		.query('matchSteps')
+		.withIndex('by_match_number', (q) => q.eq('match', match))
+		.collect();
+	return { order, steps: steps.map(({ step }) => step) };
+}
+
+export const findGame = (ctx: QueryCtx, match: Id<'matches'>) =>
 	ctx.db
 		.query('matchGames')
 		.withIndex('by_match', (q) => q.eq('match', match))

@@ -307,6 +307,17 @@ export function after(match: Match, step: Step): Match {
 	return next;
 }
 
+/**
+ * Every moment of a Match, from the start until after the last of these Steps. The board can be from any
+ * of them.
+ */
+export function momentsOf(match: Match, order: number[], steps: Step[]): Match[] {
+	const givens = match.cells.map((number, i) => (match.filledBy[i] === null ? number : 0));
+	const moments = [{ ...startMatch(match, givens, match.players.length), toPlay: order }];
+	for (const step of steps) moments.push(after(moments.at(-1)!, step));
+	return moments;
+}
+
 const withoutNumber = (marks: Mark[], number: number) =>
 	marks.filter((mark) => mark.number !== number);
 

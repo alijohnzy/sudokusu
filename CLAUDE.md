@@ -87,7 +87,7 @@ There are seven routes for the game, all with `ssr = false`. Everything they sho
 - While it is stopped, `SudokuGrid.svelte` shows no numbers, unless the board is finished. Anything new that shows the board must follow this rule.
 - Do not stop the clock in the cleanup of an effect: Svelte hands out old values there, so the time since the last update would be lost.
 
-**`Sudoku.svelte` is the controller for UI state**: selected cell, won and tutorial visibility. Child components are presentational and report through callback props. Keyboard and number pad input both end in `handleNumberSelect`, which toggles a pencil mark or calls `game.enterNumber`, then checks for a win and saves.
+**`Sudoku.svelte` is the controller for UI state**: selected cell, won and tutorial visibility. Child components are presentational and report through callback props. `SudokuGrid.svelte` and `NumberPad.svelte` know no game, because a Match uses them too: they get cells (`ShownCell`) and numbers, and only show them. Keyboard and number pad input both end in `handleNumberSelect`, which toggles a pencil mark or calls `game.enterNumber`, then checks for a win and saves.
 
 **Board model:**
 
@@ -202,6 +202,15 @@ There are seven routes for the game, all with `ssr = false`. Everything they sho
 - A timer ends each Turn (`turns.timeUp`). A Turn can take days, so its name and arguments have to stay. When it runs much too late, the backend was away, and the Turn starts again. `matches.keepUp` runs every 5 minutes, for Turns whose timer got lost and for everything that goes away after a while.
 - **The owner's switch** (`matchSwitch.ts`): `bun run convex run owner:setMatches '{"state":"paused"}'`, or `open`, `no new` and `closed`. It is closed until somebody opens it, but open for test players. `owner:closeMatch` ends one that is broken.
 - **The page of a Match** (`MatchPage.svelte`, `ts/match.svelte.ts`) is the Invite, the running Match and its end. `LiveMatch` has what the backend says about it, and what a player does before the start.
+- **The board of a running Match** (`RunningMatch.svelte`, `ts/matchGame.svelte.ts`, `e2e/online/match.test.ts`). `MatchGame` turns what the backend says into what the board shows, and has what the player prepares. A move can be prepared while others play, so what a player picked stays until it is no longer possible, and `missing` says what is in the way of Enter.
+  - The device never shows a move before the backend has answered, because only the backend knows whether it is correct.
+  - A Turn ends 2 seconds early on the screen (`utils/turnClock.svelte.ts`), so that a number from the last moment still arrives in time.
+  - Secret Pencil Marks wait 5 seconds before they are sent, because every call counts. A device sends only the cells that it changed, so two devices of a player do not undo each other's.
+  - Browser tests use `testPlayers:endTurnIn` in place of waiting for the end of a Turn. `e2e/match.ts` has the steps that they share.
+- **The Recap and earlier Turns** (`ts/film.svelte.ts`, `MatchFilm.svelte`, `e2e/online/recap.test.ts`). A `Film` has every moment of a Match and plays or shows them. While it does, `MatchGame.now` is that moment, so everything on the page follows.
+  - `isKnown` is false until the page knows whether there is a Recap. Show nothing about the board before, because it would give away what the Recap is going to show.
+  - What a player has seen is sent when they go away (`turns.watched`), and every own move says it too. The page never sends it after each Turn, because every call counts. Only the end is sent at once: a Match counts once its player has seen it.
+- **"Play again"** makes the next Match, or joins it when another player was quicker (`matches.playAgain`), so there is always one next Match for everybody.
 - **Joining and creating need an account and a Nickname.** The player says once what they want (`utils/wish.svelte.ts`), and `WishWindow.svelte` asks for what is missing. The wish is in `sessionStorage`, so it survives the way to Google. Whoever says "Not now" or cancels at Google never joins later by accident.
 - **In a quick Match only those who are here play.** The waiting page says "I am here" every 10 seconds while it is in sight, and keeps the screen on. Browser tests use `testPlayers:goAway` in place of waiting for 25 seconds.
 - **Times come from the server** (`utils/serverTime.svelte.ts`), because the clock of a device can be wrong. So everyone sees 3, 2, 1 at the same moment.

@@ -21,6 +21,7 @@ import { signedInPlayer } from './signedIn';
 import {
 	begin,
 	endLateTurns,
+	findGame,
 	findMatch,
 	findPlace,
 	leaveGame,
@@ -94,7 +95,21 @@ export const show = query({
 			/** The number of the player who asks, or null for a guest */
 			me: v.union(v.number(), v.null()),
 			/** When the Invite closes, or a finished Match goes away */
-			until: v.union(v.number(), v.null())
+			until: v.union(v.number(), v.null()),
+			/** After the end, once somebody has pressed "Play again" */
+			next: v.union(
+				v.object({
+					code: v.string(),
+					/** The Nickname of whoever wants to play again. Null for a hidden player. */
+					by: v.union(v.string(), v.null()),
+					isIn: v.boolean(),
+					/** Whether the player can still join */
+					isOpen: v.boolean(),
+					/** Not for those who left on purpose, or said no */
+					isAsked: v.boolean()
+				}),
+				v.null()
+			)
 		}),
 		v.null()
 	),
@@ -120,7 +135,8 @@ export const show = query({
 				})
 			),
 			me: me < 0 ? null : me,
-			until
+			until,
+			next: player && state === 'over' ? await showNext(ctx, match, player) : null
 		};
 	}
 });
@@ -131,21 +147,8 @@ export const create = mutation({
 	handler: async (ctx, { settings, colour }) => {
 		const player = await signedInPlayer(ctx);
 		if (!areSettings(settings)) throw new ConvexError('BROKEN');
-		const problem = (await whyNoNew(ctx)) ?? (await whyNotMe(ctx, player, 'createMatch'));
-		if (problem) return { problem };
-
-		let code = makeCode();
-		while (await isTaken(ctx, code)) code = makeCode();
-		const match = await ctx.db.insert('matches', {
-			code,
-			settings,
-			rules: RULES,
-			state: 'invite',
-			until: Date.now() + INVITE,
-			players: []
-		});
-		await addPlayer(ctx, match, player, colour);
-		return { code };
+		const problem = await whyNotCreate(ctx, player);
+		return problem ? { problem } : { code: (await makeMatch(ctx, player, settings, colour)).code };
 	}
 });
 
@@ -159,16 +162,43 @@ export const join = mutation({
 	returns: v.union(vNotMe, vNotOpen, v.null()),
 	handler: async (ctx, { code, colour }) => {
 		const player = await signedInPlayer(ctx);
-		const match = await findMatch(ctx, code);
-		if (!match || match.state === 'closed') return 'CLOSED';
-		if (seatOf(match, player) >= 0) return null;
-		if (match.state !== 'invite') return 'STARTED';
-		if (await findPlace(ctx, match._id, player)) return 'REMOVED';
-		if (!isRunning((await readSwitch(ctx)).state)) return 'PAUSED';
-		if (match.players.length >= MOST_PLAYERS[match.settings.size]) return 'FULL';
-		const problem = await whyNotMe(ctx, player, 'joinMatch');
-		if (problem) return problem;
-		await addPlayer(ctx, match._id, player, colour);
+		return joinMatch(ctx, await findMatch(ctx, code), player, colour);
+	}
+});
+
+/**
+ * After the end. The first one makes a new Match with the same settings, and everyone else joins that
+ * one. Returns its code.
+ */
+export const playAgain = mutation({
+	args: { code: v.string(), colour: v.optional(v.number()) },
+	returns: v.union(
+		v.object({ code: v.string() }),
+		v.object({ problem: v.union(vNotMe, vNoNew, vNotOpen) })
+	),
+	handler: async (ctx, { code, colour }) => {
+		const { match, player } = await mustHavePlayed(ctx, code);
+		const known = match.next && (await ctx.db.get('matches', match.next));
+		if (known) {
+			const problem = await joinMatch(ctx, known, player, colour);
+			return problem ? { problem } : { code: known.code };
+		}
+		const problem = await whyNotCreate(ctx, player);
+		if (problem) return { problem };
+		const next = await makeMatch(ctx, player, match.settings, colour);
+		await ctx.db.patch('matches', match._id, { next: next._id });
+		return { code: next.code };
+	}
+});
+
+/** "No thanks" to playing again. They can still change their mind. */
+export const sayNo = mutation({
+	args: { code: v.string() },
+	returns: v.null(),
+	handler: async (ctx, { code }) => {
+		const { match, player } = await mustHavePlayed(ctx, code);
+		const place = (await findPlace(ctx, match._id, player))!;
+		await ctx.db.patch('matchPlaces', place._id, { saysNo: true });
 		return null;
 	}
 });
@@ -382,6 +412,69 @@ async function leaveMatch(
 	await takePlayerOut(ctx, match, (await findPlace(ctx, match._id, player))!);
 }
 
+/** The next Match, as somebody who played in this one sees it */
+async function showNext(ctx: QueryCtx, match: Doc<'matches'>, player: Id<'players'>) {
+	const next = match.next && (await ctx.db.get('matches', match.next));
+	if (!next) return null;
+	const { code, state, settings, players } = next;
+	const isIn = seatOf(next, player) >= 0;
+	const isFull = players.length >= MOST_PLAYERS[settings.size];
+	const wasRemoved = !isIn && !!(await findPlace(ctx, next._id, player));
+	const { game } = (await findGame(ctx, match._id))!;
+	const hasLeft = game.players[seatOf(match, player)].out?.why === 'left';
+	const { saysNo } = (await findPlace(ctx, match._id, player))!;
+	const creator = players.at(0)?.player;
+	return {
+		code,
+		by: creator ? await findNickname(ctx, creator) : null,
+		isIn,
+		isOpen: state === 'invite' && !isIn && !isFull && !wasRemoved,
+		isAsked: !hasLeft && !saysNo
+	};
+}
+
+async function makeMatch(
+	ctx: MutationCtx,
+	player: Id<'players'>,
+	settings: Doc<'matches'>['settings'],
+	colour?: number
+): Promise<Doc<'matches'>> {
+	let code = makeCode();
+	while (await isTaken(ctx, code)) code = makeCode();
+	const match = await ctx.db.insert('matches', {
+		code,
+		settings,
+		rules: RULES,
+		state: 'invite',
+		until: Date.now() + INVITE,
+		players: []
+	});
+	await addPlayer(ctx, match, player, colour);
+	return (await ctx.db.get('matches', match))!;
+}
+
+/** Joining twice changes nothing. */
+async function joinMatch(
+	ctx: MutationCtx,
+	match: Doc<'matches'> | null,
+	player: Id<'players'>,
+	colour?: number
+): Promise<Infer<typeof vNotMe> | Infer<typeof vNotOpen> | null> {
+	if (!match || match.state === 'closed') return 'CLOSED';
+	if (seatOf(match, player) >= 0) return null;
+	if (match.state !== 'invite') return 'STARTED';
+	if (await findPlace(ctx, match._id, player)) return 'REMOVED';
+	if (!isRunning((await readSwitch(ctx)).state)) return 'PAUSED';
+	if (match.players.length >= MOST_PLAYERS[match.settings.size]) return 'FULL';
+	const problem = await whyNotMe(ctx, player, 'joinMatch');
+	if (problem) return problem;
+	await addPlayer(ctx, match._id, player, colour);
+	return null;
+}
+
+const whyNotCreate = async (ctx: MutationCtx, player: Id<'players'>) =>
+	(await whyNoNew(ctx)) ?? (await whyNotMe(ctx, player, 'createMatch'));
+
 async function whyNotMe(
 	ctx: MutationCtx,
 	player: Id<'players'>,
@@ -468,6 +561,13 @@ const isTaken = async (ctx: QueryCtx, code: string) =>
 		.query('matches')
 		.withIndex('by_code', (q) => q.eq('code', code))
 		.first()) !== null;
+
+async function mustHavePlayed(ctx: QueryCtx, code: string) {
+	const player = await signedInPlayer(ctx);
+	const match = await findMatch(ctx, code);
+	if (match?.state !== 'over' || seatOf(match, player) < 0) throw new ConvexError('NOT_IN_MATCH');
+	return { match, player };
+}
 
 async function mustBeCreator(ctx: QueryCtx, code: string): Promise<Doc<'matches'>> {
 	const player = await signedInPlayer(ctx);

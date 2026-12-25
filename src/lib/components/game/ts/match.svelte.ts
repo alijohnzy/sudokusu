@@ -1,4 +1,4 @@
-import type { FunctionReturnType } from 'convex/server';
+import type { FunctionArgs, FunctionReturnType } from 'convex/server';
 import { on } from 'svelte/events';
 import { isUp, type Account, type Connection } from '#lib/account.svelte.ts';
 import {
@@ -17,10 +17,16 @@ type Answer = FunctionReturnType<Matches['show']>;
 export type ShownMatch = Extract<NonNullable<Answer>, { settings: object }>;
 export type MatchPlayer = ShownMatch['players'][number];
 
+/** The board and the players of a running Match, as everyone in it sees them */
+export type LiveBoard = NonNullable<FunctionReturnType<Connection['api']['turns']['board']>>;
+type History = NonNullable<FunctionReturnType<Connection['api']['turns']['list']>>;
+type Move = FunctionArgs<Connection['api']['turns']['play']>['move'];
+
 type Problem =
 	| NonNullable<FunctionReturnType<Matches['create']>['problem']>
 	| NonNullable<FunctionReturnType<Matches['join']>>
-	| NonNullable<FunctionReturnType<Matches['start']>>;
+	| NonNullable<FunctionReturnType<Matches['start']>>
+	| NonNullable<FunctionReturnType<Connection['api']['turns']['play']>>;
 
 const PROBLEMS: Record<Problem, string> = {
 	NO_NICKNAME: 'Pick a Nickname first, so that the others know who you are.',
@@ -35,7 +41,9 @@ const PROBLEMS: Record<Problem, string> = {
 	FULL: 'This Match is full.',
 	REMOVED: 'You cannot join this Match.',
 	TOO_FEW: 'You need at least one other player.',
-	CHANGED: 'Somebody has just come or gone. Please look again.'
+	CHANGED: 'Somebody has just come or gone. Please look again.',
+	TOO_LATE: 'That was too late. The Turn is over.',
+	NOT_POSSIBLE: 'That is not possible any more. Please look again.'
 };
 
 /** How often a waiting page says "I am here", in milliseconds */
@@ -108,7 +116,13 @@ export class NewMatch extends Doing {
 			if (!code) return problem!;
 			const nickname = this.account.nickname ?? null;
 			const me = { nickname, isDeleted: false, colour: freeColour([], colour), isHere: true };
-			const answer = { state: 'invite' as const, isPaused: false, settings, until: null };
+			const answer = {
+				state: 'invite' as const,
+				isPaused: false,
+				settings,
+				until: null,
+				next: null
+			};
 			created = { code, answer: { ...answer, players: [me], me: 0 } };
 			await open(code);
 			return null;
@@ -159,15 +173,46 @@ export class LiveMatch extends Doing {
 		};
 	};
 
-	/** For an effect, once the Match has started */
-	visit = (): void => {
-		const { client, api } = this.account.connection ?? {};
-		if (!client || !api) return;
-		learnTime(async () => {
+	/** Once the Match has started. Returns what the player has not watched, and what only they know. */
+	visit = async () => {
+		const { client, api } = this.account.connection!;
+		const visit = async () => {
 			const mine = await client.mutation(api.turns.visit, { code: this.code });
-			return mine?.now ?? Date.now();
-		}).catch(console.error);
+			if (!mine) throw new Error('Not in this Match');
+			return mine;
+		};
+		let mine: Awaited<ReturnType<typeof visit>>;
+		await learnTime(async () => (mine = await visit()).now);
+		return mine!;
 	};
+
+	/** Everything that has happened, or null when it is out of reach */
+	async history(): Promise<History | null> {
+		try {
+			return await this.account.ask((client, api) =>
+				client.query(api.turns.list, { code: this.code })
+			);
+		} catch (error) {
+			console.error(error);
+			this.problem = 'That did not work. Please try again.';
+			return null;
+		}
+	}
+
+	/** This many Steps. The end counts only once somebody has watched it. */
+	async watched(steps: number): Promise<void> {
+		const { client, api } = this.account.connection!;
+		await client.mutation(api.turns.watched, { code: this.code, steps });
+	}
+
+	play = (turn: number, move: Move) =>
+		this.do(({ client, api }) => client.mutation(api.turns.play, { code: this.code, turn, move }));
+
+	/** Secret Pencil Marks in some cells */
+	async saveMarks(changed: { cell: number; numbers: number[] }[]): Promise<void> {
+		const { client, api } = this.account.connection!;
+		await client.mutation(api.turns.saveMarks, { code: this.code, changed });
+	}
 
 	join = () =>
 		this.do(({ client, api }) =>
@@ -175,7 +220,7 @@ export class LiveMatch extends Doing {
 		);
 
 	leave = async (): Promise<boolean> => {
-		this.#isLeft = this.answer?.me === 0;
+		this.#isLeft = this.answer?.state === 'invite' && this.answer.me === 0;
 		const isDone = await this.do(({ client, api }) =>
 			client.mutation(api.matches.leave, { code: this.code })
 		);
@@ -209,6 +254,20 @@ export class LiveMatch extends Doing {
 		);
 		if (isMine) localStorage.setItem(COLOUR, String(colour));
 	};
+
+	/** Calls `open` with the code of the next Match, which is the same for everyone. */
+	playAgain = (open: (code: string) => Promise<void>) =>
+		this.do(async ({ client, api }) => {
+			const args = { code: this.code, colour: lastColour() };
+			const { code, problem } = await client.mutation(api.matches.playAgain, args);
+			if (!code) return problem!;
+			await open(code);
+			return null;
+		});
+
+	/** "No thanks" to playing again */
+	sayNo = () =>
+		this.do(({ client, api }) => client.mutation(api.matches.sayNo, { code: this.code }));
 
 	/** With this many players. In a quick Match, those who are here. */
 	start = (players: number) =>

@@ -8,11 +8,10 @@ import type { FunctionReturnType } from 'convex/server';
 import { api } from '../src/convex/_generated/api.js';
 import { findSolution, shuffle, type Cells } from '../src/lib/rules/board.ts';
 import {
-	after,
 	canBe,
 	hasExtraMove,
+	momentsOf,
 	MOST_PLAYERS,
-	startMatch,
 	type Match,
 	type Move
 } from '../src/lib/rules/match.ts';
@@ -240,10 +239,10 @@ async function playMatch(id: number): Promise<{ calls: number; players: number; 
 	const { game, steps } = one.board!;
 	const history = (await one.ask(api.turns.list, { code }))!;
 	// What the Recap shows has to lead to the same end
-	const { lives, hasOpenMarks } = settings;
-	const start = startMatch({ size, lives, hasOpenMarks }, first.game.cells, count);
-	const replayed = history.steps.reduce(after, { ...start, toPlay: history.order } as Match);
-	if (!Bun.deepEquals(replayed, game)) problems.push(`${code}: the Recap ends differently`);
+	const replayed = momentsOf(game, history.order, history.steps);
+	if (!Bun.deepEquals(replayed[0].cells, first.game.cells))
+		problems.push(`${code}: the Recap begins differently`);
+	if (!Bun.deepEquals(replayed.at(-1), game)) problems.push(`${code}: the Recap ends differently`);
 	if (game.cells.every(Boolean) && !Bun.deepEquals(game.cells, solution))
 		problems.push(`${code}: the board is wrong`);
 	counts.steps += steps;

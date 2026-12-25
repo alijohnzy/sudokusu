@@ -4,6 +4,7 @@ import {
 	after,
 	canBe,
 	hasExtraMove,
+	momentsOf,
 	MOST_PLAYERS,
 	placesIn,
 	play,
@@ -486,7 +487,8 @@ describe('a whole Match', () => {
 		for (let count = 2; count <= MOST_PLAYERS[rules.size]; count++) {
 			const { givens, solution } = makeBoard(rules.size);
 			let match = startMatch(rules, givens, count);
-			const beginning = match;
+			const order = match.toPlay;
+			const moments = [match];
 			const steps = [];
 			let lastPlayer: number | null = null;
 			while (!match.winners) {
@@ -500,6 +502,7 @@ describe('a whole Match', () => {
 				expect(step).not.toBe(null);
 				steps.push(step!);
 				match = after(match, step!);
+				moments.push(match);
 				if (!isLeaving) lastPlayer = player;
 			}
 
@@ -510,7 +513,7 @@ describe('a whole Match', () => {
 			expect(Math.min(...places)).toBe(1);
 			for (const winner of match.winners) expect(places[winner]).toBe(1);
 			// A device shows the same from what was saved, which has to survive as plain text
-			expect(JSON.parse(JSON.stringify(steps)).reduce(after, beginning)).toEqual(match);
+			expect(momentsOf(match, order, JSON.parse(JSON.stringify(steps)))).toEqual(moments);
 		}
 	});
 });

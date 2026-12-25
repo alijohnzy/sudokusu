@@ -317,16 +317,6 @@ export class SudokuGame {
 		);
 	}
 
-	getBoxBorders(x: number, y: number) {
-		const boxRow = Math.floor((y - 1) / this.boxSize.height);
-		const boxCol = Math.floor((x - 1) / this.boxSize.width);
-
-		return {
-			thickRight: x === this.boxSize.width * (boxCol + 1) && x !== this.size,
-			thickBottom: y === this.boxSize.height * (boxRow + 1) && y !== this.size
-		};
-	}
-
 	checkAndHandleCompletion(): boolean {
 		const complete = this.isPuzzleComplete();
 		if (complete) this.handleGameWon().catch(console.error);

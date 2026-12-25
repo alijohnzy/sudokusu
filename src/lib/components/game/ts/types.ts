@@ -20,9 +20,9 @@ export interface Solved {
 /** What the board shows after a correct number, with the milliseconds that each cell waits */
 export interface Glow {
 	/** The cells that light up */
-	lit: Map<SudokuCell, number>;
+	lit: Map<ShownCell, number>;
 	/** The cells that get their number */
-	opened: Map<SudokuCell, number>;
+	opened: Map<ShownCell, number>;
 }
 export interface MistakeCount {
 	current: number;
@@ -33,7 +33,42 @@ export interface TimeCount {
 	totalTime: number;
 }
 
-export interface SudokuCell extends Position {
+/** What the board shows of one cell. The board knows it again by the object, so that stays the same. */
+export interface ShownCell extends Position {
+	/** 0 when it is empty */
+	readonly val: number;
+	/** Shown darker, because nobody can change it */
+	readonly isFixed: boolean;
+	/** False for a wrong number */
+	readonly isValid: boolean;
+	readonly guess: ReadonlySet<number>;
+	/** What a Match adds */
+	readonly match?: MatchLook;
+}
+
+/** Colours are the ones of players, for CSS. */
+export interface MatchLook {
+	/** Of the number, or null for one of the Givens */
+	color: string | null;
+	/** Who entered it, for a screen reader */
+	by: string | null;
+	/** The number waits for the player to enter it */
+	isPrepared: boolean;
+	/** A wrong number that somebody has just entered. It is big for a moment. */
+	tried: number | null;
+	/** The wrong numbers that everyone has seen here */
+	wrong: number[];
+	/** Of each Open Pencil Mark, by its number */
+	marks: Record<number, string>;
+	/** Around the last move, the cell of a second number, and those that can be picked for it */
+	frame: { kind: 'entered' | 'opened' | 'second' | 'choice'; color: string } | null;
+	/** Whether the player has just seen for the first time that somebody else filled it */
+	isNew: boolean;
+	/** While the player looks at the numbers of only one player */
+	isTheirs: boolean | null;
+}
+
+export interface SudokuCell extends ShownCell {
 	guess: SvelteSet<number>;
 	val: number;
 	isFixed: boolean;

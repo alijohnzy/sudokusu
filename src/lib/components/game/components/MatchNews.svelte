@@ -1,0 +1,111 @@
+<!--
+@component
+One line below the players: what happened last, or what the player has just asked for with a tap.
+-->
+<script lang="ts">
+	import { isQuick } from '#lib/rules/matchSettings.ts';
+	import type { MatchGame } from '../ts/matchGame.svelte.ts';
+	import { endName, momentName } from '../utils/matchWords.ts';
+	import Sign from './Sign.svelte';
+
+	let { game }: { game: MatchGame } = $props();
+
+	const { match, settings, now, me, mine, current, last, person, asked, clock, film } =
+		$derived(game);
+	const { symbols } = $derived(settings);
+	const filledBy = $derived(asked === null ? null : now.filledBy[asked]);
+	/** Open Pencil Marks */
+	const marks = $derived(asked === null ? [] : now.marks[asked]);
+	/** What is going on now has no place in a film. */
+	const isNow = $derived(film.at === null && !game.isWaiting);
+	const isMyTurn = $derived(game.isMyTurn && isNow);
+	const turn = $derived(asked === null ? null : film.turnOfCell(asked));
+</script>
+
+<div
+	class="flex min-h-10 items-center justify-center text-center text-sm leading-tight text-balance"
+>
+	{#if match.problem}
+		<p class="font-bold text-red-600 dark:text-red-400" role="alert">{match.problem}</p>
+	{:else}
+		<p role="status">
+			{#if !match.isReachable}
+				There is no connection, so this may be out of date.
+			{:else if game.missing === 'break'}
+				Matches are having a short break. This Turn starts again afterwards.
+			{:else if person !== null}
+				{@const { score, biggestCombo, mistakes } = now.players[person]}
+				{@render name(person)}: Score {score}, biggest Combo {biggestCombo}, {mistakes || 'no'}
+				{mistakes === 1 ? 'Mistake' : 'Mistakes'}
+			{:else if filledBy !== null}
+				{@render name(filledBy)} entered this{turn ? ` in Turn ${turn}` : ''}
+			{:else if isMyTurn && mine.missedLast}
+				<b class="text-red-600 dark:text-red-400">
+					You missed your last Turn. Miss this one too and you are out.
+				</b>
+			{:else if isMyTurn && mine.owesNumber}
+				<b>Your Turn. After Pencil Marks, it has to be a number.</b>
+			{:else if marks.length}
+				{#each now.players.keys() as i (i)}
+					{@const theirs = marks.filter(({ by }) => by === i)}
+					{#if theirs.length}
+						<span class="mx-1 inline-block">
+							{@render name(i)}:
+							{#each theirs as { number } (number)}<span class="ml-1">
+									{@render sign(number)}
+								</span>{/each}
+						</span>
+					{/if}
+				{/each}
+			{:else}
+				{@render latest()}
+				{#if isMyTurn}
+					<b>Your Turn.</b>
+				{:else if isNow && current !== null && !isQuick(settings) && clock.end && clock.now}
+					{game.nameOf(current)} has until {momentName(clock.end, clock.now)}.
+				{:else if now.winners}
+					<span class="sr-only">{endName(now.winners.map(game.nameOf))}.</span>
+				{/if}
+			{/if}
+		</p>
+		{#if game.canShowAgain && match.isReachable}
+			<button
+				class="ml-2 min-h-10 flex-none px-1 text-blue-700 underline dark:text-blue-300"
+				onclick={game.showAgain}
+			>
+				Show again
+			</button>
+		{/if}
+	{/if}
+</div>
+
+{#snippet name(player: number)}
+	<b class="wrap-anywhere" style:color={game.colorOf(player)}>{game.nameOf(player)}</b>
+{/snippet}
+
+{#snippet sign(number: number)}
+	<b class="inline-flex align-middle [--sign-size:1.2em]"><Sign {number} {symbols} isPlain /></b>
+{/snippet}
+
+{#snippet latest()}
+	{#if !last}
+		{isQuick(settings) ? 'The first Round, in this order.' : 'The first Turn.'}
+	{:else}
+		{@const are = last.player === me ? 'are' : 'is'}
+		{@render name(last.player)}
+		{#if last.type === 'left'}
+			left the Match.
+		{:else if last.type === 'missed'}
+			{last.standing.out ? `missed 2 Turns and ${are} out.` : 'missed a Turn.'}
+		{:else if last.type === 'late'}
+			had no time for the second number.
+		{:else if last.type === 'marks'}
+			wrote Pencil Marks.
+		{:else if last.isCorrect}
+			entered {@render sign(last.number)}, {last.opened.length ? 'Combo ' : ''}+{1 +
+				last.opened.length}.
+		{:else}
+			tried a wrong {@render sign(last.number)}, −1{last.standing.out ? ` and ${are} out` : ''}.
+		{/if}
+	{/if}
+{/snippet}
