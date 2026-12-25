@@ -269,7 +269,7 @@ There are ten routes for the game, all with `ssr = false`. Everything they show 
 
 **Effects** (`Weather.svelte`, `Heap.svelte`, `utils/weather.ts`, `e2e/effects.test.ts`) are the snow behind Christmas boards and the leaves behind Halloween boards. They gather at the bottom of the screen and on the board, the fuller it gets. In a Match nothing lies on the board, because the news is right above it.
 
-- In December and January it also snows behind every page without a board (`MenuWeather.svelte`). A new page needs it too, and `isolate` on the element with its background.
+- In December and January it also snows behind the menus (`MenuWeather.svelte`): the pages of the game without a board, except messages. A new one needs it too, and `isolate` on the element with its background.
 - They are behind everything, stop with the clock, and a player can turn them off (`utils/effects.svelte.ts`).
 - **A phone must hardly notice them.** Measure a change: with and without them, the main thread has to be equally idle.
 
