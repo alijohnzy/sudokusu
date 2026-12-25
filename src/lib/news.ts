@@ -94,7 +94,7 @@ const RELEASES = [
 	[
 		[
 			'Snow and leaves',
-			'Christmas boards get a little snow, and Halloween boards get leaves. They gather while you fill the board.'
+			'It snows in December and January, and on Christmas boards at any time. Halloween boards get leaves. You can turn it off when you pause a game.'
 		]
 	]
 ];

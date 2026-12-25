@@ -13,6 +13,7 @@ The Monthly Ranking of this month, and the final one of last month.
 	import { travel } from '../utils/travel';
 	import JoinList from './JoinList.svelte';
 	import Logo from './Logo.svelte';
+	import MenuWeather from './MenuWeather.svelte';
 	import MonthlyRanking from './MonthlyRanking.svelte';
 
 	let { account }: { account: Account } = $props();
@@ -51,9 +52,10 @@ The Monthly Ranking of this month, and the final one of last month.
 </script>
 
 <div
-	class="min-h-screen bg-yellow-50 p-4 dark:bg-gray-900 dark:text-white"
+	class="isolate min-h-screen bg-yellow-50 p-4 dark:bg-gray-900 dark:text-white"
 	style:view-transition-name="game"
 >
+	<MenuWeather />
 	<main class="mx-auto max-w-xl text-center">
 		<Logo />
 		<h1 class="mt-8 text-3xl font-bold">Monthly Ranking</h1>

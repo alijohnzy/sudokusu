@@ -12,6 +12,7 @@ A Match after its start: the players, the board that they share, and the keys.
 	import { keepScreenOn } from '../utils/keepScreenOn.ts';
 	import { factsOf } from '../utils/matchWords.ts';
 	import { travel } from '../utils/travel';
+	import { heightOn } from '../utils/weather';
 	import Countdown from './Countdown.svelte';
 	import Dialog from './Dialog.svelte';
 	import MatchEffects from './MatchEffects.svelte';
@@ -143,7 +144,7 @@ A Match after its start: the players, the board that they share, and the keys.
 		: 'bg-yellow-50 dark:bg-gray-900'}"
 	style:view-transition-name="game"
 >
-	<Weather symbols={settings.symbols} cells={game.cells} />
+	<Weather symbols={settings.symbols} height={heightOn(game.cells)} />
 	<main class="mx-auto max-w-[500px]">
 		<header class="flex items-center justify-between">
 			<button

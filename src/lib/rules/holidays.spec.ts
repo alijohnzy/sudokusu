@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addDays } from './daily.ts';
-import { dailySymbols, seasonOn } from './holidays.ts';
+import { dailySymbols, isSnowTime, seasonOn } from './holidays.ts';
 
 /** Every day of two years, with the turn of a year in the middle */
 const days = Array.from({ length: 730 }, (_, i) => addDays('2026-07-01', i));
@@ -24,6 +24,17 @@ describe('a season', () => {
 		]);
 		expect(seasonOn('2027-01-03')?.symbols).toBe('christmas');
 	});
+});
+
+it('snows in December and January', () => {
+	const snowy = days.filter(isSnowTime);
+	expect(snowy).toHaveLength(2 * 62);
+	expect([snowy[0], snowy[61], snowy[62], snowy[123]]).toEqual([
+		'2026-12-01',
+		'2027-01-31',
+		'2027-12-01',
+		'2028-01-31'
+	]);
 });
 
 describe('a Daily Level', () => {

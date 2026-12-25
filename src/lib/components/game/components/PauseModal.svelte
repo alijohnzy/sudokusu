@@ -2,6 +2,7 @@
 	import { getPlayer, getSudokusuContent } from '../ts';
 	import type { Size } from '#lib/rules/board.ts';
 	import { theme } from '#lib/theme.svelte.ts';
+	import { effects } from '../utils/effects.svelte.ts';
 	import { formatTime } from '../utils/formatTime';
 	import Dialog from './Dialog.svelte';
 	import ShareButton from './ShareButton.svelte';
@@ -73,13 +74,21 @@
 			</label>
 		</div>
 		<!-- Dark Mode Toggle -->
-		<div class="mb-6 flex items-center justify-center gap-2">
+		<div class="mb-6 flex flex-wrap items-center justify-center gap-2">
 			<button
 				class="rounded-full px-3 py-1 text-sm
                         {theme.isDark ? 'bg-indigo-500 text-white' : 'bg-yellow-500 text-white'}"
 				onclick={() => theme.toggle()}
 			>
 				{theme.isDark ? '🌙 Dark' : '☀️ Light'}
+			</button>
+			<button
+				class="rounded-full px-3 py-1 text-sm text-white {effects.isOn
+					? 'bg-sky-600'
+					: 'bg-gray-500'}"
+				onclick={() => effects.toggle()}
+			>
+				{effects.isOn ? '❄️ Effects on' : 'Effects off'}
 			</button>
 			<button
 				class="rounded-full bg-purple-600 px-3 py-1 text-sm text-white hover:bg-purple-700"

@@ -1,7 +1,6 @@
 <!--
 @component
-What falls behind a board with the pictures of a holiday, and gathers at the bottom of the screen the
-fuller the board gets. Goes into the element with the background of the page, which needs `isolate`.
+What falls behind a page, such as snow for Christmas, and gathers at the bottom of the screen. Goes into the element with the background of the page, which needs `isolate`.
 
 A phone has to do almost nothing for it, because its graphics chip moves these few small things by
 itself. That only works for one animation of `transform`, and not on an `<svg>`. A canvas, or a layer
@@ -9,17 +8,17 @@ as large as the screen, takes five times as much work.
 -->
 <script lang="ts">
 	import type { SymbolSet } from '#lib/rules/symbols.ts';
-	import type { ShownCell } from '../ts/types';
 	import { weatherFor } from '../utils/weather';
 	import Heap from './Heap.svelte';
 
 	let {
 		symbols,
-		cells,
+		height,
 		isStill = false
 	}: {
 		symbols: SymbolSet | null;
-		cells: Pick<ShownCell, 'val'>[];
+		/** Of what has gathered, from 0 to 1 */
+		height: number;
 		/** Like the clock */
 		isStill?: boolean;
 	} = $props();
@@ -59,7 +58,7 @@ as large as the screen, takes five times as much work.
 				</svg>
 			</span>
 		{/each}
-		<Heap {symbols} {cells} />
+		<Heap {symbols} {height} />
 	</div>
 {/if}
 

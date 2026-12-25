@@ -23,6 +23,7 @@ that the Recap can still tell it.
 	import CodeWindow from './CodeWindow.svelte';
 	import Dialog from './Dialog.svelte';
 	import MatchRow from './MatchRow.svelte';
+	import MenuWeather from './MenuWeather.svelte';
 	import MessagePage from './MessagePage.svelte';
 	import NotificationSwitch from './NotificationSwitch.svelte';
 	import PlayAgain from './PlayAgain.svelte';
@@ -103,9 +104,10 @@ that the Recap can still tell it.
 	<MessagePage text="This page does not exist" />
 {:else}
 	<div
-		class="min-h-screen bg-yellow-50 p-4 pb-0 dark:bg-gray-900 dark:text-white"
+		class="isolate min-h-screen bg-yellow-50 p-4 pb-0 dark:bg-gray-900 dark:text-white"
 		style:view-transition-name={shared ? null : 'game'}
 	>
+		<MenuWeather />
 		<main class="mx-auto flex min-h-[calc(100dvh-1rem)] max-w-xl flex-col">
 			<div class="flex items-center">
 				<button

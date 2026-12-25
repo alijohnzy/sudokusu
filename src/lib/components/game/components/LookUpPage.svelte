@@ -10,6 +10,7 @@ older rows when the player wants them.
 	import { keepAsking } from '../utils/keepAsking.svelte.ts';
 	import { travel } from '../utils/travel';
 	import AccountWindow from './AccountWindow.svelte';
+	import MenuWeather from './MenuWeather.svelte';
 	import MessagePage from './MessagePage.svelte';
 
 	/** Null as long as the owner has not opened these pages */
@@ -81,9 +82,10 @@ older rows when the player wants them.
 	<MessagePage text="This page does not exist" />
 {:else}
 	<div
-		class="min-h-screen bg-yellow-50 p-4 dark:bg-gray-900 dark:text-white"
+		class="isolate min-h-screen bg-yellow-50 p-4 dark:bg-gray-900 dark:text-white"
 		style:view-transition-name="game"
 	>
+		<MenuWeather />
 		<main class="mx-auto max-w-xl">
 			<div class="flex items-center">
 				<button

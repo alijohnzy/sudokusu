@@ -1,18 +1,16 @@
 <!--
 @component
-The snow or the leaves at the bottom of the screen, or on the board. They get higher the fuller the
-board is.
+The snow or the leaves at the bottom of the screen, or on the board. The height goes from 0 to 1.
 -->
 <script lang="ts">
 	import type { SymbolSet } from '#lib/rules/symbols.ts';
-	import type { ShownCell } from '../ts/types';
-	import { heightOn, weatherFor } from '../utils/weather';
+	import { weatherFor } from '../utils/weather';
 
 	let {
 		symbols,
-		cells,
+		height,
 		isOnBoard = false
-	}: { symbols: SymbolSet | null; cells: Pick<ShownCell, 'val'>[]; isOnBoard?: boolean } = $props();
+	}: { symbols: SymbolSet | null; height: number; isOnBoard?: boolean } = $props();
 
 	const id = $props.id();
 	const heap = $derived(weatherFor(symbols)?.heap);
@@ -28,7 +26,7 @@ board is.
 		aria-hidden="true"
 		data-heap={isOnBoard ? 'board' : 'screen'}
 	>
-		<svg width="100%" height="100%" style:transform="translateY({100 - 100 * heightOn(cells)}%)">
+		<svg width="100%" height="100%" style:transform="translateY({100 - 100 * height}%)">
 			<pattern
 				{id}
 				patternUnits="userSpaceOnUse"

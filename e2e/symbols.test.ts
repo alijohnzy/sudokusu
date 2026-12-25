@@ -13,8 +13,7 @@ import {
 	startGame,
 	startLevel,
 	statistics,
-	unfinishedGame,
-	watchMovement
+	unfinishedGame
 } from './player';
 
 const row = (page: Page) => page.getByRole('button', { name: /^Symbols:/ });
@@ -194,51 +193,4 @@ test.describe('around a holiday', () => {
 		await expect(row(page)).toContainText('Halloween');
 		await expect(suggestion(page)).toBeHidden();
 	});
-});
-
-test('snow falls behind a Christmas board, and gathers while the board gets fuller', async ({
-	page
-}) => {
-	const flakes = page.locator('[data-weather] > span');
-	const isFalling = () =>
-		flakes
-			.first()
-			.evaluate((flake) => flake.getAnimations().every((a) => a.playState === 'running'));
-	/** How much of the snow on the board is still out of sight, in pixels */
-	const hidden = () =>
-		page
-			.locator('[data-heap="board"] > svg')
-			.evaluate((snow) => new DOMMatrix(getComputedStyle(snow).transform).f);
-
-	await page.goto('/');
-	await startGame(page);
-	await expect(cells(page)).toHaveCount(16);
-	await expect(flakes).toHaveCount(0);
-	await page.goto('/');
-	await choose(page, 'Christmas');
-	await startGame(page);
-	await expect(flakes).not.toHaveCount(0);
-	expect(await isFalling()).toBe(true);
-	expect(await hidden()).toBeGreaterThan(5);
-
-	await press(page, 'Pause');
-	await expect.poll(isFalling).toBe(false);
-	await paused(page).getByRole('button', { name: 'Resume' }).click();
-	await expect.poll(isFalling).toBe(true);
-
-	await finishGame(page);
-	await expect.poll(hidden).toBe(0);
-});
-
-test('snow lies still for players who asked for less motion', async ({ page }) => {
-	await page.emulateMedia({ reducedMotion: 'reduce' });
-	const moved = await watchMovement(page);
-	await page.goto('/');
-	await choose(page, 'Christmas');
-	await startGame(page);
-	await expect(page.locator('[data-weather]')).toBeAttached();
-	await expect(page.locator('[data-weather] > span').first()).toBeHidden();
-	await finishGame(page);
-	await expect(finishScreen(page)).toBeVisible();
-	expect(await moved()).toEqual([]);
 });

@@ -1,5 +1,6 @@
 import type { SymbolSet } from '#lib/rules/symbols.ts';
 import type { ShownCell } from '../ts/types';
+import { effects } from './effects.svelte.ts';
 
 /** For the style of an element: a colour, and the one for dark mode */
 const colour = (day: string, night: string) => `--day: ${day}; --night: ${night}`;
@@ -82,8 +83,10 @@ const WEATHER: Partial<Record<SymbolSet, Weather>> = {
 	}
 };
 
-export const weatherFor = (symbols: SymbolSet | null) => symbols && WEATHER[symbols];
+/** Nothing for a player who turned it off */
+export const weatherFor = (symbols: SymbolSet | null) =>
+	effects.isOn && symbols ? WEATHER[symbols] : undefined;
 
-/** From 0 to 1. Every board has many Givens already, and should still begin with little. */
+/** How much lies there the fuller the board is, from 0 to 1. Even a new one has many Givens. */
 export const heightOn = (cells: Pick<ShownCell, 'val'>[]) =>
 	(cells.filter(({ val }) => val).length / cells.length) ** 1.5;

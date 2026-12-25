@@ -18,6 +18,7 @@ was started before opens on its paused board.
 	import { change, travel } from '../utils/travel';
 	import Leaderboard from './Leaderboard.svelte';
 	import Logo from './Logo.svelte';
+	import MenuWeather from './MenuWeather.svelte';
 	import ResultNote from './ResultNote.svelte';
 	import ShareButton from './ShareButton.svelte';
 	import Sign from './Sign.svelte';
@@ -61,9 +62,10 @@ was started before opens on its paused board.
 	<Sudoku {level} />
 {:else}
 	<div
-		class="min-h-screen bg-yellow-50 p-4 dark:bg-gray-900 dark:text-white"
+		class="isolate min-h-screen bg-yellow-50 p-4 dark:bg-gray-900 dark:text-white"
 		style:view-transition-name="game"
 	>
+		<MenuWeather />
 		<main class="mx-auto max-w-xl text-center">
 			<Logo />
 			<h1 class="mt-8 text-3xl font-bold">{size}×{size} {daily ? 'Daily Level' : 'Level'}</h1>
