@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-SudokuSu: an offline-capable sudoku PWA (SvelteKit 3 + Svelte 5 runes, Vite 8, Tailwind CSS v4), deployed to Vercel via `@sveltejs/adapter-vercel`. Signing in, with [Convex](https://convex.dev) behind it, is being built and not live yet. The lockfile is `bun.lock`, so install with `bun install`.
+SudokuSu: an offline-capable sudoku PWA (SvelteKit 3 + Svelte 5 runes, Vite 8, Tailwind CSS v4), deployed to Vercel via `@sveltejs/adapter-vercel`. [Convex](https://convex.dev) is behind signing in and everything online. The lockfile is `bun.lock`, so install with `bun install`.
 
 - **Everything runs on Bun 1.4, and Node is not needed.** `run.bun` in `bunfig.toml` makes `bun run` use Bun even for tools that ask for Node. `bunx` ignores that setting, so write `bun run <tool>` or `bunx --bun <tool>`. On Vercel, `runtime` in `vite.config.ts` sets the Bun version of the server function, and `vercel.json` the one that builds. Keep the build on 1.4 or newer: Vercel's own Bun, 1.3.14 in December 2026, crashes while running Vite.
 - **`bunfig.toml` sets `install.minimumReleaseAge` to 7 days.** Bun will not install a version published less than a week ago, and `bun outdated` marks held-back versions with `*`. Keep the rule.
@@ -33,7 +33,7 @@ bun run vitest run --project client   # real Chromium: src/**/*.svelte.{test,spe
 bun run playwright test e2e/clock.test.ts
 ```
 
-Playwright has two projects: `alone` is the game as it is live, without a backend, and `online` has one (`e2e/online/`). Stop your own `bun run backend` before testing, because both use port 3210.
+Playwright has two projects: `alone` is the game without a backend, and `online` has one, like the live site (`e2e/online/`). Stop your own `bun run backend` before testing, because both use port 3210.
 
 `e2e/player.ts` has the steps that the browser tests share, like starting and finishing a game.
 
@@ -114,7 +114,7 @@ There are five routes for the game, all with `ssr = false`. Everything they show
 **The backend** (`src/convex/`) runs on Convex. Its versions change fast, so read `node_modules/convex/docs/what-to-use-when.md` before writing for it.
 
 - `bun run backend` runs it on this computer with test players, and needs no account. The data is in `.convex/`, which you can delete when it no longer fits the schema, and the address goes to `.env.local`, where `bun run dev` finds it. `src/convex/_generated/` is written by Convex and belongs in git.
-- **The game has a backend only when `PUBLIC_CONVEX_URL` is set**, which is read when the site is served. The live site does not set it, so nobody can sign in there yet. When that changes, the privacy page has to have the right date and the right place of the servers. About, Privacy and What's new say more on a site with a backend.
+- **The game has a backend only when `PUBLIC_CONVEX_URL` is set**, which is read when the site is served. Vercel sets it for the live site only, so a preview of a branch has none. To take everything online away again, remove it there and deploy a new commit: the service worker keeps the start page of a version as it was. When the backend moves, the privacy page has to name the new place of the servers. About, Privacy and What's new say more on a site with a backend.
 - `src/convex/convex.config.ts` lists the settings that the backend itself needs.
 - **The live backend** is on Convex's cloud in Ireland until it moves to the owner's server. `bun run deploy:backend` updates it. Vercel does that before it builds the live site, because only there `CONVEX_DEPLOY_KEY` is set. So a change to the backend has to work with the site from before it too.
 - **A copy of everything in the live backend** is made once a day by `scripts/backup.ts`, on a computer of the owner and with a copy of the script there. It needs a deploy key that can make backups. Without a new copy for a day, that computer says so.
