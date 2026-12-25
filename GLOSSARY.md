@@ -9,7 +9,7 @@ One fixed board with exactly one solution, in one Game Mode, that anyone can ope
 _Avoid_: Puzzle, map, difficulty
 
 **Daily Level**:
-A Level that every player gets on the same day. Each day has one per Size, except 2×2.
+A Level that every player gets on the same day, from midnight to midnight UTC. Each day has one per Size, except 2×2.
 _Avoid_: Daily puzzle, daily board
 
 **Streak**:

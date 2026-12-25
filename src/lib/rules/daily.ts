@@ -1,5 +1,6 @@
-import type { Size } from './board.ts';
+import { makeBoard, type Cells, type Size } from './board.ts';
 import { LEVEL_SIZES, type LevelPath } from './level.ts';
+import { randomFrom } from './random.ts';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -11,16 +12,32 @@ export const localDayOf = (time: number) =>
 export const addDays = (day: string, days: number) => dayOf(Date.parse(day) + days * DAY);
 export const endOf = (day: string) => Date.parse(day) + DAY;
 
-/** The board is not in this address, so that nobody can play it before its day. */
+/** The board is not in this address, because it comes from the day itself: see `dailyGivens`. */
 export const dailyPath = (day: string, size: Size): LevelPath => `/daily/${day}/${size}x${size}`;
 
 /** Which Daily Level has this address, or null for any other address */
 export function readDaily(path: string): { day: string; size: Size } | null {
 	const [, mode, day = '', sizeText] = path.split('/');
 	const size = LEVEL_SIZES.find((size) => sizeText === `${size}x${size}`);
-	if (mode !== 'daily' || !size || !/^\d{4}-\d\d-\d\d$/.test(day)) return null;
+	if (mode !== 'daily' || !size || !isDay(day)) return null;
 	return dailyPath(day, size) === path ? { day, size } : null;
 }
+
+/** Whether the calendar has this day, which it does not for 2026-02-31 */
+const isDay = (day: string) =>
+	/^\d{4}-\d\d-\d\d$/.test(day) && !!Date.parse(day) && addDays(day, 0) === day;
+
+/** The boards of earlier days were made by chance, so only the backend knows them. */
+const FIRST_DAY = '2026-12-27';
+
+/**
+ * The Givens of a Daily Level, or null when they do not come from the day. The same day and Size give
+ * the same board on every device and in the backend, forever. A device without a connection can have
+ * an old version of the game, so nothing that this uses may ever give another board. To make them in
+ * another way, add a day from which that way counts, and keep this one for the days before.
+ */
+export const dailyGivens = (day: string, size: Size): Cells | null =>
+	day < FIRST_DAY ? null : makeBoard(size, randomFrom(`${day} ${size}`)).givens;
 
 /** A started Daily Level goes away this many days after its own */
 const KEPT_DAYS = 30;

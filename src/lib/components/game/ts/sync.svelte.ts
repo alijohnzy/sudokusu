@@ -1,7 +1,7 @@
 import { untrack } from 'svelte';
 import type { FunctionReturnType } from 'convex/server';
 import type { Account, Connection } from '#lib/account.svelte.ts';
-import { readDaily } from '#lib/rules/daily.ts';
+import { dayOf, readDaily } from '#lib/rules/daily.ts';
 import type { LevelPath } from '#lib/rules/level.ts';
 import { findLevel } from './daily.svelte';
 import { claimAccount, saveForAccount, type Entry } from './indexedDB';
@@ -16,6 +16,8 @@ type Unsent = NonNullable<ReturnType<Sync['getUnsent']>>;
 const BATCH = 20;
 /** In seconds */
 const MOST_PATIENCE = 300;
+/** In seconds, for a Result that waits for its day, or until the account takes more of them */
+const WAIT = 600;
 
 /** Always the same fields in the same order, so that two can be compared */
 const clean = (statistics?: Statistics) => statistics && addStatistics(undefined, statistics);
@@ -52,6 +54,7 @@ export class Sync {
 	private busyWith: Connection | null = null;
 	/** How often in a row sending did not work */
 	private failures = 0;
+	private timer?: ReturnType<typeof setTimeout>;
 
 	constructor(private player: Player) {}
 
@@ -114,12 +117,13 @@ export class Sync {
 					if (this.changes === changes) this.changes = null;
 					continue;
 				}
-				const unsent = this.account && this.getUnsent(hasRoom);
+				const unsent = this.account && this.getUnsent({ hasRoom, until: dayOf(Date.now()) });
 				if (!unsent) break;
 				// Without a connection this waits until there is one
 				hasRoom = await this.send(connection, unsent);
 				this.failures = 0;
 			}
+			if (this.unsentResults.length) this.updateIn(WAIT);
 		} catch (error) {
 			console.error('Error syncing:', error);
 			this.tryAgainLater();
@@ -134,7 +138,12 @@ export class Sync {
 	 */
 	private tryAgainLater(): void {
 		const seconds = Math.min(2 ** ++this.failures, MOST_PATIENCE);
-		setTimeout(() => this.update(), 1000 * seconds * (0.5 + Math.random()));
+		this.updateIn(seconds * (0.5 + Math.random()));
+	}
+
+	private updateIn(seconds: number): void {
+		clearTimeout(this.timer);
+		this.timer = setTimeout(() => this.update(), 1000 * seconds);
 	}
 
 	private async take(changes: Changes): Promise<void> {
@@ -186,14 +195,18 @@ export class Sync {
 		return unsent.sort(([a], [b]) => Number(!!readDaily(b)) - Number(!!readDaily(a)));
 	}
 
-	/** Everything that is not in the account the way it is here, or null */
-	getUnsent(hasRoom = true) {
+	/**
+	 * Everything that is not in the account the way it is here, or null. With `until`, without the
+	 * Daily Levels after that day: a player whose clock was ahead can have played them already.
+	 */
+	getUnsent({ hasRoom = true, until = '' } = {}) {
 		const { account, player } = this;
 		const statistics = clean(player.statistics)!;
 		const known = clean(account?.statistics[account.device]);
-		const results = hasRoom ? this.unsentResults : [];
+		const isDue = (level: string) => !until || (readDaily(level)?.day ?? '') <= until;
+		const results = hasRoom ? this.unsentResults.filter(([level]) => isDue(level)) : [];
 		const places = [...player.startedLevels.values()].filter(
-			(game) => game.timeElapsed !== game.sentTime
+			(game) => game.timeElapsed !== game.sentTime && isDue(game.path!)
 		);
 		const isSame = JSON.stringify(statistics) === JSON.stringify(known);
 		if (isSame && !results.length && !places.length) return null;

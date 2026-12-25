@@ -32,7 +32,9 @@
 		<h2>Every day</h2>
 		<p>
 			Four new boards come out every day, and everyone gets the same ones. They earn Points for the
-			Monthly Ranking, and one a day keeps your streak. A new day starts at midnight UTC.
+			Monthly Ranking, and one a day keeps your streak. A new day starts at midnight UTC, everywhere
+			at the same moment. You can play them without a connection too, but they only count when you
+			are online again before the day ends.
 		</p>
 	{/if}
 

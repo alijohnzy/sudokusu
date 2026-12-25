@@ -21,9 +21,9 @@ const MAX_STEPS = 100_000;
 /** How many Givens a new board has. A few boards need one more to keep a single solution. */
 const GIVENS: Record<Size, number> = { 2: 2, 4: 5, 6: 11, 8: 26, 9: 32 };
 
-export function shuffle<T>(items: T[]): T[] {
+export function shuffle<T>(items: T[], random = Math.random): T[] {
 	for (let i = items.length - 1; i > 0; i--) {
-		const j = Math.floor(Math.random() * (i + 1));
+		const j = Math.floor(random() * (i + 1));
 		[items[i], items[j]] = [items[j], items[i]];
 	}
 	return items;
@@ -31,9 +31,9 @@ export function shuffle<T>(items: T[]): T[] {
 
 /**
  * Finds up to `limit` solutions, or none at all if the board is too hard. With `random`, it looks
- * for them in a different order every time.
+ * for them in an order that depends on it.
  */
-function solve(size: Size, board: Cells, limit: number, random = false): Cells[] {
+function solve(size: Size, board: Cells, limit: number, random?: () => number): Cells[] {
 	const box = BOX[size];
 	const cells = [...board];
 	const empty: number[] = [];
@@ -67,7 +67,7 @@ function solve(size: Size, board: Cells, limit: number, random = false): Cells[]
 		else if (isUsed(i, number)) return [];
 		else toggle(i, number);
 	}
-	if (random) shuffle(empty);
+	if (random) shuffle(empty, random);
 
 	/** Returns true when the search can stop. */
 	function search(): boolean {
@@ -82,7 +82,7 @@ function solve(size: Size, board: Cells, limit: number, random = false): Cells[]
 			if (others.length < options.length) [best, options] = [k, others];
 		}
 
-		if (random) shuffle(options);
+		if (random) shuffle(options, random);
 		const [i] = empty.splice(best, 1);
 		const stop = options.some((number) => {
 			cells[i] = number;
@@ -108,13 +108,16 @@ export function findSolution(size: Size, cells: Cells): Cells | null {
 
 export const hasOneSolution = (size: Size, cells: Cells) => findSolution(size, cells) !== null;
 
-/** Makes a random board with exactly one solution. */
-export function makeBoard(size: Size): { givens: Cells; solution: Cells } {
-	const [solution] = solve(size, new Array(size * size).fill(0), 1, true);
+/**
+ * Makes a random board with exactly one solution. The same `random` makes the same board, and Daily
+ * Levels need that forever: see daily.ts before changing anything that this uses.
+ */
+export function makeBoard(size: Size, random = Math.random): { givens: Cells; solution: Cells } {
+	const [solution] = solve(size, new Array(size * size).fill(0), 1, random);
 	const givens = [...solution];
 	let left = givens.length;
 
-	for (const i of shuffle([...givens.keys()])) {
+	for (const i of shuffle([...givens.keys()], random)) {
 		if (left === GIVENS[size]) break;
 		givens[i] = 0;
 		if (hasOneSolution(size, givens)) left--;

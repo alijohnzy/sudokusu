@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { ConvexHttpClient } from 'convex/browser';
 import { api } from '../../src/convex/_generated/api.js';
-import { addDays, dailyPath, dayOf } from '../../src/lib/rules/daily.ts';
+import { addDays, dailyGivens, dailyPath, dayOf } from '../../src/lib/rules/daily.ts';
 import {
 	accountButton,
 	BACKEND,
@@ -136,34 +136,128 @@ test("today's Levels can be played without a connection and count later", async 
 	await expect(section(page)).toContainText('1-day streak. Safe for today.');
 });
 
-test("without a connection and without today's boards, a new game still works", async ({
-	page
-}) => {
-	await page.goto('/');
-	await takeOffline(page);
-	await expect(card(page, 4)).toBeEnabled();
-	// Also while the page is open
-	await page.clock.setSystemTime(Date.now() + 24 * HOUR);
-	await page.clock.fastForward(20_000);
-	const note = "Today's Levels need a connection. A new game always works.";
-	await expect(section(page)).toContainText(note);
-	await page.reload();
-	await expect(section(page)).toContainText(note);
-	await expect(card(page, 4)).toBeHidden();
+/** Later than any board that the backend made by chance, and later than all tests */
+const LATER = 3 * 24 * HOUR;
 
-	await page.context().setOffline(false);
-	await page.clock.fastForward(20_000);
-	await expect(card(page, 4)).toBeEnabled();
+test('days go on without a connection, with the same boards for everyone', async ({
+	page,
+	browser
+}) => {
+	const day = dayOf(Date.now() + LATER);
+	// It is a different day there by the calendar, and the same one in the game
+	const contexts = await Promise.all(
+		['Pacific/Kiritimati', 'Pacific/Pago_Pago'].map((timezoneId) =>
+			browser.newContext({ timezoneId })
+		)
+	);
+	const others = await Promise.all(contexts.map((context) => context.newPage()));
+	for (const other of others) {
+		await knowsTutorial(other);
+		await other.clock.install();
+	}
+	const boards = await Promise.all(
+		[page, ...others].map(async (page) => {
+			await page.goto('/');
+			await takeOffline(page);
+			await page.clock.setSystemTime(Date.now() + LATER);
+			await page.reload();
+			await expect(section(page)).toContainText(' left');
+			await card(page, 9).click();
+			await expect(page).toHaveURL(dailyPath(day, 9));
+			await start(page).click();
+			await expect(cells(page)).toHaveCount(81);
+			return cells(page).allTextContents();
+		})
+	);
+	const givens = dailyGivens(day, 9)!.map((number) => (number ? String(number) : ''));
+	for (const board of boards) expect(board.map((text) => text.trim())).toEqual(givens);
+	for (const context of contexts) await context.close();
 });
 
-test('a Daily Level that is not on the device says that it needs a connection', async ({
-	page
-}) => {
+test('a new day also begins while the page is open without a connection', async ({ page }) => {
+	await page.goto('/');
+	await takeOffline(page);
+	await page.clock.setSystemTime(Date.now() + LATER);
+	await page.clock.fastForward(20_000);
+	await card(page, 4).click();
+	await expect(page).toHaveURL(dailyPath(dayOf(Date.now() + LATER), 4));
+	await finish(page);
+	await expect(finishScreen(page)).toContainText('Daily Level completed!');
+	await home(page);
+	await expect(card(page, 4)).toContainText('0:');
+
+	// Somebody puts the clock right
+	await page.clock.setSystemTime(Date.now() + LATER - 24 * HOUR);
+	await page.clock.fastForward(20_000);
+	await expect(card(page, 4)).toContainText('Play');
+
+	// The backend knows better which day it is
+	await page.clock.setSystemTime(Date.now());
+	await page.context().setOffline(false);
+	await page.reload();
+	await expect(card(page, 4)).toContainText('Play');
+	await card(page, 4).click();
+	await expect(page).toHaveURL(dailyPath(dayOf(Date.now()), 4));
+});
+
+test('a tap does not wait for a backend that does not answer', async ({ page }) => {
+	await page.goto('/');
+	await expect(card(page, 4)).toBeEnabled();
+	await page.clock.setSystemTime(Date.now() + LATER);
+	await page.addInitScript((backend) => {
+		const { fetch } = window;
+		window.fetch = (...args) =>
+			String(args[0]).startsWith(backend) ? new Promise(() => {}) : fetch(...args);
+	}, BACKEND);
+	await page.reload();
+	await card(page, 9).click();
+	// The game stops waiting for an answer after 5 seconds
+	await expect(page).toHaveURL(dailyPath(dayOf(Date.now() + LATER), 9), { timeout: 2000 });
+	await start(page).click();
+	await expect(cells(page)).toHaveCount(81);
+});
+
+test('without a connection, a Level of a later day does not open', async ({ page }) => {
 	await page.goto('/');
 	await expect(card(page, 4)).toBeEnabled();
 	await takeOffline(page);
-	await page.goto(dailyPath(addDays(dayOf(Date.now()), -1), 4));
+	await page.goto(dailyPath(dayOf(Date.now() + LATER), 4));
 	await expect(page.getByText('This Level needs a connection.')).toBeVisible();
+});
+
+test('a Result from a day that has not begun waits for it', async ({ page }) => {
+	await signUpAs(page);
+	await takeOffline(page);
+	await page.clock.setSystemTime(Date.now() + LATER);
+	await page.clock.fastForward(20_000);
+	await card(page, 4).click();
+	const path = dailyPath(dayOf(Date.now() + LATER), 4);
+	await expect(page).toHaveURL(path);
+	await finish(page);
+
+	await page.clock.setSystemTime(Date.now());
+	await page.context().setOffline(false);
+	await page.goto('/');
+	await expect(accountButton(page)).toContainText('1 game waiting');
+	// The one of today still counts
+	await card(page, 4).click();
+	await expect(page).toHaveURL(dailyPath(dayOf(Date.now()), 4));
+	await finish(page);
+	await expect(ownRow(page)).toBeVisible();
+	await home(page);
+	await expect(accountButton(page)).toContainText('1 game waiting');
+});
+
+test('the backend has the boards that a device makes', async () => {
+	const now = Date.now();
+	for (const size of [4, 6, 8, 9] as const) {
+		const path = dailyPath(dayOf(now), size);
+		const own = dailyGivens(dayOf(now), size);
+		const answer = await new ConvexHttpClient(BACKEND).query(api.daily.level, { level: path });
+		// The boards of the last days before this were made by chance
+		if (own) expect(answer!.givens).toEqual(own);
+		else expect(answer!.givens).toHaveLength(size * size);
+	}
 });
 
 test('the Levels of yesterday are over and can be played for fun', async ({ page }) => {
