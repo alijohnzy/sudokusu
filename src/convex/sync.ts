@@ -162,7 +162,7 @@ async function saveResult(
 			...(!isSame && { note: 'KNOWN' })
 		};
 	}
-	if (sent.time < shortestTime(board.givens)) return { ...sent, note: 'TOO_FAST' };
+	if (sent.time < shortestTime(board.size, board.givens)) return { ...sent, note: 'TOO_FAST' };
 	if (board.day && Date.now() >= endOf(board.day)) return { ...sent, note: 'TOO_LATE' };
 	const { ok } = await limits.limit(ctx, 'finishLevel', { key: player });
 	if (!ok) return null;

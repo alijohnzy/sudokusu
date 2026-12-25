@@ -38,6 +38,11 @@ export const TUTORIAL_STEPS: {
 			"Wrong numbers will show in red. Don't worry - everyone makes mistakes! You can remove the mistake by using the delete (or press D) option after selecting the cell. Try to keep them low for a better score."
 	},
 	{
+		title: 'Combos',
+		message:
+			'From 6×6 up, the last empty cell of a row, column or box opens by itself. That can open the next one, and so on.'
+	},
+	{
 		title: 'Stars',
 		message:
 			'Get stars based on your mistakes: ★★★★ for perfect play, ★★★ for 1-2 mistakes, ★★ for 3-4 mistakes.'

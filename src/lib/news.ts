@@ -1,7 +1,10 @@
 // What changed for players, and which of it they have read. WhatsNew.svelte shows it.
 import { PUBLIC_CONVEX_URL } from '$app/env/public';
 
-/** One list per release, the newest last. Add a new list, and never remove one. */
+/**
+ * One list per release, the newest last. Add a new list, and never remove one, because players are
+ * remembered by how many they have read.
+ */
 const RELEASES = [
 	[
 		['New address', 'SudokuSu now lives at sudokusu.app.'],
@@ -14,19 +17,25 @@ const RELEASES = [
 	[
 		['Start page', 'Pick a size, or go on where you stopped.'],
 		['Share a board', 'Friends get the same one. Compare your stars and time.']
+	],
+	PUBLIC_CONVEX_URL
+		? [
+				["Today's Levels", 'Four new boards every day, the same for everyone.'],
+				['Leaderboards', 'See how you did on every Level you finish.'],
+				['Monthly Ranking', "Today's Levels earn Points. Every month starts from zero."],
+				[
+					'Your games everywhere',
+					'Sign in to have them on all your devices. You can also play without.'
+				]
+			]
+		: [],
+	[
+		[
+			'Combos',
+			'From 6×6 up, the last empty cell of a row, column or box opens by itself. That can open the next one.'
+		]
 	]
 ];
-
-if (PUBLIC_CONVEX_URL)
-	RELEASES.push([
-		["Today's Levels", 'Four new boards every day, the same for everyone.'],
-		['Leaderboards', 'See how you did on every Level you finish.'],
-		['Monthly Ranking', "Today's Levels earn Points. Every month starts from zero."],
-		[
-			'Your games everywhere',
-			'Sign in to have them on all your devices. You can also play without.'
-		]
-	]);
 
 /** How many releases the player has read about */
 const KEY = 'whats-new';

@@ -33,10 +33,16 @@
 	// Every time the clock starts, the numbers appear from the middle outwards.
 	// The clock runs already, so the first tap or key skips the rest.
 	let isAppearing = $state(true);
+	// The same goes for the cells that a Combo opens
+	let skipped = $state.raw<Glow | null>(null);
+	const opened = $derived(glow === skipped ? undefined : glow?.opened);
 	$effect.pre(() => {
 		if (!game.isPaused) isAppearing = true;
 	});
-	const skip = () => (isAppearing = false);
+	function skip() {
+		isAppearing = false;
+		skipped = glow;
+	}
 
 	/** Only one background per cell: with two, the order of the style sheet picks the winner. */
 	function getBackground(cell: SudokuCell): string {
@@ -78,6 +84,7 @@
 			{#each [...game.sudoku.values()].slice(row * game.size, (row + 1) * game.size) as cell (cell)}
 				{@const id = game.cellID(cell.x, cell.y)}
 				{@const isWrong = !isHidden && !cell.isValid}
+				{@const openWait = opened?.get(cell) ?? 0}
 				<button
 					role="gridcell"
 					tabindex="-1"
@@ -91,13 +98,16 @@
 						cell
 					)} {getBackground(cell)} {isWrong ? 'text-red-500' : 'dark:text-white'}"
 					class:complete={isComplete}
-					style:--wait={isAppearing ? Math.hypot(cell.x - middle, cell.y - middle) : 0}
-					style:--glow-wait={glow?.cells.get(id) ?? 0}
+					style:--wait="{isAppearing
+						? 45 * Math.hypot(cell.x - middle, cell.y - middle)
+						: openWait}ms"
+					style:--open-wait="{openWait}ms"
+					style:--glow-wait="{glow?.lit.get(cell) ?? 0}ms"
 					onclick={() => onCellClick(cell)}
 					ondblclick={onToggleGuess}
 				>
-					{#if glow?.cells.has(id)}
-						{#key glow.id}<span class="glow bg-green-300 dark:bg-green-700"></span>{/key}
+					{#if glow?.lit.has(cell)}
+						{#key glow}<span class="glow bg-green-300 dark:bg-green-700"></span>{/key}
 					{/if}
 					{#if !isHidden}
 						{#if cell.val}
@@ -144,10 +154,10 @@
 
 <style>
 	.cell {
-		transition: background-color 160ms ease-out;
+		transition: background-color 160ms ease-out var(--open-wait);
 	}
 	.cell.complete {
-		transition-delay: calc(var(--glow-wait) * 50ms);
+		transition-delay: var(--glow-wait);
 	}
 	.number,
 	.glow {
@@ -181,16 +191,16 @@
 	}
 	@media (prefers-reduced-motion: no-preference) {
 		.number {
-			animation: land 240ms var(--pop) calc(var(--wait) * 45ms) backwards;
+			animation: land 240ms var(--pop) var(--wait) backwards;
 		}
 		.number.shake {
 			animation: shake 320ms ease-in-out;
 		}
 		.guess {
-			animation: land 180ms var(--pop) calc(var(--wait) * 45ms) backwards;
+			animation: land 180ms var(--pop) var(--wait) backwards;
 		}
 		.glow {
-			animation: glow 520ms ease-out calc(var(--glow-wait) * 50ms);
+			animation: glow 520ms ease-out var(--glow-wait);
 		}
 		.selection {
 			transition:

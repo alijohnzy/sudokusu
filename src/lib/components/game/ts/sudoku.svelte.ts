@@ -1,11 +1,20 @@
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import { BOX, makeBoard, type Cells, type Size } from '#lib/rules/board.ts';
+import { comboAfter } from '#lib/rules/combo.ts';
 import { endOf, readDaily } from '#lib/rules/daily.ts';
 import type { Level, LevelPath } from '#lib/rules/level.ts';
 import { cutToTenths } from '#lib/rules/result.ts';
 import { gameEntry, levelEntry, save, type Entry } from './indexedDB';
 import type { Player } from './player.svelte';
-import type { BoxSize, MistakeCount, Place, Position, SavedGame, SudokuCell } from './types';
+import type {
+	BoxSize,
+	MistakeCount,
+	Place,
+	Position,
+	SavedGame,
+	Solved,
+	SudokuCell
+} from './types';
 
 /** How often the clock is updated, in milliseconds */
 const TICK = 100;
@@ -210,26 +219,41 @@ export class SudokuGame {
 		return this.size * (y - 1) + x;
 	}
 
-	/** Enters a number, or erases it with 0. A correct number stays for good. */
-	enterNumber(id: number, num: number): void {
+	/**
+	 * Enters a number, or erases it with 0. A correct number stays for good and can start a Combo.
+	 * Returns every cell that is solved now, in order, so nothing after a Mistake.
+	 */
+	enterNumber(id: number, num: number): Solved[] {
 		const cell = this.sudoku.get(id);
 		// Entering the number already showing is not another Mistake
-		if (!cell || cell.isFixed || cell.val === num) return;
+		if (!cell || cell.isFixed || cell.val === num) return [];
 
-		cell.val = num;
-		cell.isValid = num === 0 || num === cell.solution;
-		if (!cell.isValid) {
-			this.countMistake();
-		} else if (num !== 0) {
-			cell.isFixed = true;
-			cell.guess.clear();
-			this.updateGuessesInBox(cell.x, cell.y, num);
-			this.reduceRemainingNumbers(num);
+		if (num !== cell.solution) {
+			cell.val = num;
+			cell.isValid = num === 0;
+			if (num) this.countMistake();
+			return [];
 		}
+		const cells = [...this.sudoku.values()];
+		const solved = cells.map((cell) => (cell.isFixed ? cell.val : 0));
+		const opened = comboAfter(this.size as Size, solved, cells.indexOf(cell));
+		return [cell, ...opened.map((i) => cells[i])].map((cell) => {
+			this.solve(cell);
+			return { cell, finished: this.finishedBy(cell) };
+		});
+	}
+
+	private solve(cell: SudokuCell) {
+		cell.val = cell.solution;
+		cell.isValid = true;
+		cell.isFixed = true;
+		cell.guess.clear();
+		this.updateGuessesInBox(cell.x, cell.y, cell.val);
+		this.reduceRemainingNumbers(cell.val);
 	}
 
 	/** Every cell of the row, column, box and number that this correct entry finished. */
-	finishedBy(entry: SudokuCell): SudokuCell[] {
+	private finishedBy(entry: SudokuCell): SudokuCell[] {
 		const cells = [...this.sudoku.values()];
 		const isNumberFinished = this.remainingNumbers.get(entry.val) === 0;
 		return [
