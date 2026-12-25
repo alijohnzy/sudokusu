@@ -56,7 +56,7 @@ interface Weather {
 const WEATHER: Partial<Record<SymbolSet, Weather>> = {
 	christmas: {
 		piece: CIRCLE,
-		colours: [colour('#a5c2e8', '#94a3b8')],
+		colours: [colour('#a5c2e8', '#52627c')],
 		width: 7,
 		turn: 0,
 		heap: {
