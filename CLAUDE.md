@@ -85,6 +85,9 @@ There are five routes for the game, all with `ssr = false`. Everything they show
 - Every new board has exactly one solution, so an entry is simply compared with the stored `cell.solution`. Entering the number already showing is not another Mistake.
 - The number pad blocks what `getUsedNumbers` finds in the row, column and box. A Mistake in another cell blocks nothing, because its number may belong here. A physical keyboard is never blocked.
 - The puzzle is won when every count in `remainingNumbers` is 0.
+- **Combos** (`rules/combo.ts`, `e2e/combos.test.ts`): from 6×6 up, a correct number opens the last empty cell of its row, column or box, and that one can open the next. They are always on, because everybody on a Leaderboard has to play the same game.
+  - `enterNumber` changes the whole board at once and returns every solved cell in order. Only the look comes one after the other (`utils/glow.ts`), so it can be saved and played on at any moment, and the next tap or key shows the rest.
+  - A Result can be faster than one number at a time, so `shortestTime` counts on `mostOpened`.
 - Sizes are 2, 4, 6, 8 and 9. Adding a size means updating `Size`, `SIZES`, `BOX` and `GIVENS` in `src/lib/rules/board.ts` and `DEFAULT_STATISTICS` in `ts/types.ts`, and a picture in `static/preview/`.
 
 **Persistence** is in the browser only:
@@ -110,7 +113,7 @@ There are five routes for the game, all with `ssr = false`. Everything they show
 - Keep `static/reachable.svg`: the old address loads it to see whether the new one works. Its name must not be one that older versions had, because their service worker answers those from its own cache.
 - `gamemode-size` has to match the size of the saved game. Versions from before the start page, which a device may still have in its cache, replace the board when it differs. This version only uses it to recognise a returning player.
 
-**What's new** (`WhatsNew.svelte`) opens once per release, over the start page, for players who were here before. Someone new never sees it. For the next release, add a list at the end of `RELEASES` in `src/lib/news.ts`. Players see every list they have not read, so never remove one. The last list is only there on a site with a backend.
+**What's new** (`WhatsNew.svelte`) opens once per release, over the start page, for players who were here before. Someone new never sees it. For the next release, add a list at the end of `RELEASES` in `src/lib/news.ts`. Players see every list they have not read, so never remove one. The list about playing online is empty on a site without a backend.
 
 **The backend** (`src/convex/`) runs on Convex. Its versions change fast, so read `node_modules/convex/docs/what-to-use-when.md` before writing for it.
 

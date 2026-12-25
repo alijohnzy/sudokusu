@@ -137,6 +137,19 @@ test.each([
 	expect((await ada.changes()).results).toEqual([]);
 });
 
+test('Combos open cells, so a 9×9 can be faster than one number at a time', async () => {
+	const ada = await signIn(startBackend(), 'Ada');
+	const board = () => {
+		const { givens } = makeBoard(9);
+		return { level: levelPath(9, givens), empty: givens.filter((value) => !value).length };
+	};
+	const [real, tooFast] = [board(), board()];
+	expect(await ada.finish(0.3 * real.empty - 5, 0, real.level)).not.toHaveProperty('note');
+	expect(await ada.finish(0.3 * (tooFast.empty - 21) - 0.1, 0, tooFast.level)).toMatchObject({
+		note: 'TOO_FAST'
+	});
+});
+
 test.each([
 	['a damaged link', { ...place(9), level: '/classic/4x4/1' }],
 	['too few cells', { ...place(9), numbers: [1, 2, 3] }],

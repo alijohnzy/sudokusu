@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { hasOneSolution } from '#lib/rules/board.ts';
+import { levelAt } from '#lib/rules/level.ts';
 import { clearIndexedDB } from './indexedDB';
 import { Player } from './player.svelte';
 import type { SudokuGame } from './sudoku.svelte';
@@ -87,8 +88,8 @@ describe('a correct number', () => {
 		const { game } = await startGame();
 		const cells = [...game.sudoku.values()];
 		const place = (cell: SudokuCell) => {
-			game.enterNumber(game.cellID(cell.x, cell.y), cell.solution);
-			return new Set(game.finishedBy(cell));
+			const [step] = game.enterNumber(game.cellID(cell.x, cell.y), cell.solution);
+			return new Set(step?.finished);
 		};
 
 		for (const cell of cells) {
@@ -103,6 +104,81 @@ describe('a correct number', () => {
 			expect(sameNumber.every((other) => finished.has(other))).toBe(isDone(sameNumber));
 			expect([...finished].every((other) => other.isFixed)).toBe(true);
 		}
+		expect(game.isPuzzleComplete()).toBe(true);
+	});
+});
+
+describe('a Combo', () => {
+	const idOf = (game: SudokuGame, { x, y }: SudokuCell) => game.cellID(x, y);
+	const emptyCells = (game: SudokuGame) => [...game.sudoku.values()].filter((cell) => !cell.val);
+
+	/** Enters correct numbers until one of them opens more cells. */
+	async function startCombo(size: 6 | 8 | 9, prepare?: (game: SudokuGame) => void) {
+		const { player, game } = await openGame();
+		game.newGame(size);
+		prepare?.(game);
+		for (const cell of game.sudoku.values()) {
+			const left = new Map(game.remainingNumbers);
+			const steps = game.enterNumber(idOf(game, cell), cell.solution);
+			if (steps.length > 1) return { player, game, steps, left };
+		}
+		throw new Error('A board always has one');
+	}
+
+	it.each([6, 8, 9] as const)(
+		'opens cells as if the player had entered them on %i×%i',
+		async (size) => {
+			const { game, steps, left } = await startCombo(size, (game) => {
+				for (const cell of emptyCells(game))
+					for (let number = 1; number <= size; number++) cell.guess.add(number);
+			});
+
+			for (const { cell, finished } of steps) {
+				expect(cell).toMatchObject({ val: cell.solution, isFixed: true, isValid: true });
+				expect(cell.guess.size).toBe(0);
+				for (const other of game.sudoku.values())
+					if (game.isSameBox(cell, other)) expect(other.guess).not.toContain(cell.val);
+				// It was the last one somewhere
+				if (cell !== steps[0].cell) expect(finished).toContain(cell);
+				left.set(cell.val, left.get(cell.val)! - 1);
+			}
+			expect(new Map(game.remainingNumbers)).toEqual(left);
+			expect(game.mistakes.current).toBe(0);
+		}
+	);
+
+	it('is saved with the number that started it', async () => {
+		const { game, steps } = await startCombo(9);
+		await game.save();
+
+		const { game: reopened } = await openGame();
+		for (const { cell } of steps)
+			expect(reopened.sudoku.get(idOf(game, cell))).toMatchObject({ val: cell.val, isFixed: true });
+		expect(emptyCells(reopened).length).toBe(emptyCells(game).length);
+	});
+
+	it('does not start with a Mistake, and replaces one', async () => {
+		const { game } = await openGame();
+		// Three numbers finish it, see e2e/combos.test.ts
+		game.startLevel(levelAt('/classic/6x6/18S3RM8S5akRJBv9rh')!);
+		const first = game.sudoku.get(game.cellID(4, 2))!;
+		const opened = game.sudoku.get(game.cellID(6, 2))!;
+
+		expect(game.enterNumber(idOf(game, opened), 6)).toEqual([]);
+		expect(game.enterNumber(idOf(game, first), 2)).toEqual([]);
+		expect(emptyCells(game)).toHaveLength(12);
+
+		const steps = game.enterNumber(idOf(game, first), 1);
+		expect(steps.map(({ cell }) => cell.val)).toEqual([1, 3, 4, 2, 3]);
+		expect(opened).toMatchObject({ val: 3, isFixed: true, isValid: true });
+		expect(game.mistakes.current).toBe(2);
+	});
+
+	it.each([2, 4] as const)('does not exist on %i×%i', async (size) => {
+		const { game } = await openGame();
+		game.newGame(size);
+		for (const cell of emptyCells(game))
+			expect(game.enterNumber(idOf(game, cell), cell.solution)).toHaveLength(1);
 		expect(game.isPuzzleComplete()).toBe(true);
 	});
 });

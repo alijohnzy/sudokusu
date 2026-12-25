@@ -13,6 +13,10 @@
 	<ul>
 		<li>Boards come in five sizes. A 2×2 takes seconds, a 9×9 is the real thing.</li>
 		<li>Every board has exactly one solution, so you never have to guess.</li>
+		<li>
+			From 6×6 up, the last empty cell of a row, column or box opens by itself. A good number can
+			set off a whole Combo.
+		</li>
 		<li>Finish without a mistake to earn all four stars.</li>
 		<li>The clock stops when you leave, and your game waits for you.</li>
 	</ul>

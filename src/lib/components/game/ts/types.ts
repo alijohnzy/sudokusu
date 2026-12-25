@@ -10,11 +10,18 @@ export interface Position {
 	x: number;
 	y: number;
 }
-/** Cells that light up one after the other. A new `id` starts it again. */
+/** A cell that got its correct number, from the player or by a Combo */
+export interface Solved {
+	cell: SudokuCell;
+	/** Every cell of the row, column, box and number that this finished */
+	finished: SudokuCell[];
+}
+/** What the board shows after a correct number, with the milliseconds that each cell waits */
 export interface Glow {
-	id: number;
-	/** How far away each cell is from where it starts, by cell id */
-	cells: Map<number, number>;
+	/** The cells that light up */
+	lit: Map<SudokuCell, number>;
+	/** The cells that get their number */
+	opened: Map<SudokuCell, number>;
 }
 export interface MistakeCount {
 	current: number;

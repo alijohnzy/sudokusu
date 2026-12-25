@@ -16,7 +16,8 @@ The board of the game that the page chose, with everything around it. `level` is
 	import { handleKeyboardInput, type KeyboardHandlers } from './utils/keyboardControls';
 	import { SIZES, type Size } from '#lib/rules/board.ts';
 	import type { Level } from '#lib/rules/level.ts';
-	import type { Glow } from './ts/types';
+	import type { Glow, Solved } from './ts/types';
+	import { glowAfter } from './utils/glow';
 	import { moveTime } from './utils/motion';
 	import { travel } from './utils/travel';
 	import { onNavigate } from '$app/navigation';
@@ -65,18 +66,12 @@ The board of the game that the page chose, with everything around it. `level` is
 
 	const handleNewGame = (size: Size) => startOver(() => game.newGame(size));
 
-	/** Lights up cells one after the other, starting at the last entry. Returns how long that takes. */
-	function lightUp(from: SudokuCell, cells: SudokuCell[]): number {
-		const distances = cells.map((cell) => Math.hypot(cell.x - from.x, cell.y - from.y));
-		glow = {
-			id: (glow?.id ?? 0) + 1,
-			cells: new Map(cells.map((cell, i) => [game.cellID(cell.x, cell.y), distances[i]]))
-		};
-		return 430 + 50 * Math.max(...distances);
-	}
-
-	function celebrate(lastEntry: SudokuCell) {
-		const duration = moveTime(lightUp(lastEntry, [...game.sudoku.values()]));
+	/** Lights up the whole board, starting at the last cell. */
+	function celebrate(solved: Solved[]) {
+		const all = [...game.sudoku.values()];
+		const last = solved.length - 1;
+		glow = glowAfter(solved.map(({ cell }, i) => ({ cell, finished: i === last ? all : [] })));
+		const duration = moveTime(430 + Math.max(...glow.lit.values()));
 		if (duration) celebration = setTimeout(endCelebration, duration);
 	}
 
@@ -126,20 +121,20 @@ The board of the game that the page chose, with everything around it. `level` is
 		const cell = selectedCell;
 		if (!cell || cell.isFixed) return;
 
+		let solved: Solved[] = [];
 		if (isGuess) {
 			if (cell.guess.has(num)) cell.guess.delete(num);
 			else cell.guess.add(num);
 		} else {
-			game.enterNumber(game.cellID(cell.x, cell.y), num);
-			const finished = cell.isFixed ? game.finishedBy(cell) : [];
-			if (finished.length) lightUp(cell, finished);
+			solved = game.enterNumber(game.cellID(cell.x, cell.y), num);
+			if (solved.some(({ finished }) => finished.length)) glow = glowAfter(solved);
 		}
 
 		highlightedNumber = num || null;
 		// Check completion after state updates
 		const isComplete = game.checkAndHandleCompletion();
 		if (isComplete) {
-			celebrate(cell);
+			celebrate(solved);
 			selectedCell = null;
 			highlightedNumber = null;
 			isWon = true;
