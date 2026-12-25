@@ -9,6 +9,7 @@ import { addDays, dayOf } from '../lib/rules/daily.ts';
 import { LEVEL_SIZES } from '../lib/rules/level.ts';
 import { LIFETIMES } from './auth';
 import { addPlayer } from './players';
+import { stopTimer } from './turns';
 
 const settings = {
 	claims: { method: 'test', profile: {} },
@@ -102,6 +103,28 @@ export const hurry = mutation({
 			.withIndex('by_code', (q) => q.eq('code', code))
 			.unique();
 		await ctx.db.patch('matches', match!._id, { settings: { ...match!.settings, seconds } });
+		return null;
+	}
+});
+
+/** For what a page shows at the end of a Turn */
+export const endTurnIn = mutation({
+	args: { code: v.string(), seconds: v.number() },
+	returns: v.null(),
+	handler: async (ctx, { code, seconds }) => {
+		if (env.TEST_PLAYERS !== 'yes') throw new ConvexError('NO_TEST_PLAYERS');
+		const { _id: match } = (await ctx.db
+			.query('matches')
+			.withIndex('by_code', (q) => q.eq('code', code))
+			.unique())!;
+		const playing = await ctx.db
+			.query('matchGames')
+			.withIndex('by_match', (q) => q.eq('match', match))
+			.unique();
+		await stopTimer(ctx, playing!.timer);
+		const until = Date.now() + 1000 * seconds;
+		const timer = await ctx.scheduler.runAt(until, internal.turns.timeUp, { match, until });
+		await ctx.db.patch('matchGames', playing!._id, { until, timer });
 		return null;
 	}
 });

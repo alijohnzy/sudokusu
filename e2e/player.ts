@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Browser, type Page } from '@playwright/test';
 import { findSolution } from '../src/lib/rules/board.ts';
 
 // What a player does, shared by all tests
@@ -161,6 +161,44 @@ export async function pick(page: Page, nickname: string) {
 export const players = (page: Page) =>
 	page.getByRole('region', { name: 'Players' }).getByRole('listitem');
 export const heading = (page: Page) => page.getByRole('heading', { level: 1 });
+
+/** The big blue button that a guest sees */
+export const join = (page: Page) => page.getByRole('button', { name: 'Join', exact: true });
+
+/** On a device of its own */
+export const newPage = async (browser: Browser) => (await browser.newContext()).newPage();
+
+/** Somebody with a Nickname, on a device of their own */
+export async function newPlayer(browser: Browser, page?: Page) {
+	page ??= await newPage(browser);
+	const [name, nickname] = [newName(), newNickname()];
+	await signIn(page, name);
+	await pick(page, nickname);
+	await expect(accountButton(page)).toContainText(nickname);
+	return { page, name, nickname };
+}
+export type Player = Awaited<ReturnType<typeof newPlayer>>;
+
+/** Creates a Match with these choices, and returns its address */
+export async function createMatch(
+	{ page }: Pick<Player, 'page'>,
+	choices: Record<string, string> = {}
+): Promise<string> {
+	await page.goto('/match/new');
+	for (const [name, choice] of Object.entries(choices)) {
+		await page.getByRole('button', { name: new RegExp(`^${name}`) }).click();
+		await page.getByRole('button', { name: new RegExp(`^${choice}`) }).click();
+	}
+	await press(page, 'Create');
+	await expect(heading(page)).toHaveText('Your Match');
+	return new URL(page.url()).pathname;
+}
+
+export async function joinMatch({ page }: Pick<Player, 'page'>, path: string): Promise<void> {
+	await page.goto(path);
+	await join(page).click();
+	await expect(heading(page)).toHaveText('You are in');
+}
 
 /** Answers the two windows between a wish and an account. A returning player has a Nickname already. */
 export async function signInOnTheWay(page: Page, name: string, nickname?: string) {

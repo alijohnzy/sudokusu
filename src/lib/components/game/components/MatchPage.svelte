@@ -62,6 +62,8 @@ The address of a Match, which is its Invite, the running Match and its end.
 
 {#if answer === null}
 	<MessagePage text="This page does not exist" />
+{:else if shown && settings && hasStarted && board.answer}
+	<RunningMatch {match} {shown} {settings} board={board.answer} />
 {:else}
 	<div
 		class="min-h-screen bg-yellow-50 p-4 dark:bg-gray-900 dark:text-white"
@@ -82,12 +84,8 @@ The address of a Match, which is its Invite, the running Match and its end.
 				{@render message('There is a new version', 'This Match needs it.')}
 				<button class="{blue} mt-8 mb-3" onclick={() => location.reload()}>Reload</button>
 				{@render home()}
-			{:else if shown && settings}
-				{#if !hasStarted || (hasWaited && !board.answer)}
-					<Invite {match} {shown} {settings} />
-				{:else if board.answer}
-					<RunningMatch {match} {shown} {settings} board={board.answer} />
-				{/if}
+			{:else if shown && settings && (!hasStarted || hasWaited)}
+				<Invite {match} {shown} {settings} />
 			{/if}
 		</main>
 	</div>

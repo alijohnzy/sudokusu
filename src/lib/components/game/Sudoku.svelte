@@ -38,10 +38,6 @@ The board of the game that the page chose, with everything around it. `level` is
 		!game.path && !game.timeElapsed && localStorage.getItem('tutorial-completed') !== 'true'
 	);
 
-	const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
-		navigator.userAgent
-	);
-
 	// Whoever picked a game on the start page wants to play. After reopening the game, going back with
 	// the browser or sharing the board, it waits.
 	if (navigating.type === 'goto' && navigating.from?.route.id === '/') game.resume();
@@ -188,6 +184,11 @@ The board of the game that the page chose, with everything around it. `level` is
 
 	<!-- Sudoku grid -->
 	<SudokuGrid
+		{size}
+		cells={[...game.sudoku.values()]}
+		symbols={game.symbols}
+		isPaused={game.isPaused}
+		isComplete={game.isPuzzleComplete()}
 		{isGuess}
 		{selectedCell}
 		{highlightedNumber}
@@ -213,9 +214,8 @@ The board of the game that the page chose, with everything around it. `level` is
 	<NumberPad
 		symbols={game.symbols}
 		{size}
-		bind:isGuess
-		{isMobile}
-		bind:highlightedNumber
+		{isGuess}
+		{highlightedNumber}
 		{isNumberDisabled}
 		onNumberSelect={handleNumberSelect}
 		onToggleGuess={toggleGuessMode}

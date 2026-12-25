@@ -1,4 +1,4 @@
-import type { FunctionReturnType } from 'convex/server';
+import type { FunctionArgs, FunctionReturnType } from 'convex/server';
 import { on } from 'svelte/events';
 import { isUp, type Account, type Connection } from '#lib/account.svelte.ts';
 import {
@@ -17,10 +17,15 @@ type Answer = FunctionReturnType<Matches['show']>;
 export type ShownMatch = Extract<NonNullable<Answer>, { settings: object }>;
 export type MatchPlayer = ShownMatch['players'][number];
 
+/** The board and the players of a running Match, as everyone in it sees them */
+export type LiveBoard = NonNullable<FunctionReturnType<Connection['api']['turns']['board']>>;
+type Move = FunctionArgs<Connection['api']['turns']['play']>['move'];
+
 type Problem =
 	| NonNullable<FunctionReturnType<Matches['create']>['problem']>
 	| NonNullable<FunctionReturnType<Matches['join']>>
-	| NonNullable<FunctionReturnType<Matches['start']>>;
+	| NonNullable<FunctionReturnType<Matches['start']>>
+	| NonNullable<FunctionReturnType<Connection['api']['turns']['play']>>;
 
 const PROBLEMS: Record<Problem, string> = {
 	NO_NICKNAME: 'Pick a Nickname first, so that the others know who you are.',
@@ -35,7 +40,9 @@ const PROBLEMS: Record<Problem, string> = {
 	FULL: 'This Match is full.',
 	REMOVED: 'You cannot join this Match.',
 	TOO_FEW: 'You need at least one other player.',
-	CHANGED: 'Somebody has just come or gone. Please look again.'
+	CHANGED: 'Somebody has just come or gone. Please look again.',
+	TOO_LATE: 'That was too late. The Turn is over.',
+	NOT_POSSIBLE: 'That is not possible any more. Please look again.'
 };
 
 /** How often a waiting page says "I am here", in milliseconds */
@@ -159,15 +166,26 @@ export class LiveMatch extends Doing {
 		};
 	};
 
-	/** For an effect, once the Match has started */
-	visit = (): void => {
-		const { client, api } = this.account.connection ?? {};
-		if (!client || !api) return;
-		learnTime(async () => {
+	/** Once the Match has started. Returns the Secret Pencil Marks of the player, for every cell. */
+	visit = async (): Promise<number[][] | null> => {
+		const { client, api } = this.account.connection!;
+		let marks: number[][] | null = null;
+		await learnTime(async () => {
 			const mine = await client.mutation(api.turns.visit, { code: this.code });
+			marks = mine?.marks ?? null;
 			return mine?.now ?? Date.now();
-		}).catch(console.error);
+		});
+		return marks;
 	};
+
+	play = (turn: number, move: Move) =>
+		this.do(({ client, api }) => client.mutation(api.turns.play, { code: this.code, turn, move }));
+
+	/** The Secret Pencil Marks for every cell */
+	async saveMarks(marks: number[][]): Promise<void> {
+		const { client, api } = this.account.connection!;
+		await client.mutation(api.turns.saveMarks, { code: this.code, marks });
+	}
 
 	join = () =>
 		this.do(({ client, api }) =>
@@ -175,7 +193,7 @@ export class LiveMatch extends Doing {
 		);
 
 	leave = async (): Promise<boolean> => {
-		this.#isLeft = this.answer?.me === 0;
+		this.#isLeft = this.answer?.state === 'invite' && this.answer.me === 0;
 		const isDone = await this.do(({ client, api }) =>
 			client.mutation(api.matches.leave, { code: this.code })
 		);
