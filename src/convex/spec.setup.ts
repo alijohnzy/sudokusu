@@ -28,6 +28,27 @@ export async function signIn(backend: Backend, name: string) {
 	return { id: session.userId, ...backend.withIdentity(sessionIdentity(session)) };
 }
 
+/** A player with a Nickname */
+export async function join(backend: Backend, name: string) {
+	const player = await signIn(backend, name);
+	await player.mutation(api.players.setNickname, { nickname: name });
+	return player;
+}
+export type Player = Awaited<ReturnType<typeof join>>;
+
+/** Lets time pass, and runs one timer after the other. Needs all of vi.useFakeTimers(). */
+export async function pass(backend: Backend, seconds: number) {
+	// JavaScript has no timers for more than 24 days
+	const MOST = 1_000_000;
+	if (seconds > MOST) await pass(backend, seconds - MOST);
+	let isOver = false;
+	setTimeout(() => (isOver = true), Math.min(seconds, MOST) * 1000);
+	while (!isOver) {
+		vi.advanceTimersToNextTimer();
+		await backend.finishInProgressScheduledFunctions();
+	}
+}
+
 /** Finishes many Levels at once, which the limit does not let a player do */
 export const finishMany = (backend: Backend, player: string, levels: string[]) =>
 	backend.run(async (ctx) => {

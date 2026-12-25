@@ -1,0 +1,411 @@
+// Playing a Match: moves, the time per Turn, and what players see of it. See matches.ts for everything
+// before the start and after the end.
+import { getAuthUserId } from '@convex-dev/auth/server';
+import { ConvexError, v, type Infer } from 'convex/values';
+import { makeBoard } from '../lib/rules/board.ts';
+import { after, play as playMove, startMatch, type Step } from '../lib/rules/match.ts';
+import { COUNTDOWN, isQuick } from '../lib/rules/matchSettings.ts';
+import { internal } from './_generated/api';
+import type { Doc, Id } from './_generated/dataModel';
+import {
+	internalMutation,
+	mutation,
+	query,
+	type MutationCtx,
+	type QueryCtx
+} from './_generated/server';
+import { countMatch, saveRanking } from './headToHead';
+import { vGame, vMove, vStep } from './matchShapes';
+import { isRunning, readSwitch } from './matchSwitch';
+import { signedInPlayer } from './signedIn';
+
+const SECOND = 1000;
+const MINUTE = 60 * SECOND;
+const DAY = 24 * 60 * MINUTE;
+
+/** How long everything about a Match stays after its end */
+const KEPT = 30 * DAY;
+/**
+ * A timer runs within milliseconds, or 3 seconds when very many end together. When it is this late,
+ * the backend was away, and that must not cost a player their Turn.
+ */
+const LATE = 20 * SECOND;
+/** The regular check comes every 5 minutes, so that a lost timer is noticed this late at most. */
+const LATE_CHECK = 6 * MINUTE;
+/** How many Turns the check or the end of a pause handles in one step */
+const BATCH = 10;
+
+const vProblem = v.union(
+	v.literal('PAUSED'),
+	/** This Turn is over, or the whole Match */
+	v.literal('TOO_LATE'),
+	v.literal('NOT_POSSIBLE')
+);
+
+type Playing = Doc<'matchGames'>;
+
+/** What changes with every Turn. Null before the start, and for everyone who is not in the Match. */
+export const board = query({
+	args: { code: v.string() },
+	returns: v.union(
+		v.object({
+			game: vGame,
+			/** How many Steps there were, and the newest one */
+			steps: v.number(),
+			last: v.union(vStep, v.null()),
+			/** When the running Turn began and ends, by the clock of the server */
+			began: v.number(),
+			until: v.union(v.number(), v.null())
+		}),
+		v.null()
+	),
+	handler: async (ctx, { code }) => {
+		const playing = await findMyGame(ctx, code);
+		if (!playing) return null;
+		const { game, steps, began, until } = playing;
+		const last = await ctx.db
+			.query('matchSteps')
+			.withIndex('by_match_number', (q) => q.eq('match', playing.match))
+			.order('desc')
+			.first();
+		return { game, steps, last: last?.step ?? null, began, until };
+	}
+});
+
+/** Everything that happened, for the Recap. Ask once, because it is long. */
+export const list = query({
+	args: { code: v.string() },
+	returns: v.union(
+		v.object({
+			/** The order of the first Round */
+			order: v.array(v.number()),
+			steps: v.array(vStep)
+		}),
+		v.null()
+	),
+	handler: async (ctx, { code }) => {
+		const playing = await findMyGame(ctx, code);
+		if (!playing) return null;
+		const steps = await ctx.db
+			.query('matchSteps')
+			.withIndex('by_match_number', (q) => q.eq('match', playing.match))
+			.collect();
+		return { order: playing.order, steps: steps.map(({ step }) => step) };
+	}
+});
+
+/** What only this player knows. The page asks once when it opens, on every device. */
+export const visit = mutation({
+	args: { code: v.string() },
+	returns: v.union(
+		v.object({
+			/** The clock of the server, because the one of a device can be wrong */
+			now: v.number(),
+			/** How many Steps they have watched */
+			seen: v.number(),
+			/** Their Secret Pencil Marks for every cell, or null without any */
+			marks: v.union(v.array(v.array(v.number())), v.null())
+		}),
+		v.null()
+	),
+	handler: async (ctx, { code }) => {
+		const mine = await findMine(ctx, code);
+		if (!mine) return null;
+		const { match, player } = mine;
+		const { seen } = (await findPlace(ctx, match._id, player))!;
+		const marks = await findMarks(ctx, match._id, player);
+		return { now: Date.now(), seen, marks: marks?.marks ?? null };
+	}
+});
+
+/** Whoever sends a move says for which Turn it is, so that two moves never both count. */
+export const play = mutation({
+	args: { code: v.string(), turn: v.number(), move: vMove },
+	returns: v.union(vProblem, v.null()),
+	handler: async (ctx, { code, turn, move }): Promise<Infer<typeof vProblem> | null> => {
+		const { match, seat } = await mustBeIn(ctx, code);
+		if (!isRunning((await readSwitch(ctx)).state)) return 'PAUSED';
+		const playing = await findGame(ctx, match._id);
+		if (match.state !== 'running' || playing?.game.turn !== turn) return 'TOO_LATE';
+		const { solution } = (await findSolution(ctx, match._id))!;
+		const step = playMove(playing.game, seat, move, solution);
+		if (!step) return 'NOT_POSSIBLE';
+		await take(ctx, match, playing, step);
+		return null;
+	}
+});
+
+/** Replaces all of them. The page collects changes for a few seconds. */
+export const saveMarks = mutation({
+	args: { code: v.string(), marks: v.array(v.array(v.number())) },
+	returns: v.null(),
+	handler: async (ctx, { code, marks }) => {
+		const { match, player } = await mustBeIn(ctx, code);
+		const { size, hasOpenMarks } = match.settings;
+		const isNumber = (mark: number) => Number.isInteger(mark) && mark > 0 && mark <= size;
+		const isPossible =
+			marks.length === size * size &&
+			marks.every((cell) => cell.length <= size && cell.every(isNumber));
+		if (!isPossible || hasOpenMarks) throw new ConvexError('BROKEN');
+		// They have no use after the end
+		if (match.state !== 'running') return null;
+		const known = await findMarks(ctx, match._id, player);
+		if (known) await ctx.db.patch('matchMarks', known._id, { marks });
+		else await ctx.db.insert('matchMarks', { match: match._id, player, marks });
+		return null;
+	}
+});
+
+/** How many Steps the player has watched, also on another device. The Match counts at its end. */
+export const watched = mutation({
+	args: { code: v.string(), steps: v.number() },
+	returns: v.null(),
+	handler: async (ctx, { code, steps }) => {
+		const { match, player } = await mustBeIn(ctx, code);
+		const place = (await findPlace(ctx, match._id, player))!;
+		const playing = await findGame(ctx, match._id);
+		const seen = Math.max(place.seen, Math.min(steps, playing?.steps ?? 0));
+		const isAtEnd = match.state === 'over' && seen === playing?.steps;
+		if (isAtEnd && !place.hasSeenEnd) await countMatch(ctx, match._id, player);
+		await ctx.db.patch('matchPlaces', place._id, {
+			seen,
+			hasSeenEnd: place.hasSeenEnd || isAtEnd
+		});
+		return null;
+	}
+});
+
+/** Makes the board, and starts the first Turn. */
+export async function begin(ctx: MutationCtx, match: Doc<'matches'>): Promise<void> {
+	const { size, lives, hasOpenMarks } = match.settings;
+	const { givens, solution } = makeBoard(size);
+	const game = startMatch({ size, lives, hasOpenMarks }, givens, match.players.length);
+	await ctx.db.insert('matchSolutions', { match: match._id, solution });
+	await ctx.db.insert('matchGames', {
+		match: match._id,
+		game,
+		order: game.toPlay,
+		steps: 0,
+		...(await startClock(ctx, match, game.turn, isQuick(match.settings) ? COUNTDOWN : 0))
+	});
+}
+
+async function startClock(ctx: MutationCtx, match: Doc<'matches'>, turn: number, delay = 0) {
+	const began = Date.now() + delay * SECOND;
+	const until = began + match.settings.seconds * SECOND;
+	const args = { match: match._id, turn };
+	return { began, until, timer: await ctx.scheduler.runAt(until, internal.turns.timeUp, args) };
+}
+
+/** Saves what a move did, and goes on to the next Turn or to the end. */
+async function take(
+	ctx: MutationCtx,
+	match: Doc<'matches'>,
+	playing: Playing,
+	step: Step
+): Promise<void> {
+	const game = after(playing.game, step);
+	await ctx.db.insert('matchSteps', { match: match._id, number: playing.steps, step });
+	await ctx.db.patch('matchGames', playing._id, { game, steps: playing.steps + 1 });
+
+	if (game.winners) {
+		await saveRanking(ctx, match, game);
+		await stop(ctx, match, 'over');
+		return;
+	}
+	const { player } = match.players[step.player];
+	const place = step.standing.out && player && (await findPlace(ctx, match._id, player));
+	if (place) await ctx.db.patch('matchPlaces', place._id, { isPlaying: false });
+	if (game.turn !== playing.game.turn) {
+		await stopTimer(ctx, playing.timer);
+		await ctx.db.patch('matchGames', playing._id, await startClock(ctx, match, game.turn));
+	}
+}
+
+/** Ends an Invite or a Match. What only a running one needs goes away. */
+export async function stop(
+	ctx: MutationCtx,
+	{ _id: match }: Doc<'matches'>,
+	state: 'over' | 'closed'
+): Promise<void> {
+	await ctx.db.patch('matches', match, { state, until: Date.now() + KEPT });
+	const playing = await findGame(ctx, match);
+	if (playing) {
+		await stopTimer(ctx, playing.timer);
+		await ctx.db.patch('matchGames', playing._id, { until: null });
+	}
+	const solution = await findSolution(ctx, match);
+	if (solution) await ctx.db.delete('matchSolutions', solution._id);
+	const marks = await ctx.db
+		.query('matchMarks')
+		.withIndex('by_match_player', (q) => q.eq('match', match))
+		.collect();
+	for (const { _id } of marks) await ctx.db.delete('matchMarks', _id);
+	const places = await ctx.db
+		.query('matchPlaces')
+		.withIndex('by_match_player', (q) => q.eq('match', match))
+		.collect();
+	for (const { _id, isPlaying, timer } of places) {
+		if (timer) await stopTimer(ctx, timer);
+		if (isPlaying) await ctx.db.patch('matchPlaces', _id, { isPlaying: false });
+	}
+}
+
+/** Works at any time, also while Matches are paused. Whoever is out already stays out. */
+export async function leaveGame(
+	ctx: MutationCtx,
+	match: Doc<'matches'>,
+	seat: number
+): Promise<void> {
+	const playing = (await findGame(ctx, match._id))!;
+	// Leaving needs no solution
+	const step = playMove(playing.game, seat, { type: 'leave' }, []);
+	if (step) await take(ctx, match, playing, step);
+}
+
+/** The timer of a Turn. Its name and arguments must stay, because a Turn can take days. */
+export const timeUp = internalMutation({
+	args: { match: v.id('matches'), turn: v.number() },
+	returns: v.null(),
+	handler: async (ctx, args) => {
+		const match = await ctx.db.get('matches', args.match);
+		const playing = await findGame(ctx, args.match);
+		if (match?.state === 'running' && playing?.game.turn === args.turn)
+			await endTurn(ctx, match, playing, LATE);
+		return null;
+	}
+});
+
+/**
+ * Turns whose timer is gone, which happens after going back to a backup, or when it failed. Returns
+ * whether there are more.
+ */
+export async function endLateTurns(ctx: MutationCtx): Promise<boolean> {
+	if (!isRunning((await readSwitch(ctx)).state)) return false;
+	const late = await ctx.db
+		.query('matchGames')
+		.withIndex('by_until', (q) => q.gt('until', 0).lt('until', Date.now()))
+		.take(BATCH);
+	let ended = 0;
+	for (const playing of late) {
+		// It runs at any moment, and knows better than this check whether the backend was away
+		if (await isWaiting(ctx, playing.timer)) continue;
+		const match = (await ctx.db.get('matches', playing.match))!;
+		await endTurn(ctx, match, playing, LATE_CHECK);
+		ended++;
+	}
+	return ended > 0 && late.length === BATCH;
+}
+
+async function endTurn(
+	ctx: MutationCtx,
+	match: Doc<'matches'>,
+	playing: Playing,
+	late: number
+): Promise<void> {
+	const { state, resumed } = await readSwitch(ctx);
+	// It starts again after the pause, which can take a moment with many Matches
+	if (!isRunning(state)) return;
+	if (playing.began < resumed || Date.now() - playing.until! > late)
+		return startAgain(ctx, match, playing);
+	const step = playMove(playing.game, playing.game.toPlay[0], { type: 'time up' }, []);
+	await take(ctx, match, playing, step!);
+}
+
+/** The same Turn, with its full time */
+async function startAgain(
+	ctx: MutationCtx,
+	match: Doc<'matches'>,
+	playing: Playing
+): Promise<void> {
+	await stopTimer(ctx, playing.timer);
+	const clock = await startClock(ctx, match, playing.game.turn);
+	await ctx.db.patch('matchGames', playing._id, clock);
+}
+
+/** After a pause, every running Turn starts again. */
+export const resume = internalMutation({
+	args: { cursor: v.union(v.string(), v.null()) },
+	returns: v.null(),
+	handler: async (ctx, { cursor }) => {
+		const { state, resumed } = await readSwitch(ctx);
+		if (!isRunning(state)) return null;
+		const running = await ctx.db
+			.query('matches')
+			.withIndex('by_state_until', (q) => q.eq('state', 'running'))
+			.paginate({ cursor, numItems: BATCH });
+		for (const match of running.page) {
+			const playing = (await findGame(ctx, match._id))!;
+			if (playing.began < resumed) await startAgain(ctx, match, playing);
+		}
+		if (!running.isDone)
+			await ctx.scheduler.runAfter(0, internal.turns.resume, { cursor: running.continueCursor });
+		return null;
+	}
+});
+
+/** Timers do not come along when a backup is restored. */
+export async function stopTimer(ctx: MutationCtx, timer: Id<'_scheduled_functions'>) {
+	if (await isWaiting(ctx, timer)) await ctx.scheduler.cancel(timer);
+}
+
+const isWaiting = async (ctx: QueryCtx, timer: Id<'_scheduled_functions'>) =>
+	(await ctx.db.system.get('_scheduled_functions', timer))?.state.kind === 'pending';
+
+/** Any Match with this code. While Matches are closed, it is as if there were none. */
+export async function findMatch(ctx: QueryCtx, code: string): Promise<Doc<'matches'> | null> {
+	if ((await readSwitch(ctx)).state === 'closed') return null;
+	return ctx.db
+		.query('matches')
+		.withIndex('by_code', (q) => q.eq('code', code))
+		.unique();
+}
+
+/** The number of a player in a Match, or -1 */
+export const seatOf = ({ players }: Doc<'matches'>, player: Id<'players'> | null) =>
+	player ? players.findIndex((other) => other.player === player) : -1;
+
+/** Null for everyone who is not in the Match */
+async function findMine(ctx: QueryCtx, code: string) {
+	const player = await getAuthUserId<'players'>(ctx);
+	const match = player && (await findMatch(ctx, code));
+	const seat = match ? seatOf(match, player) : -1;
+	return match && seat >= 0 ? { match, seat, player } : null;
+}
+
+/** The board of a Match that the player is or was in. Nobody goes on with one that was closed. */
+async function findMyGame(ctx: QueryCtx, code: string): Promise<Playing | null> {
+	const mine = await findMine(ctx, code);
+	return mine && mine.match.state !== 'closed' ? findGame(ctx, mine.match._id) : null;
+}
+
+async function mustBeIn(ctx: QueryCtx, code: string) {
+	await signedInPlayer(ctx);
+	const mine = await findMine(ctx, code);
+	if (!mine) throw new ConvexError('NOT_IN_MATCH');
+	return mine;
+}
+
+export const findPlace = (ctx: QueryCtx, match: Id<'matches'>, player: Id<'players'>) =>
+	ctx.db
+		.query('matchPlaces')
+		.withIndex('by_match_player', (q) => q.eq('match', match).eq('player', player))
+		.unique();
+
+const findMarks = (ctx: QueryCtx, match: Id<'matches'>, player: Id<'players'>) =>
+	ctx.db
+		.query('matchMarks')
+		.withIndex('by_match_player', (q) => q.eq('match', match).eq('player', player))
+		.unique();
+
+const findGame = (ctx: QueryCtx, match: Id<'matches'>) =>
+	ctx.db
+		.query('matchGames')
+		.withIndex('by_match', (q) => q.eq('match', match))
+		.unique();
+
+const findSolution = (ctx: QueryCtx, match: Id<'matches'>) =>
+	ctx.db
+		.query('matchSolutions')
+		.withIndex('by_match', (q) => q.eq('match', match))
+		.unique();

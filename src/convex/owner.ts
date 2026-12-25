@@ -1,9 +1,13 @@
 // What only the owner of the game can do, from the Convex dashboard or with "convex run".
 import { ConvexError, v } from 'convex/values';
 import { nicknameProblem, tidyNickname } from '../lib/rules/nickname.ts';
+import { internal } from './_generated/api';
 import { internalMutation, type QueryCtx } from './_generated/server';
 import { findResult, removeResult as remove } from './leaderboards';
+import { vSwitch } from './matchShapes';
+import { isRunning, readSwitch } from './matchSwitch';
 import * as players from './players';
+import { stop } from './turns';
 
 export const rename = internalMutation({
 	args: { from: v.string(), to: v.string() },
@@ -49,6 +53,46 @@ export const removeResult = internalMutation({
 		const result = await findResult(ctx, await find(ctx, nickname), level);
 		if (!result) throw new ConvexError('NO_SUCH_RESULT');
 		await remove(ctx, result);
+		return null;
+	}
+});
+
+/**
+ * Opens, pauses or closes Matches for everyone, at once. The numbers say how many calls they may use
+ * in a month, and how many one needs for each of its players. What is left out stays as it is.
+ */
+export const setMatches = internalMutation({
+	args: {
+		state: v.optional(vSwitch),
+		mostCalls: v.optional(v.number()),
+		quickCalls: v.optional(v.number()),
+		slowCalls: v.optional(v.number())
+	},
+	returns: v.null(),
+	handler: async (ctx, changes) => {
+		const known = await ctx.db.query('matchSwitch').first();
+		const { state, resumed } = await readSwitch(ctx);
+		const goesOn = !isRunning(state) && isRunning(changes.state ?? state);
+		const row = { state, resumed: goesOn ? Date.now() : resumed, ...changes };
+		if (known) await ctx.db.patch('matchSwitch', known._id, row);
+		else await ctx.db.insert('matchSwitch', row);
+		if (goesOn) await ctx.scheduler.runAfter(0, internal.turns.resume, { cursor: null });
+		return null;
+	}
+});
+
+/** For one that is broken. It has no winner and counts for nobody. */
+export const closeMatch = internalMutation({
+	args: { code: v.string() },
+	returns: v.null(),
+	handler: async (ctx, { code }) => {
+		const match = await ctx.db
+			.query('matches')
+			.withIndex('by_code', (q) => q.eq('code', code))
+			.unique();
+		if (match?.state !== 'invite' && match?.state !== 'running')
+			throw new ConvexError('NO_SUCH_MATCH');
+		await stop(ctx, match, 'closed');
 		return null;
 	}
 });

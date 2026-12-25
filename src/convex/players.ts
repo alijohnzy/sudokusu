@@ -1,6 +1,6 @@
 import { vGoogleProfile } from '@convex-dev/auth/methods/google/server';
 import { getAuthUserId } from '@convex-dev/auth/server';
-import { ConvexError, v, type Infer } from 'convex/values';
+import { v, type Infer } from 'convex/values';
 import { dayOf } from '../lib/rules/daily.ts';
 import { nicknameKey, nicknameProblem, tidyNickname } from '../lib/rules/nickname.ts';
 import { monthOf } from '../lib/rules/points.ts';
@@ -16,8 +16,10 @@ import {
 import { hasBlockedWord } from './blockedWords';
 import { followNickname, removeResult } from './leaderboards';
 import { forgetLimits, limits } from './limits';
+import { forgetInMatches, leaveAll } from './matches';
 import { removeAllPoints } from './monthlyRanking';
 import { vStreak } from './schema';
+import { signedInPlayer } from './signedIn';
 
 /** An account goes away when nobody has used it for this long */
 const KEPT_YEARS = 3;
@@ -145,12 +147,6 @@ export const deleteAccount = mutation({
 	}
 });
 
-export async function signedInPlayer(ctx: QueryCtx): Promise<Id<'players'>> {
-	const player = await getAuthUserId<'players'>(ctx);
-	if (!player) throw new ConvexError('NOT_SIGNED_IN');
-	return player;
-}
-
 export const findByNickname = (ctx: QueryCtx, nickname: string) =>
 	ctx.db
 		.query('players')
@@ -178,6 +174,7 @@ export async function deletePlayer(ctx: MutationCtx, player: Id<'players'>): Pro
 
 /** Ends every sign-in at once. When there is very much to remove, the rest follows within moments. */
 async function removePlayer(ctx: MutationCtx, player: Id<'players'>): Promise<void> {
+	await leaveAll(ctx, player);
 	await ctx.db.delete('players', player);
 	await forgetLimits(ctx, player);
 	await ctx.runMutation(components.authGoogle.provider.deleteUser, { userId: player });
@@ -217,7 +214,8 @@ async function deleteGames(ctx: MutationCtx, player: Id<'players'>): Promise<voi
 	];
 	for (const result of results) await removeResult(ctx, result);
 	for (const { _id } of others) await db.delete(_id);
-	if (results.length + others.length >= BATCH) {
+	const inMatches = await forgetInMatches(ctx, player, BATCH);
+	if (results.length + others.length + inMatches >= BATCH) {
 		await ctx.scheduler.runAfter(0, internal.players.deleteMoreGames, { player });
 	}
 }
