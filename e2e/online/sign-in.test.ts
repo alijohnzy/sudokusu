@@ -57,13 +57,17 @@ test('deleting the account signs out every device', async ({ page, browser }) =>
 	await expect(signInButton(otherDevice)).toBeVisible();
 });
 
-/** Stands in for Google, and sends every player back with this answer. */
+/**
+ * Stands in for Google, and sends every player back with this answer. The live backend asks Google to
+ * send them to the address of the game, which the one on this computer cannot do.
+ */
 async function pretendGoogle(context: BrowserContext, answer: Record<string, string>) {
 	const asked: URLSearchParams[] = [];
 	await context.route('https://accounts.google.com/**', (route) => {
 		const question = new URL(route.request().url()).searchParams;
 		asked.push(question);
-		const back = new URL(question.get('redirect_uri')!);
+		const { pathname } = new URL(question.get('redirect_uri')!);
+		const back = new URL(pathname, route.request().headers().referer);
 		back.search = String(new URLSearchParams({ state: question.get('state')!, ...answer }));
 		return route.fulfill({ status: 302, headers: { location: back.href } });
 	});
@@ -118,6 +122,9 @@ test('a player who comes back from Google is signed in', async ({ page, context,
 test('a sign-in that fails at Google says so', async ({ page, context }) => {
 	await pretendGoogle(context, { error: 'server_error' });
 	await page.goto('/');
+	// From the second visit on, the service worker answers for the game
+	await page.evaluate(() => navigator.serviceWorker.ready.then(() => {}));
+	await page.reload();
 	await signInButton(page).click();
 	await press(page, 'Sign in with Google');
 

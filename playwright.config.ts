@@ -26,7 +26,7 @@ export default defineConfig({
 		},
 		{
 			command: `bun run build && bun run preview --port ${ALONE}`,
-			env: { PUBLIC_CONVEX_URL: '' },
+			env: { PUBLIC_CONVEX_URL: '', PUBLIC_CONVEX_SITE_URL: '' },
 			port: ALONE
 		},
 		{
