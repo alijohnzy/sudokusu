@@ -93,24 +93,33 @@
 	</button>
 	{#if onToggleGuess}
 		<button
-			class="grid aspect-square touch-manipulation place-items-center rounded-md border border-gray-300 bg-white text-xl font-bold dark:border-gray-600 dark:bg-gray-800 dark:text-white {isGuess
-				? 'border-green-600 bg-green-200 dark:border-green-600'
-				: ''}"
+			class="grid aspect-square touch-manipulation place-items-center rounded-md border text-xl font-bold {isGuess
+				? 'border-green-600 bg-green-200 text-green-700 dark:bg-green-900 dark:text-green-300'
+				: 'border-gray-300 bg-white hover:bg-gray-100 dark:border-gray-600 dark:bg-gray-800 dark:text-white dark:hover:bg-gray-700'}"
+			aria-label="Pencil Marks"
+			aria-pressed={isGuess}
 			data-tutorial="guess-mode"
 			onclick={onToggleGuess}
 		>
-			<div class="flex h-4 flex-col items-center justify-start">
-				<span
-					class="mb-1 leading-none {isGuess
-						? 'text-green-500 dark:text-green-600'
-						: 'bg-white hover:bg-gray-100 dark:bg-gray-800 dark:text-white dark:hover:bg-gray-700'} "
+			<span class="grid justify-items-center gap-1">
+				<svg
+					class={isMobile ? 'size-7' : 'size-6'}
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					aria-hidden="true"
 				>
-					﹖
-				</span>
+					<path
+						d="M4 20l1.2-4.8L16.6 3.8a2 2 0 0 1 2.8 0l.8.8a2 2 0 0 1 0 2.8L8.8 18.8zM14 6.4l3.6 3.6"
+					/>
+				</svg>
 				{#if !isMobile}
 					<span class="text-sm leading-none opacity-50">C</span>
 				{/if}
-			</div>
+			</span>
 		</button>
 	{/if}
 </div>

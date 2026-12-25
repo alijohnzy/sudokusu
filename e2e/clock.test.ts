@@ -124,7 +124,7 @@ test('closing the game while playing loses no time', async ({ page }) => {
 
 test('the board is hidden whenever the clock is stopped', async ({ page }) => {
 	await startTimedGame(page);
-	await page.getByRole('button', { name: '﹖' }).click();
+	await page.getByRole('button', { name: 'Pencil Marks' }).click();
 	await emptyCells(page).first().click();
 	await page.keyboard.press('1');
 	const before = await board(page);
