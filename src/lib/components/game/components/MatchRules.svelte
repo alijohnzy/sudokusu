@@ -54,7 +54,7 @@
 			all.push({
 				rule: 'hints',
 				name: 'Hints',
-				text: 'Stuck in your Turn? Do nothing for 10 seconds, and the cells where only one number fits will blink.'
+				text: 'Stuck in your Turn? Do nothing for 10 seconds, and a cell where only one number fits will blink.'
 			});
 		if (symbols)
 			all.push({

@@ -101,7 +101,7 @@ export const possibleIn = ({ size, now }: Shown, cell: number) => {
 };
 export const certainIn = (shown: Shown) =>
 	emptyIn(shown).filter((cell) => possibleIn(shown, cell).length === 1);
-/** The cells that blink */
+/** The cell that blinks, or none */
 export const hints = (page: Page) =>
 	cells(page).evaluateAll((all) =>
 		all.flatMap((cell, i) => (cell.querySelector('.hint') ? [i] : []))

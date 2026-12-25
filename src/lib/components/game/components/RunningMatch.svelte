@@ -178,7 +178,7 @@ A Match after its start: the players, the board that they share, and the keys.
 				selectedCell={game.selectedCell}
 				highlightedNumber={film.at === null ? game.highlighted : null}
 				glow={game.glow}
-				hints={game.hints}
+				hint={game.hint}
 				onCellClick={({ index }) => game.pick(index)}
 				onToggleGuess={game.toggleMarks}
 			/>

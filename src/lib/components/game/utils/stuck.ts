@@ -12,7 +12,7 @@ export function watchStuck(say: (isStuck: boolean) => void): () => void {
 		timer = setTimeout(() => say(true), STUCK);
 	};
 	goOn();
-	// Not "pointerdown": what goes away with the Hints would be gone before the tap on it counts
+	// Not "pointerdown": what goes away with the Hint would be gone before the tap on it counts
 	const stops = (['click', 'keydown'] as const).map((type) =>
 		on(window, type, goOn, { capture: true })
 	);

@@ -19,7 +19,7 @@
 			From 6×6 up, the last empty cell of a row, column or box opens by itself. A good number can
 			set off a whole Combo.
 		</li>
-		<li>Stuck? Do nothing for 10 seconds, and the cells where only one number fits will blink.</li>
+		<li>Stuck? Do nothing for 10 seconds, and a cell where only one number fits will blink.</li>
 		<li>Finish without a mistake to earn all four stars.</li>
 		<li>
 			You can play with Symbols in place of the numbers: Greek or Japanese letters, shapes, or
@@ -49,8 +49,8 @@
 		<p>
 			In a Match, you take turns on one board with 1 to 7 others. Send them a link, and play at once
 			or over several days. The highest Score wins, or in Survival the last one left. “How a Match
-			works” in its menu has all the rules. When you are stuck, cells only blink if whoever created
-			the Match has turned on Hints. Everyone in a Match needs an account and a Nickname.
+			works” in its menu has all the rules. When you are stuck, a cell only blinks if whoever
+			created the Match has turned on Hints. Everyone in a Match needs an account and a Nickname.
 		</p>
 		<p>
 			You can watch a finished Match again for 30 days. “Played with” shows everyone you have

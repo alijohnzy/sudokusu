@@ -138,7 +138,7 @@ test('the tip about the Extra Move goes along through all steps', async ({ page,
 	await expect(news(ada.page)).not.toContainText('Right!');
 });
 
-test('the tip about Hints comes with the first ones that blink', async ({ page, browser }) => {
+test('the tip about Hints comes with the first one', async ({ page, browser }) => {
 	const { players } = await startMatch(browser, {
 		page,
 		Size: '6×6',
@@ -159,7 +159,7 @@ test('the tip about Hints comes with the first ones that blink', async ({ page, 
 	await findCertain(players);
 	await ada.page.clock.fastForward(11_000);
 	await expect(tip(ada.page)).toHaveText(
-		'Hints. Only one number fits in the cells that blink. They stop with your next tap.'
+		'Hints. Only one number fits in the cell that blinks. It stops with your next tap.'
 	);
 	expect(await boardTop(ada.page)).toBe(top);
 	await ada.page.clock.fastForward(3000);

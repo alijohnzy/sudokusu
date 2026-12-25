@@ -32,7 +32,7 @@ async function withOneKey(page: Page) {
 	return places;
 }
 
-test('after 10 seconds without a move, the cells where only one number fits blink', async ({
+test('after 10 seconds without a move, the first cell where only one number fits blinks', async ({
 	page
 }) => {
 	await knowsTutorial(page);
@@ -41,14 +41,14 @@ test('after 10 seconds without a move, the cells where only one number fits blin
 	await start(page).click();
 	await expect(emptyCells(page)).not.toHaveCount(0);
 	const expected = await withOneKey(page);
-	expect(expected.length).toBeGreaterThan(0);
+	expect(expected.length).toBeGreaterThan(1);
 	expect(expected.length).toBeLessThan(await emptyCells(page).count());
 
 	await page.clock.runFor(9000);
 	await expect(hints(page)).toHaveCount(0);
 	await page.clock.runFor(1200);
-	expect(await placesOf(hints(page))).toEqual(expected);
-	await expect(page.locator('.hint')).toHaveCount(expected.length);
+	expect(await placesOf(hints(page))).toEqual([expected[0]]);
+	await expect(page.locator('.hint')).toHaveCount(1);
 
 	// The next tap or key ends it, and the time starts again
 	await page.locator('[data-cell]').first().click();
@@ -58,12 +58,21 @@ test('after 10 seconds without a move, the cells where only one number fits blin
 	await page.clock.runFor(9000);
 	await expect(hints(page)).toHaveCount(0);
 	await page.clock.runFor(1200);
-	expect(await placesOf(hints(page))).toEqual(expected);
+	expect(await placesOf(hints(page))).toEqual([expected[0]]);
 
 	await page.getByRole('button', { name: 'Pencil Marks' }).click();
 	await expect(hints(page)).toHaveCount(0);
 	await page.clock.runFor(10_200);
-	await expect(hints(page)).toHaveCount(expected.length);
+	await expect(hints(page)).toHaveCount(1);
+
+	// Once it is filled, it is the turn of another one
+	await page.getByRole('button', { name: 'Pencil Marks' }).click();
+	await page.locator(`[data-cell="${expected[0]}"]`).click();
+	await page.locator('[data-numpad]:enabled').click();
+	const [next] = await withOneKey(page);
+	await page.clock.runFor(10_200);
+	expect(await placesOf(hints(page))).toEqual([next]);
+	expect(next).not.toBe(expected[0]);
 
 	// Nobody gets help while the clock is stopped
 	await page.getByRole('button', { name: 'Pause', exact: true }).click();

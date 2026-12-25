@@ -21,7 +21,7 @@ The board of any game. It shows the cells that it gets and knows no rules.
 		selectedCell,
 		highlightedNumber,
 		glow,
-		hints = [],
+		hint = null,
 		onKeydown,
 		onCellClick,
 		onToggleGuess
@@ -37,8 +37,8 @@ The board of any game. It shows the cells that it gets and knows no rules.
 		selectedCell: Cell | null;
 		highlightedNumber: number | null;
 		glow: Glow | null;
-		/** They blink, because only one number fits */
-		hints?: Cell[];
+		/** It blinks, because only one number fits */
+		hint?: Cell | null;
 		onKeydown?: (event: KeyboardEvent) => void;
 		onCellClick: (cell: Cell) => void;
 		onToggleGuess: () => void;
@@ -116,14 +116,14 @@ The board of any game. It shows the cells that it gets and knows no rules.
 		const { x, y, val, match } = cell;
 		const place = `Row ${y}, column ${x}`;
 		if (isHidden) return place;
-		const hint = hints.includes(cell) ? ', only one number fits' : '';
+		const fits = cell === hint ? ', only one number fits' : '';
 		if (!val) {
 			const wrong = match?.wrong.map((number) => nameOf(symbols, number)).join(' and ');
 			const dashed = match?.frame?.kind === 'second' ? ', dashed' : '';
-			return `${place}${dashed}${wrong ? `, not ${wrong}` : ''}${hint}`;
+			return `${place}${dashed}${wrong ? `, not ${wrong}` : ''}${fits}`;
 		}
 		const by = match?.isPrepared ? ', not entered yet' : match?.by ? `, by ${match.by}` : '';
-		return `${place}: ${nameOf(symbols, val)}${by}${hint}`;
+		return `${place}: ${nameOf(symbols, val)}${by}${fits}`;
 	}
 </script>
 
@@ -172,7 +172,7 @@ The board of any game. It shows the cells that it gets and knows no rules.
 					{#if glow?.lit.has(cell)}
 						{#key glow}<span class="glow bg-green-300 dark:bg-green-700"></span>{/key}
 					{/if}
-					{#if hints.includes(cell)}
+					{#if cell === hint}
 						<span class="hint bg-violet-300 dark:bg-violet-800"></span>
 					{/if}
 					{#if !isHidden}

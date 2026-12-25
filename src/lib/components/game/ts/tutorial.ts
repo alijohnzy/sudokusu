@@ -45,7 +45,7 @@ export const TUTORIAL_STEPS: {
 	{
 		title: 'Stuck?',
 		message:
-			'Do nothing for 10 seconds, and the cells where only one number fits will blink. Any tap or key ends it.'
+			'Do nothing for 10 seconds, and a cell where only one number fits will blink. Any tap or key ends it.'
 	},
 	{
 		title: 'Stars',
