@@ -116,7 +116,8 @@ There are five routes for the game, all with `ssr = false`. Everything they show
 - `bun run backend` runs it on this computer with test players, and needs no account. The data is in `.convex/`, which you can delete when it no longer fits the schema, and the address goes to `.env.local`, where `bun run dev` finds it. `src/convex/_generated/` is written by Convex and belongs in git.
 - **The game has a backend only when `PUBLIC_CONVEX_URL` is set**, which is read when the site is served. The live site does not set it, so nobody can sign in there yet. When that changes, the privacy page has to have the right date and the right place of the servers. About, Privacy and What's new say more on a site with a backend.
 - `src/convex/convex.config.ts` lists the settings that the backend itself needs.
-- **Test players** (`testPlayers.ts`) sign in with any name and no password. They only work while `TEST_PLAYERS` is `yes`, and the live backend has to be deployed without that file.
+- **The live backend** is on Convex's cloud in Ireland until it moves to the owner's server. `bun run deploy:backend` updates it. Vercel does that before it builds the live site, because only there `CONVEX_DEPLOY_KEY` is set. So a change to the backend has to work with the site from before it too.
+- **Test players** (`testPlayers.ts`) sign in with any name and no password. They only work while `TEST_PLAYERS` is `yes`, and `deploy:backend` leaves that file out of the live backend.
 - `limits.ts` has everything that can be done only so often.
 - **An account that nobody has used for three years is removed** (`removeUnused`). The game calls `visit` when a signed-in player opens it. Only the month is saved, and it counts once it is over.
 - Its tests (`src/convex/*.spec.ts`) use `convex-test`, which knows no HTTP routes.
@@ -124,6 +125,7 @@ There are five routes for the game, all with `ssr = false`. Everything they show
 **Signing in** (`src/lib/account.svelte.ts`, `AccountWindow.svelte`). `account` is null without a backend and at the old address.
 
 - Playing never waits for it. The Convex client (`src/lib/backend.ts`) is loaded only by `account`, when somebody signs in, is signed in or looks at a Leaderboard, so import it nowhere else.
+- Google sends players back to `/oauth/google/callback` of the game, which passes them on to the backend (`PUBLIC_CONVEX_SITE_URL`). So Google can show the name of the game. The backend has to know this: its own `CONVEX_SITE_URL` is `https://sudokusu.app`, set with `update_canonical_url` of Convex's deployment API.
 - Google is asked for the account number only. The package would ask for the name, email and photo too.
 - The sign-in is saved in `localStorage` under a fixed name. Changing the name signs everybody out.
 - Without a connection a player stays signed in. Convex gives up for good when renewing fails once, so `#fetchToken` never fails and keeps trying.

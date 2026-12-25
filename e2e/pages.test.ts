@@ -50,3 +50,8 @@ test('the game keeps the promises of the privacy page', async ({ page, context, 
 	expect(requests.filter((request) => request.includes('?'))).toEqual([]);
 	expect(await context.cookies()).toEqual([]);
 });
+
+test('without a backend nobody comes back from Google', async ({ request }) => {
+	const answer = await request.get('/oauth/google/callback?state=1', { maxRedirects: 0 });
+	expect(answer.status()).toBe(404);
+});

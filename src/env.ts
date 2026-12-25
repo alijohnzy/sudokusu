@@ -8,6 +8,13 @@ export const variables = defineEnvVars({
 		schema: optional,
 		description: 'The backend. Without it nobody can sign in, and the game stays on the device.'
 	},
+	// Convex writes it with this name, but no browser needs it
+	PUBLIC_CONVEX_SITE_URL: {
+		public: false,
+		schema: optional,
+		description:
+			'Where the backend answers Google. Players go through /oauth/google/callback first.'
+	},
 	PUBLIC_TEST_PLAYERS: {
 		public: true,
 		schema: optional,

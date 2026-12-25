@@ -13,8 +13,9 @@ node_modules
 .DS_Store
 Thumbs.db
 
-# The local backend
+# The local backend, and the copy of the live one while it is being updated
 .convex
+.live-backend
 
 # Env
 .env

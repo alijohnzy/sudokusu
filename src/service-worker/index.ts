@@ -47,6 +47,8 @@ sw.addEventListener('fetch', (event: FetchEvent) => {
 	const { origin, pathname } = new URL(request.url);
 	if (request.method !== 'GET' || origin !== sw.location.origin) return;
 
+	// On the way back from Google, which only the server can answer
+	if (pathname.startsWith('/oauth/')) return;
 	if (request.mode === 'navigate') event.respondWith(openPage(request, pathname));
 	else if (FILES.includes(pathname)) event.respondWith(openFile(request, pathname));
 	// Everything else goes straight to the server
