@@ -231,15 +231,13 @@ export default defineSchema({
 		state: vSwitch,
 		/** When Matches last went on after a pause */
 		resumed: v.number(),
-		mostCalls: v.optional(v.number()),
-		quickCalls: v.optional(v.number()),
-		slowCalls: v.optional(v.number())
+		mostTraffic: v.optional(v.number())
 	}),
-	/** How many calls the Matches of a month need, by our estimate */
-	matchCalls: defineTable({
+	/** How much the Matches of a month read and write in the database, in megabytes and by our estimate */
+	matchTraffic: defineTable({
 		/** Such as 2026-12 */
 		month: v.string(),
-		calls: v.number()
+		traffic: v.number()
 	}).index('by_month', ['month']),
 	/** Always empty in the live game, see testPlayers.ts */
 	testPlayers: defineTable({ name: v.string(), player: v.id('players') }).index('by_name', ['name'])

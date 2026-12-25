@@ -27,10 +27,15 @@
 		onToggleGuess?: () => void;
 	} = $props();
 
-	const shape = $derived(left ? 'min-h-12' : 'aspect-square');
+	const shape = $derived(left ? 'min-h-12 short:min-h-11' : 'aspect-square');
 </script>
 
-<div data-area="number-pad" class="mx-auto mt-4 grid max-w-[500px] grid-cols-5 gap-2">
+<div
+	data-area="number-pad"
+	class="mx-auto mt-4 grid max-w-[500px] grid-cols-5 gap-2 {left
+		? 'short:mt-2.5 short:gap-y-1.5'
+		: ''}"
+>
 	{#each Array.from({ length: size }, (_, i) => i + 1) as number (number)}
 		{@const letter = 'QWERT'[number - 5]}
 		<button

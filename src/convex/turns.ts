@@ -110,7 +110,7 @@ export const visit = mutation({
 		const { match, player } = mine;
 		const { seen } = (await findPlace(ctx, match._id, player))!;
 		const marks = await findMarks(ctx, match._id, player);
-		const playing = await findMyGame(ctx, code);
+		const playing = match.state === 'closed' ? null : await findGame(ctx, match._id);
 		const history = playing && playing.steps > seen ? await historyOf(ctx, playing) : null;
 		return { now: Date.now(), seen, history, marks: marks?.marks ?? null };
 	}
@@ -241,7 +241,15 @@ async function take(
 ): Promise<void> {
 	const game = after(playing.game, step);
 	await ctx.db.insert('matchSteps', { match: match._id, number: playing.steps, step });
-	await ctx.db.patch('matchGames', playing._id, { game, steps: playing.steps + 1 });
+	const isNextTurn = !game.winners && game.turn !== playing.game.turn;
+	if (isNextTurn) await stopTimer(ctx, playing.timer);
+	// Only once, because the whole board counts for the traffic of the month, see matchSwitch.ts
+	await ctx.db.patch('matchGames', playing._id, {
+		game,
+		steps: playing.steps + 1,
+		// A move during the countdown takes no time from the next player
+		...(isNextTurn && (await startClock(ctx, match, playing.began)))
+	});
 	const { out } = step.standing;
 	if (out)
 		await setPlace(ctx, match, step.player, {
@@ -259,11 +267,6 @@ async function take(
 	if (before !== now) {
 		await setPlace(ctx, match, before, { hasTurn: false });
 		await setPlace(ctx, match, now, { hasTurn: true });
-	}
-	if (game.turn !== playing.game.turn) {
-		await stopTimer(ctx, playing.timer);
-		// A move during the countdown takes no time from the next player
-		await ctx.db.patch('matchGames', playing._id, await startClock(ctx, match, playing.began));
 	}
 }
 

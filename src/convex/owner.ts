@@ -58,15 +58,13 @@ export const removeResult = internalMutation({
 });
 
 /**
- * Opens, pauses or closes Matches for everyone, at once. The numbers say how many calls they may use
- * in a month, and how many one needs for each of its players. What is left out stays as it is.
+ * Opens, pauses or closes Matches for everyone, at once. `mostTraffic` is what they may read and write in
+ * a month, in megabytes. What is left out stays as it is.
  */
 export const setMatches = internalMutation({
 	args: {
 		state: v.optional(vSwitch),
-		mostCalls: v.optional(v.number()),
-		quickCalls: v.optional(v.number()),
-		slowCalls: v.optional(v.number())
+		mostTraffic: v.optional(v.number())
 	},
 	returns: v.null(),
 	handler: async (ctx, changes) => {

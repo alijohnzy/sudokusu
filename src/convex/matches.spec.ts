@@ -303,13 +303,13 @@ describe('the switch of the owner', () => {
 		expect(await begin(ada, code, 2)).toBe('NO_NEW');
 	});
 
-	test('the calls of a month can be used up, and then come back', async () => {
+	test('the traffic of a month can be used up, and then comes back', async () => {
 		const { backend, players } = await start('Ada', 'Ben');
 		const [ada, ben] = players;
-		await set(backend, { mostCalls: 500 });
+		await set(backend, { mostTraffic: 1.5 });
 		const codes = [await invite(ada), await invite(ada, { seconds: 60 }), await invite(ada)];
 		for (const code of codes) await enter(ben, code);
-		// A slow one with 2 players needs 100, and a quick one 400
+		// On a 9×9, a slow one needs 1.05 megabytes and a quick one with 2 players 0.7
 		expect(await begin(ada, codes[0], 2)).toBeNull();
 		expect(await begin(ada, codes[1], 2)).toBeNull();
 		expect(await begin(ada, codes[2], 2)).toBe('MONTH_IS_FULL');

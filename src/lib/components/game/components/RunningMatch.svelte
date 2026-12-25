@@ -122,7 +122,7 @@ A Match after its start: the players, the board that they share, and the keys.
 <svelte:window {onkeydown} onclickcapture={game.skip} />
 
 <div
-	class="min-h-screen px-2.5 pt-1 pb-6 transition-colors duration-500 dark:text-white {game.isMarking
+	class="min-h-screen px-2.5 pt-1 pb-6 transition-colors duration-500 dark:text-white short:pb-2 {game.isMarking
 		? 'bg-green-50 dark:bg-[#08130b]'
 		: 'bg-yellow-50 dark:bg-gray-900'}"
 	style:view-transition-name="game"
@@ -144,7 +144,12 @@ A Match after its start: the players, the board that they share, and the keys.
 			<div class="h-28"></div>
 		{/if}
 
-		<div class="relative {game.tips.frame('board')}">
+		<!-- Nobody has to scroll to the keys in every Turn. The rest of the page has a fixed height. -->
+		<div
+			class="relative mx-auto max-w-[clamp(300px,100svh-362px,500px)] short:max-w-[clamp(300px,100svh-324px,500px)] {game.tips.frame(
+				'board'
+			)}"
+		>
 			<SudokuGrid
 				size={now.size}
 				cells={game.cells}

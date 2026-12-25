@@ -503,6 +503,20 @@ test('8 players fit on a small phone', async ({ browser }) => {
 	expect(last!.x + last!.width).toBeLessThanOrEqual(box!.x + box!.width);
 });
 
+for (const [name, width, height] of [
+	['an iPhone in Safari', 390, 664],
+	['a small phone in Chrome', 360, 660],
+	['a small laptop', 1280, 680]
+] as const) {
+	test(`a whole Turn needs no scrolling on ${name}`, async ({ page, browser }) => {
+		await page.setViewportSize({ width, height });
+		await startMatch(browser, { page, count: 3, Kind: 'Survival' });
+		await expect(enter(page)).toBeInViewport({ ratio: 1 });
+		const over = () => page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+		expect(await over()).toBeLessThanOrEqual(0);
+	});
+}
+
 test('during a break of all Matches nobody can play', async ({ browser }) => {
 	const { players, path } = await startMatch(browser, { Size: '6×6' });
 	const [{ page }] = players;
