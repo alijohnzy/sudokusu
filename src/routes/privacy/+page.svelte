@@ -67,6 +67,12 @@ date at the end too. A site with a backend says more, see src/env.ts.
 			end. The final ranking stays.
 		</p>
 		<p>
+			<strong>Notifications.</strong> If you turn them on, we save an address for that device. The messages
+			go through Google, Apple, Mozilla or Microsoft, depending on your browser. They see when we send
+			one, but not what it says. A message that has already arrived stays on that device, with the Nicknames
+			in it. When you turn them off or sign out, the address stops working and we delete it.
+		</p>
+		<p>
 			We need this to show your games on all your devices, to rank players, to let you play Matches
 			and to stop misuse. We use it for nothing else.
 		</p>

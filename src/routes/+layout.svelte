@@ -23,8 +23,8 @@
 	const waiting = $derived(
 		account?.isSignedIn && player.matches.waiting ? `(${player.matches.waiting}) ` : ''
 	);
-	/** Until notifications are open, nobody has them and nobody sees this. Null while it is not known. */
-	const onIcon = $derived(notifications?.isOn ? player.matches.waiting : 0);
+	/** The same number on the icon of the installed game. Null while it is not known. */
+	const onIcon = $derived(account?.isSignedIn ? player.matches.waiting : 0);
 	$effect(() => {
 		if (onIcon !== null) showOnIcon(onIcon);
 	});
