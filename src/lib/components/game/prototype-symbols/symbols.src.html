@@ -52,7 +52,9 @@ button:disabled{cursor:not-allowed}
 .four #board .val,.six #board .val{font-size:54cqw}.four.num #board .val,.six.num #board .val{font-size:26px}
 #board .player{color:var(--c)}#board .oops{color:var(--red)}
 /* The line is behind the picture and sticks out: in front of it, a small picture cannot be recognised any more */
-#board .cross::before{content:'';position:absolute;z-index:-1;left:-22%;right:-22%;top:50%;height:max(1.5px,7%);margin-top:-1px;background:var(--red);transform:rotate(-38deg);border-radius:2px}#board .val.cross::before{left:4%;right:4%}
+#board .cross::before{content:'';position:absolute;z-index:-1;left:-22%;right:-22%;top:50%;height:max(1.5px,7%);margin-top:-1px;background:var(--red);transform:rotate(-38deg);border-radius:2px}#board .marks .cross::before{opacity:.45}#board .val.cross::before{left:4%;right:4%}
+/* Alone in its cell, a wrong Symbol has room to be larger */
+#board .marks.wrongs{display:flex;justify-content:center;align-items:center;gap:12%;font-size:42cqw!important}#board .marks.wrongs:has(i+i){font-size:32cqw!important}
 #board .corner{position:absolute;right:2px;bottom:1px;font-size:max(9px,25cqw);font-weight:600;color:var(--soft)}
 #board .bar{position:absolute;left:0;right:0;bottom:0;height:max(3px,9%);background:var(--c)}
 #board .marks{position:absolute;inset:1.5px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);place-items:center;color:var(--guess);font-weight:600;font-size:max(9px,28cqw)}
@@ -182,7 +184,7 @@ function cellHtml(c, i) {
 		if (ui.variant === 2 && SETS[ui.set].kind !== 'num') inside += `<span class="corner">${v}</span>`;
 		if (player && own) inside += '<span class="bar"></span>';
 	} else if (c.marks.size || c.wrong.length) {
-		inside = `<span class="marks" ${c.marksBy ? `style="color:var(--p${c.marksBy})"` : ''}>${[...c.marks].map((v) => small(v)).join('')}${c.wrong.map((v) => small(v, 'cross oops')).join('')}</span>${c.marksBy ? `<span class="who" style="--c:var(--p${c.marksBy})">${PLAYERS[c.marksBy][0]}</span>` : ''}`;
+		inside = `<span class="marks ${c.marks.size ? '' : 'wrongs'}" ${c.marksBy ? `style="color:var(--p${c.marksBy})"` : ''}>${[...c.marks].map((v) => small(v)).join('')}${c.wrong.map((v) => small(v, 'cross oops')).join('')}</span>${c.marksBy ? `<span class="who" style="--c:var(--p${c.marksBy})">${PLAYERS[c.marksBy][0]}</span>` : ''}`;
 		if (c.marks.size) label += `: marks ${[...c.marks].map(nameOf).join(', ')}`; if (c.wrong.length) label += `: not ${c.wrong.map(nameOf).join(', ')}`;
 	}
 	c.new = false;
