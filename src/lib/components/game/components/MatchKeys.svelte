@@ -27,7 +27,7 @@ The keys of a Match. A number waits until the player presses Enter, because a Tu
 	};
 
 	const key =
-		'min-h-12 touch-manipulation rounded-md border px-1 text-sm leading-tight font-bold disabled:cursor-not-allowed';
+		'min-h-12 short:min-h-11 touch-manipulation rounded-md border px-1 text-sm leading-tight font-bold disabled:cursor-not-allowed';
 	const quiet = `${key} border-gray-300 bg-white disabled:opacity-40 dark:border-gray-600 dark:bg-gray-800`;
 </script>
 
@@ -42,7 +42,7 @@ The keys of a Match. A number waits until the player presses Enter, because a Tu
 			onNumberSelect={game.press}
 		/>
 	</div>
-	<div class="mt-2 grid grid-cols-[1fr_1.6fr_3.6fr] gap-2">
+	<div class="mt-2 grid grid-cols-[1fr_1.6fr_3.6fr] gap-2 short:mt-1.5">
 		<button
 			class="{quiet} {isMarking
 				? 'border-green-600! bg-green-200! text-green-700 dark:bg-green-900! dark:text-green-300'

@@ -4,30 +4,35 @@
 
 /* The player can pick the colours, so dark follows a class and not the device */
 @custom-variant dark (&:where(.dark, .dark *));
+/* A phone with the bars of its browser, or a small laptop */
+@custom-variant short (@media (max-height: 760px));
 
 :root {
 	--pop: cubic-bezier(0.2, 0.8, 0.2, 1);
 	--glide: cubic-bezier(0.2, 0.75, 0.15, 1);
 
-	/* The players of a Match. White letters go on them, and dark ones in the dark. */
-	--player-0: #1d4ed8;
-	--player-1: #c2410c;
-	--player-2: #7e22ce;
-	--player-3: #0f766e;
-	--player-4: #be185d;
-	--player-5: #854d0e;
-	--player-6: #3f6212;
-	--player-7: #0891b2;
+	/*
+	 * The players of a Match. White letters go on them, and dark ones in the dark. They also differ in
+	 * brightness, the first four the most, because 1 in 12 men sees some of them as the same colour.
+	 */
+	--player-0: #2d53e5;
+	--player-1: #b55c00;
+	--player-2: #680d95;
+	--player-3: #175854;
+	--player-4: #a82076;
+	--player-5: #71400a;
+	--player-6: #56814b;
+	--player-7: #0480a5;
 }
 .dark {
-	--player-0: #93c5fd;
-	--player-1: #fdba74;
-	--player-2: #d8b4fe;
-	--player-3: #5eead4;
-	--player-4: #f9a8d4;
-	--player-5: #fde047;
-	--player-6: #bef264;
-	--player-7: #67e8f9;
+	--player-0: #a4c3fe;
+	--player-1: #ff963a;
+	--player-2: #c274fe;
+	--player-3: #5dfed5;
+	--player-4: #fe62b9;
+	--player-5: #f3d192;
+	--player-6: #b6f627;
+	--player-7: #22accc;
 }
 
 @layer base {

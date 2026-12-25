@@ -22,7 +22,7 @@ import {
 import { countMatch, forgetRankings } from './headToHead';
 import { limits } from './limits';
 import { vSettings } from './matchShapes';
-import { countCalls, isRunning, readSwitch, vNoNew, whyNoNew } from './matchSwitch';
+import { countTraffic, isRunning, readSwitch, vNoNew, whyNoNew } from './matchSwitch';
 import { signedInPlayer } from './signedIn';
 import {
 	begin,
@@ -393,7 +393,7 @@ export const start = mutation({
 			if (!playing.some((other) => other.player === player))
 				await ctx.db.delete('matchPlaces', place._id);
 		}
-		await countCalls(ctx, match.settings, players);
+		await countTraffic(ctx, match.settings, players);
 		await ctx.db.patch('matches', match._id, { state: 'running', until: null, players: playing });
 		await begin(ctx, (await ctx.db.get('matches', match._id))!);
 		await stopAsking(ctx, match);
