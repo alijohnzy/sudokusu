@@ -117,15 +117,18 @@ describe('an Invite', () => {
 		const code = await invite(ada);
 		await enter(ben, code, 4);
 		await enter(cem, code);
-		const remove = (player: Player, colour: number) =>
-			player.mutation(api.matches.remove, { code, colour });
-		await expect(remove(cem, 4)).rejects.toThrow('NOT_THE_CREATOR');
-		await remove(ada, 4);
+		const remove = (player: Player, colour: number, nickname: string) =>
+			player.mutation(api.matches.remove, { code, colour, nickname });
+		await expect(remove(cem, 4, 'Ben')).rejects.toThrow('NOT_THE_CREATOR');
+		// Somebody else has this colour by now
+		await remove(ada, 4, 'Cem');
+		expect((await look(ada, code)).names).toEqual(['Ada', 'Ben', 'Cem']);
+		await remove(ada, 4, 'Ben');
 		expect((await look(ada, code)).names).toEqual(['Ada', 'Cem']);
 		expect(await show(ben, code)).toEqual({ state: 'removed' });
 		expect(await enter(ben, code)).toBe('REMOVED');
 		// The Creator only leaves by themselves
-		await remove(ada, 0);
+		await remove(ada, 0, 'Ada');
 		expect((await look(ada, code)).names).toEqual(['Ada', 'Cem']);
 	});
 

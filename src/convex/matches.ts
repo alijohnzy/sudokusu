@@ -178,14 +178,18 @@ export const leave = mutation({
 	}
 });
 
-/** Only for the Creator, and only before the start. A colour belongs to one player at a time. */
+/**
+ * Only for the Creator, and only before the start. The one with this colour could have become somebody
+ * else in this moment, so it takes their Nickname too. Null for a hidden player.
+ */
 export const remove = mutation({
-	args: { code: v.string(), colour: v.number() },
+	args: { code: v.string(), colour: v.number(), nickname: v.union(v.string(), v.null()) },
 	returns: v.null(),
-	handler: async (ctx, { code, colour }) => {
+	handler: async (ctx, { code, colour, nickname }) => {
 		const match = await mustBeCreator(ctx, code);
 		const other = match.players.slice(1).find((other) => other.colour === colour)?.player;
 		if (match.state !== 'invite' || !other) return null;
+		if ((await findNickname(ctx, other)) !== nickname) return null;
 		const place = (await findPlace(ctx, match._id, other))!;
 		await takePlayerOut(ctx, match, place);
 		// This row is how the Match knows them when they come back
@@ -376,11 +380,14 @@ async function whyNotMe(
 	player: Id<'players'>,
 	what: 'createMatch' | 'joinMatch'
 ): Promise<Infer<typeof vNotMe> | null> {
-	if (!(await ctx.db.get('players', player))?.nickname) return 'NO_NICKNAME';
+	if (!(await findNickname(ctx, player))) return 'NO_NICKNAME';
 	if ((await playingPlaces(ctx, player)).length >= MOST_AT_ONCE) return 'TOO_MANY';
 	const { ok } = await limits.limit(ctx, what, { key: player });
 	return ok ? null : 'TOO_OFTEN';
 }
+
+const findNickname = async (ctx: QueryCtx, player: Id<'players'>) =>
+	(await ctx.db.get('players', player))?.nickname ?? null;
 
 const playingPlaces = (ctx: QueryCtx, player: Id<'players'>) =>
 	ctx.db

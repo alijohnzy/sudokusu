@@ -162,6 +162,7 @@ export const watched = mutation({
 	returns: v.null(),
 	handler: async (ctx, { code, steps }) => {
 		const { match, player } = await mustBeIn(ctx, code);
+		if (!Number.isInteger(steps)) throw new ConvexError('BROKEN');
 		const place = (await findPlace(ctx, match._id, player))!;
 		const playing = await findGame(ctx, match._id);
 		const seen = Math.max(place.seen, Math.min(steps, playing?.steps ?? 0));
@@ -186,15 +187,20 @@ export async function begin(ctx: MutationCtx, match: Doc<'matches'>): Promise<vo
 		game,
 		order: game.toPlay,
 		steps: 0,
-		...(await startClock(ctx, match, game.turn, isQuick(match.settings) ? COUNTDOWN : 0))
+		...(await startClock(ctx, match, isQuick(match.settings) ? Date.now() + COUNTDOWN * SECOND : 0))
 	});
 }
 
-async function startClock(ctx: MutationCtx, match: Doc<'matches'>, turn: number, delay = 0) {
-	const began = Date.now() + delay * SECOND;
-	const until = began + match.settings.seconds * SECOND;
-	const args = { match: match._id, turn };
-	return { began, until, timer: await ctx.scheduler.runAt(until, internal.turns.timeUp, args) };
+/** The time of a Turn, which can begin later than now */
+async function startClock(
+	ctx: MutationCtx,
+	{ _id: match, settings }: Doc<'matches'>,
+	earliest = 0
+) {
+	const began = Math.max(Date.now(), earliest);
+	const until = began + settings.seconds * SECOND;
+	const timer = await ctx.scheduler.runAt(until, internal.turns.timeUp, { match, until });
+	return { began, until, timer };
 }
 
 /** Saves what a move did, and goes on to the next Turn or to the end. */
@@ -218,7 +224,8 @@ async function take(
 	if (place) await ctx.db.patch('matchPlaces', place._id, { isPlaying: false });
 	if (game.turn !== playing.game.turn) {
 		await stopTimer(ctx, playing.timer);
-		await ctx.db.patch('matchGames', playing._id, await startClock(ctx, match, game.turn));
+		// A move during the countdown takes no time from the next player
+		await ctx.db.patch('matchGames', playing._id, await startClock(ctx, match, playing.began));
 	}
 }
 
@@ -263,14 +270,17 @@ export async function leaveGame(
 	if (step) await take(ctx, match, playing, step);
 }
 
-/** The timer of a Turn. Its name and arguments must stay, because a Turn can take days. */
+/**
+ * The timer of a Turn. Its name and arguments must stay, because a Turn can take days. One from before
+ * going back to a backup can still be there, but it has another end.
+ */
 export const timeUp = internalMutation({
-	args: { match: v.id('matches'), turn: v.number() },
+	args: { match: v.id('matches'), until: v.number() },
 	returns: v.null(),
 	handler: async (ctx, args) => {
 		const match = await ctx.db.get('matches', args.match);
 		const playing = await findGame(ctx, args.match);
-		if (match?.state === 'running' && playing?.game.turn === args.turn)
+		if (match?.state === 'running' && playing?.until === args.until)
 			await endTurn(ctx, match, playing, LATE);
 		return null;
 	}
@@ -319,8 +329,7 @@ async function startAgain(
 	playing: Playing
 ): Promise<void> {
 	await stopTimer(ctx, playing.timer);
-	const clock = await startClock(ctx, match, playing.game.turn);
-	await ctx.db.patch('matchGames', playing._id, clock);
+	await ctx.db.patch('matchGames', playing._id, await startClock(ctx, match));
 }
 
 /** After a pause, every running Turn starts again. */

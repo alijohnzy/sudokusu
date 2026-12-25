@@ -240,6 +240,15 @@ describe('the time per Turn', () => {
 		expect((await board()).game.turn).toBe(2);
 	});
 
+	test('does not get shorter when somebody is faster than the countdown', async () => {
+		const { board, enter } = await start(2, { seconds: MINUTE });
+		const first = await board();
+		await enter();
+		const second = await board();
+		expect(second.game.turn).toBe(2);
+		expect(second.began).toBe(first.began);
+	});
+
 	test('ends a Match that everyone has left alone, and nobody wins', async () => {
 		const { backend, show, board, rows, counted, watch } = await start(3, { seconds: 5 * MINUTE });
 		await pass(backend, 40 * MINUTE);
@@ -288,6 +297,20 @@ describe('the time per Turn', () => {
 		expect(await timers()).toBe(1);
 		await leave(0);
 		expect(await timers()).toBe(0);
+	});
+
+	test('is not cut short by a timer from before going back to a backup', async () => {
+		const { backend, board, enter } = await start();
+		await pass(backend, HOUR);
+		// The backup has the Match as it is now, but the backend keeps this timer
+		const old = await backend.run((ctx) => ctx.db.query('matchGames').first());
+		await enter();
+		await pass(backend, 20 * HOUR);
+		const { match, until } = old!;
+		await backend.mutation(internal.turns.timeUp, { match, until: until! });
+		expect((await board()).steps).toBe(1);
+		await pass(backend, 5 * HOUR);
+		expect((await board()).steps).toBe(2);
 	});
 
 	test('also ends when its timer got lost, like after going back to a backup', async () => {
@@ -478,6 +501,9 @@ describe('the end', () => {
 		expect((await board()).game.winners).toEqual([winner]);
 
 		// Nothing may tell them who has won
+		await expect(players[next].mutation(api.turns.watched, { code, steps: NaN })).rejects.toThrow(
+			'BROKEN'
+		);
 		await players[next].mutation(api.turns.watched, { code, steps: 2 });
 		for (const player of [0, 1, 2]) expect(await counted(player)).toEqual({ against: [] });
 		await watch(next);
