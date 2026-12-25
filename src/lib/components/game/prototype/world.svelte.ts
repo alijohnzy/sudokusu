@@ -128,8 +128,8 @@ class World {
 	settings = $state<Settings>({ ...FIRST });
 
 	look = $state<{ start: Look; create: Look; invite: Look }>({
-		start: 'A',
-		create: 'A',
+		start: 'B',
+		create: 'B',
 		invite: 'A'
 	});
 	waysIn = $state<'two' | 'one'>('two');

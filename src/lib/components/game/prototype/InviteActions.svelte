@@ -29,7 +29,7 @@
 	<p class="mt-2 text-center text-sm {quiet}">
 		{isQuick(match)
 			? 'Keep this page open. Only those who are here can play.'
-			: 'You can close this page. The Match is on your start page.'}
+			: 'You can close this page. The start page leads back to it.'}
 	</p>
 {:else}
 	<button class="{wide} {blue} text-lg font-bold" onclick={() => world.join()}>Join</button>

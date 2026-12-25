@@ -7,9 +7,9 @@
 	let { width = $bindable() }: { width: number } = $props();
 
 	const LOOKS = {
-		start: { title: 'Start page', names: { A: 'Own section', B: 'Own page', C: 'Mixed in' } },
-		create: { title: 'New Match', names: { A: 'All open', B: 'List', C: 'Sentence' } },
-		invite: { title: 'Invite', names: { A: 'Letter', B: 'Seats', C: 'At the board' } }
+		start: { title: 'Start page', names: { A: 'Own section', B: 'Own page ✓', C: 'Mixed in' } },
+		create: { title: 'New Match', names: { A: 'All open', B: 'List ✓', C: 'Sentence' } },
+		invite: { title: 'Invite', names: { A: 'Letter ✓', B: 'Seats', C: 'At the board' } }
 	};
 	type Part = keyof typeof LOOKS;
 	const part = $derived<Part>(

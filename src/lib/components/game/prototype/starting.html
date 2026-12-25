@@ -10119,8 +10119,8 @@ var World = class {
 		set(this.#settings, value, true);
 	}
 	#look = /* @__PURE__ */ state(proxy({
-		start: "A",
-		create: "A",
+		start: "B",
+		create: "B",
 		invite: "A"
 	}));
 	get look() {
@@ -10812,7 +10812,7 @@ function Controls($$anchor, $$props) {
 			title: "Start page",
 			names: {
 				A: "Own section",
-				B: "Own page",
+				B: "Own page ✓",
 				C: "Mixed in"
 			}
 		},
@@ -10820,14 +10820,14 @@ function Controls($$anchor, $$props) {
 			title: "New Match",
 			names: {
 				A: "All open",
-				B: "List",
+				B: "List ✓",
 				C: "Sentence"
 			}
 		},
 		invite: {
 			title: "Invite",
 			names: {
-				A: "Letter",
+				A: "Letter ✓",
 				B: "Seats",
 				C: "At the board"
 			}
@@ -11567,7 +11567,7 @@ function InviteActions($$anchor, $$props) {
 			set_text(text_1, `Waiting for ${$$props.match.creator ?? ""} to start`);
 			set_class(p_3, 1, `mt-2 text-center text-sm text-gray-600 dark:text-gray-400`);
 			set_text(text_2, $0);
-		}, [() => isQuick($$props.match) ? "Keep this page open. Only those who are here can play." : "You can close this page. The Match is on your start page."]);
+		}, [() => isQuick($$props.match) ? "Keep this page open. Only those who are here can play." : "You can close this page. The start page leads back to it."]);
 		append($$anchor, fragment_4);
 	};
 	var d = /* @__PURE__ */ user_derived(() => isIn($$props.match));
@@ -12287,33 +12287,7 @@ function InviteC($$anchor, $$props) {
 }
 delegate(["click"]);
 
-var root$16 = /* @__PURE__ */ from_html(`<input class="mt-2 w-full rounded-lg text-center text-2xl font-bold tracking-[0.3em] uppercase placeholder:text-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:placeholder:text-gray-500" aria-label="Code" aria-describedby="code-help" placeholder="K7RM4P" autocomplete="off" autocapitalize="characters" spellcheck="false"/> <p id="code-help" role="status"> </p>`, 1);
-function CodeForm($$anchor, $$props) {
-	push($$props, true);
-	let code = /* @__PURE__ */ state("");
-	let isUnknown = /* @__PURE__ */ state(false);
-	function check() {
-		const text = get(code).includes("/") ? get(code).replace(/.*\//, "") : get(code);
-		set(code, text.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6), true);
-		set(isUnknown, get(code).length === 6 && !world.enter(get(code)), true);
-	}
-	var fragment = root$16();
-	var input = first_child(fragment);
-	remove_input_defaults(input);
-	var p = sibling(input, 2);
-	var text_1 = only_child(p, true);
-	template_effect(() => {
-		set_class(p, 1, `mt-2 text-sm ${get(isUnknown) ? "font-bold text-red-600 dark:text-red-400" : "text-gray-600 dark:text-gray-400"}`);
-		set_text(text_1, get(isUnknown) ? "There is no Match with this code." : "The 6 characters from the player who made the Match.");
-	});
-	delegated("input", input, check);
-	bind_value(input, () => get(code), ($$value) => set(code, $$value));
-	append($$anchor, fragment);
-	pop();
-}
-delegate(["input"]);
-
-var root$15 = /* @__PURE__ */ from_html(`<span> </span>`);
+var root$16 = /* @__PURE__ */ from_html(`<span> </span>`);
 var root_1$12 = /* @__PURE__ */ from_html(`<span><!></span>`);
 var root_2$12 = /* @__PURE__ */ from_html(`<b class="text-blue-600 dark:text-blue-400">See the end</b>`);
 var root_3$7 = /* @__PURE__ */ from_html(`<b class="text-blue-600 dark:text-blue-400">You can start</b>`);
@@ -12323,7 +12297,7 @@ var root_6$4 = /* @__PURE__ */ from_html(`<div><button class="w-full p-3 text-le
 var root_7$4 = /* @__PURE__ */ from_html(`<section class="mt-6"><h2 class="text-lg font-bold"> </h2> <!></section>`);
 var root_8$4 = /* @__PURE__ */ from_html(`<p class="mt-4">Take turns on one sudoku board with 1 to 7 others. Everyone can be there at once, or play over
 			several days.</p>`);
-var root_9$4 = /* @__PURE__ */ from_html(`<main class="flex min-h-full flex-col p-4 dark:text-white"><div class="flex items-center"><button class="-ml-2 size-11 text-2xl" aria-label="Back to the start page">‹</button> <h1 class="text-2xl font-bold">Matches</h1></div> <!> <section class="mt-8 mb-4"><h2 class="text-lg font-bold">Enter a code</h2> <!></section> <div class="sticky bottom-0 -mx-4 mt-auto bg-linear-to-t from-yellow-50 from-80% p-4 pt-8 dark:from-gray-900"><button>New Match</button></div></main>`);
+var root_9$4 = /* @__PURE__ */ from_html(`<main class="flex min-h-full flex-col p-4 dark:text-white"><div class="flex items-center"><button class="-ml-2 size-11 text-2xl" aria-label="Back to the start page">‹</button> <h1 class="text-2xl font-bold">Matches</h1></div> <!> <div class="sticky bottom-0 -mx-4 mt-auto bg-linear-to-t from-yellow-50 from-80% p-4 pt-8 dark:from-gray-900"><div class="flex gap-2"><button>New Match</button> <button>Enter a code</button></div></div></main>`);
 function MatchesPage($$anchor, $$props) {
 	push($$props, true);
 	const groups = /* @__PURE__ */ user_derived(() => [
@@ -12366,7 +12340,7 @@ function MatchesPage($$anchor, $$props) {
 			var text_1 = only_child(b, true);
 			var node_2 = sibling(b, 2);
 			var consequent = ($$anchor) => {
-				var span_1 = root$15();
+				var span_1 = root$16();
 				var text_2 = only_child(span_1);
 				template_effect(($0, $1) => {
 					set_class(span_1, 1, `flex-none text-sm tabular-nums ${$0 ?? ""}`);
@@ -12471,20 +12445,26 @@ function MatchesPage($$anchor, $$props) {
 	}, ($$anchor) => {
 		append($$anchor, root_8$4());
 	});
-	var section_1 = sibling(node, 2);
-	CodeForm(sibling(child(section_1), 2), {});
-	reset(section_1);
-	var button_4 = only_child(sibling(section_1, 2));
+	var div_3 = sibling(node, 2);
+	var div_4 = child(div_3);
+	var button_4 = child(div_4);
+	var button_5 = sibling(button_4, 2);
+	reset(div_4);
+	reset(div_3);
 	reset(main);
-	template_effect(() => set_class(button_4, 1, `w-full rounded-lg px-6 py-3 disabled:opacity-60 bg-blue-600 text-white enabled:hover:bg-blue-700 text-lg font-bold`));
+	template_effect(() => {
+		set_class(button_4, 1, `flex-1 rounded-lg px-3 py-3 font-bold bg-blue-600 text-white enabled:hover:bg-blue-700`);
+		set_class(button_5, 1, `flex-1 rounded-lg px-3 py-3 font-bold border border-gray-300 bg-white dark:border-gray-600 dark:bg-gray-800`);
+	});
 	delegated("click", button, () => world.go("start"));
 	delegated("click", button_4, () => world.newMatch());
+	delegated("click", button_5, () => world.window = "code");
 	append($$anchor, main);
 	pop();
 }
 delegate(["click"]);
 
-var root$14 = /* @__PURE__ */ from_html(`<span><!></span>`);
+var root$15 = /* @__PURE__ */ from_html(`<span><!></span>`);
 var root_1$11 = /* @__PURE__ */ from_html(`<span class="-ml-2 grid place-items-center rounded-full bg-gray-200 text-xs font-bold ring-2 ring-white dark:bg-gray-600 dark:ring-gray-800"> </span>`);
 var root_2$11 = /* @__PURE__ */ from_html(`<span class="flex flex-none"><!> <!></span>`);
 function Faces($$anchor, $$props) {
@@ -12494,7 +12474,7 @@ function Faces($$anchor, $$props) {
 	var span = root_2$11();
 	var node = child(span);
 	each(node, 19, () => get(shown), (person) => person.name, ($$anchor, person, i) => {
-		var span_1 = root$14();
+		var span_1 = root$15();
 		Face(child(span_1), {
 			get person() {
 				return get(person);
@@ -12525,7 +12505,7 @@ function Faces($$anchor, $$props) {
 	pop();
 }
 
-var root$13 = /* @__PURE__ */ from_html(`<button>I have seen it</button>`);
+var root$14 = /* @__PURE__ */ from_html(`<button>I have seen it</button>`);
 var root_1$10 = /* @__PURE__ */ from_html(`<button>Take my Turn and go back</button>`);
 var root_2$10 = /* @__PURE__ */ from_html(`<button>Back to the start page</button>`);
 var root_3$6 = /* @__PURE__ */ from_html(`<main class="flex min-h-full flex-col p-4 dark:text-white"><div class="flex items-center"><button class="-ml-2 size-11 text-2xl" aria-label="Back to the start page">‹</button> <h1 class="flex-1 pr-9 text-center font-bold"> </h1></div> <div class="mt-4 flex justify-center"><!></div> <div class="my-auto space-y-4 rounded-xl bg-indigo-950 p-5 text-center text-indigo-100"><p> </p> <!></div></main>`);
@@ -12552,7 +12532,7 @@ function MatchPage($$anchor, $$props) {
 	var text_1 = only_child(p);
 	var node_1 = sibling(p, 2);
 	var consequent = ($$anchor) => {
-		var button_2 = root$13();
+		var button_2 = root$14();
 		set_class(button_2, 1, clsx(button));
 		delegated("click", button_2, () => (world.refuse(match()), world.go("start")));
 		append($$anchor, button_2);
@@ -12614,7 +12594,7 @@ var ENDINGS = {
 /** Such as "1st" or "22nd" */
 var ordinal = (place) => place + ENDINGS[rules.select(place)];
 
-var root$12 = /* @__PURE__ */ from_html(`<span class="block text-xs font-normal">Only visible to you</span>`);
+var root$13 = /* @__PURE__ */ from_html(`<span class="block text-xs font-normal">Only visible to you</span>`);
 var root_1$9 = /* @__PURE__ */ from_html(`<span class="col-[2/-1]"><!></span>`);
 var root_2$9 = /* @__PURE__ */ from_html(`<li><span class="text-right"> </span> <span class="min-w-0"><span class="block truncate"> </span> <!></span> <!> <!></li>`);
 var root_3$5 = /* @__PURE__ */ from_html(`<ol class="mt-2 grid gap-x-2 text-sm tabular-nums sm:gap-x-3"></ol>`);
@@ -12661,7 +12641,7 @@ function RankedList($$anchor, $$props) {
 			var text_1 = only_child(span_2, true);
 			var node_1 = sibling(span_2, 2);
 			var consequent = ($$anchor) => {
-				append($$anchor, root$12());
+				append($$anchor, root$13());
 			};
 			if_block(node_1, ($$render) => {
 				if (get(isHidden)) $$render(consequent);
@@ -12710,13 +12690,13 @@ function RankedList($$anchor, $$props) {
 	pop();
 }
 
-var root$11 = /* @__PURE__ */ from_html(`<span class="text-xs font-normal text-gray-600 dark:text-gray-400"> </span>`);
+var root$12 = /* @__PURE__ */ from_html(`<span class="text-xs font-normal text-gray-600 dark:text-gray-400"> </span>`);
 var root_1$8 = /* @__PURE__ */ from_html(`<span class="text-right"> </span>`);
 var root_2$8 = /* @__PURE__ */ from_html(`<p class="px-2 text-sm text-gray-600 dark:text-gray-400"> </p> <!>`, 1);
 function MonthlyRanking($$anchor, $$props) {
 	push($$props, true);
 	const details = ($$anchor, row = noop) => {
-		var span = root$11();
+		var span = root$12();
 		var text = only_child(span, true);
 		template_effect(($0) => set_text(text, $0), [() => detailsOf(row())]);
 		append($$anchor, span);
@@ -12770,7 +12750,7 @@ function MonthlyRanking($$anchor, $$props) {
 	pop();
 }
 
-var root$10 = /* @__PURE__ */ from_html(`<span>★</span>`);
+var root$11 = /* @__PURE__ */ from_html(`<span>★</span>`);
 var root_1$7 = /* @__PURE__ */ from_html(`<span class="relative text-gray-300 dark:text-gray-600">★<!></span>`);
 var root_2$7 = /* @__PURE__ */ from_html(`<span role="img"></span>`);
 function Stars($$anchor, $$props) {
@@ -12780,7 +12760,7 @@ function Stars($$anchor, $$props) {
 		var span_1 = root_1$7();
 		var node = sibling(child(span_1));
 		var consequent = ($$anchor) => {
-			var span_2 = root$10();
+			var span_2 = root$11();
 			let classes;
 			set_style(span_2, "", {}, { "--i": i });
 			template_effect(() => classes = set_class(span_2, 1, "absolute inset-0 text-yellow-400 dark:text-yellow-500 svelte-1rs0crp", null, classes, { land: land() }));
@@ -12801,7 +12781,7 @@ function Stars($$anchor, $$props) {
 	append($$anchor, span);
 }
 
-var root$9 = /* @__PURE__ */ from_html(`<button>Play together</button>`);
+var root$10 = /* @__PURE__ */ from_html(`<button>Play together</button>`);
 var root_1$6 = /* @__PURE__ */ from_html(`<button>New Match</button> <button>Enter a code</button>`, 1);
 var root_2$6 = /* @__PURE__ */ from_html(`<div class="mt-2 flex gap-2"><!></div>`);
 function WaysIn($$anchor, $$props) {
@@ -12811,7 +12791,7 @@ function WaysIn($$anchor, $$props) {
 	var div = root_2$6();
 	var node = child(div);
 	var consequent = ($$anchor) => {
-		var button_1 = root$9();
+		var button_1 = root$10();
 		template_effect(() => set_class(button_1, 1, `flex-1 rounded-lg px-3 py-3 font-bold ${get(look) ?? ""}`));
 		delegated("click", button_1, () => world.window = "together");
 		append($$anchor, button_1);
@@ -12840,7 +12820,7 @@ function WaysIn($$anchor, $$props) {
 }
 delegate(["click"]);
 
-var root$8 = /* @__PURE__ */ from_html(`<p>Matches need a connection.</p>`);
+var root$9 = /* @__PURE__ */ from_html(`<p>Matches need a connection.</p>`);
 var root_1$5 = /* @__PURE__ */ from_html(`<p>Take turns on one board with 1 to 7 others, live or over days.</p>`);
 var root_2$5 = /* @__PURE__ */ from_html(`<span class="font-bold text-red-600 dark:text-red-400">Miss this one too and you are out</span>`);
 var root_3$4 = /* @__PURE__ */ from_html(`<b class="block text-blue-600 dark:text-blue-400">Your Turn</b> <span> </span>`, 1);
@@ -12872,7 +12852,7 @@ function StartA($$anchor, $$props) {
 	var section = root_15$1();
 	var node = sibling(child(section), 2);
 	var consequent = ($$anchor) => {
-		var p = root$8();
+		var p = root$9();
 		template_effect(() => set_class(p, 1, `rounded-xl border border-gray-300 bg-white dark:border-gray-700 dark:bg-gray-800 mt-2 p-4 text-sm`));
 		append($$anchor, p);
 	};
@@ -13094,7 +13074,7 @@ function StartA($$anchor, $$props) {
 }
 delegate(["click"]);
 
-var root$7 = /* @__PURE__ */ from_html(` <span> </span> `, 1);
+var root$8 = /* @__PURE__ */ from_html(` <span> </span> `, 1);
 var root_1$4 = /* @__PURE__ */ from_html(`<span aria-hidden="true">›</span>`);
 var root_2$4 = /* @__PURE__ */ from_html(`<button><!> <span class="min-w-0 flex-1"><b> </b> <span><!></span></span> <!></button>`);
 function StartB($$anchor, $$props) {
@@ -13125,7 +13105,7 @@ function StartB($$anchor, $$props) {
 		append($$anchor, text("Matches need a connection."));
 	};
 	var consequent_2 = ($$anchor) => {
-		var fragment_1 = root$7();
+		var fragment_1 = root$8();
 		var text_2 = first_child(fragment_1);
 		var span_2 = sibling(text_2);
 		var text_3 = only_child(span_2);
@@ -13186,7 +13166,7 @@ function StartB($$anchor, $$props) {
 }
 delegate(["click"]);
 
-var root$6 = /* @__PURE__ */ from_html(`<div><!></div>`);
+var root$7 = /* @__PURE__ */ from_html(`<div><!></div>`);
 var root_1$3 = /* @__PURE__ */ from_html(`<button class="flex min-h-11 w-full items-center justify-between gap-2 border-t border-gray-200 text-left text-sm dark:border-gray-700"><span class="truncate"> </span> <span> </span></button>`);
 var root_2$3 = /* @__PURE__ */ from_html(`<details><summary class="cursor-pointer py-4"><b> </b> <span>wait for others</span></summary> <!></details>`);
 var root_3$3 = /* @__PURE__ */ from_html(`<section class="mt-8"><h2 class="text-lg font-bold">Continue</h2> <!> <!> <!></section>`);
@@ -13207,7 +13187,7 @@ function StartC($$anchor, $$props) {
 			each(node_1, 25, () => get(wanted), ({ match, state }) => match.code, ($$anchor, $$item) => {
 				let match = () => get($$item).match;
 				let state = () => get($$item).state;
-				var div = root$6();
+				var div = root$7();
 				var node_2 = child(div);
 				row(node_2, match, state);
 				reset(div);
@@ -13377,7 +13357,7 @@ function StartC($$anchor, $$props) {
 }
 delegate(["click"]);
 
-var root$5 = /* @__PURE__ */ from_html(`<p>7 h 12 min left</p>`);
+var root$6 = /* @__PURE__ */ from_html(`<p>7 h 12 min left</p>`);
 var root_1$2 = /* @__PURE__ */ from_html(`<p>Today's Levels need a connection. A new game always works.</p>`);
 var root_2$2 = /* @__PURE__ */ from_html(`<span class="text-sm"><!></span>`);
 var root_3$2 = /* @__PURE__ */ from_html(`<span> </span><span class="text-right"> </span>`, 1);
@@ -13402,7 +13382,7 @@ function StartPage($$anchor, $$props) {
 		var div = child(section);
 		var node = sibling(child(div), 2);
 		var consequent = ($$anchor) => {
-			var p = root$5();
+			var p = root$6();
 			template_effect(() => set_class(p, 1, `text-sm text-gray-600 dark:text-gray-400`));
 			append($$anchor, p);
 		};
@@ -13801,11 +13781,11 @@ function StartPage($$anchor, $$props) {
 }
 delegate(["click"]);
 
-var root$4 = /* @__PURE__ */ from_html(`<main class="p-4 text-center dark:text-white"><!> <div class="mt-12 flex justify-center opacity-60"><!></div> <h1 class="mt-4 text-3xl font-bold"> </h1> <p> </p> <p class="mt-6"> </p> <div class="mt-4 space-y-3"><button>New Match</button> <button>Home</button></div></main>`);
+var root$5 = /* @__PURE__ */ from_html(`<main class="p-4 text-center dark:text-white"><!> <div class="mt-12 flex justify-center opacity-60"><!></div> <h1 class="mt-4 text-3xl font-bold"> </h1> <p> </p> <p class="mt-6"> </p> <div class="mt-4 space-y-3"><button>New Match</button> <button>Home</button></div></main>`);
 function TooLate($$anchor, $$props) {
 	push($$props, true);
 	const $$d = /* @__PURE__ */ user_derived(() => $$props.match.removed.includes("Lemon Otter") ? ["You cannot join this Match", `${$$props.match.creator} took you out of it.`] : $$props.match.state === "closed" ? ["This Invite is closed", "Nobody started the Match in time."] : $$props.match.state === "open" ? ["This Match is full", "If somebody leaves before it starts, you can still join here."] : ["This Match has started", `${list($$props.match.people.map(({ name }) => name))} are playing already.`]), $$array = /* @__PURE__ */ user_derived(() => to_array(get($$d), 2)), title = /* @__PURE__ */ user_derived(() => get($$array)[0]), text = /* @__PURE__ */ user_derived(() => get($$array)[1]);
-	var main = root$4();
+	var main = root$5();
 	var node = child(main);
 	Logo(node, {});
 	var div = sibling(node, 2);
@@ -13843,11 +13823,11 @@ function TooLate($$anchor, $$props) {
 }
 delegate(["click"]);
 
-var root$3 = /* @__PURE__ */ from_html(`<div class="fixed inset-0 z-50 overflow-y-auto bg-black/50 dark:bg-black/70"><div class="grid min-h-full place-content-center p-4"><div role="dialog" aria-modal="true" class="content w-[min(28rem,100vw-2rem)] rounded-xl bg-yellow-50 text-center shadow-2xl dark:bg-gray-800 dark:text-white svelte-1knpjuw"><div class="p-6"><!></div></div></div></div>`);
+var root$4 = /* @__PURE__ */ from_html(`<div class="fixed inset-0 z-50 overflow-y-auto bg-black/50 dark:bg-black/70"><div class="grid min-h-full place-content-center p-4"><div role="dialog" aria-modal="true" class="content w-[min(28rem,100vw-2rem)] rounded-xl bg-yellow-50 text-center shadow-2xl dark:bg-gray-800 dark:text-white svelte-1knpjuw"><div class="p-6"><!></div></div></div></div>`);
 function Dialog($$anchor, $$props) {
 	push($$props, true);
 	let height = /* @__PURE__ */ state(0);
-	var div = root$3();
+	var div = root$4();
 	var div_1 = child(div);
 	var div_2 = child(div_1);
 	let styles;
@@ -13868,9 +13848,9 @@ function Dialog($$anchor, $$props) {
 	pop();
 }
 
-var root$2 = /* @__PURE__ */ from_svg(`<svg class="size-5" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"></path><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"></path><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"></path><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"></path></svg>`);
+var root$3 = /* @__PURE__ */ from_svg(`<svg class="size-5" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"></path><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"></path><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"></path><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"></path></svg>`);
 function GoogleLogo($$anchor) {
-	append($$anchor, root$2());
+	append($$anchor, root$3());
 }
 
 var words = (list) => list.split(" ");
@@ -13881,6 +13861,32 @@ function suggestNickname(random = Math.random) {
 	const pick = (list) => list[Math.floor(random() * list.length)];
 	return `${pick(FIRST_WORDS)} ${pick(ANIMALS)} ${10 + Math.floor(random() * 90)}`;
 }
+
+var root$2 = /* @__PURE__ */ from_html(`<input class="mt-2 w-full rounded-lg text-center text-2xl font-bold tracking-[0.3em] uppercase placeholder:text-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:placeholder:text-gray-500" aria-label="Code" aria-describedby="code-help" placeholder="K7RM4P" autocomplete="off" autocapitalize="characters" spellcheck="false"/> <p id="code-help" role="status"> </p>`, 1);
+function CodeForm($$anchor, $$props) {
+	push($$props, true);
+	let code = /* @__PURE__ */ state("");
+	let isUnknown = /* @__PURE__ */ state(false);
+	function check() {
+		const text = get(code).includes("/") ? get(code).replace(/.*\//, "") : get(code);
+		set(code, text.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6), true);
+		set(isUnknown, get(code).length === 6 && !world.enter(get(code)), true);
+	}
+	var fragment = root$2();
+	var input = first_child(fragment);
+	remove_input_defaults(input);
+	var p = sibling(input, 2);
+	var text_1 = only_child(p, true);
+	template_effect(() => {
+		set_class(p, 1, `mt-2 text-sm ${get(isUnknown) ? "font-bold text-red-600 dark:text-red-400" : "text-gray-600 dark:text-gray-400"}`);
+		set_text(text_1, get(isUnknown) ? "There is no Match with this code." : "The 6 characters from the player who made the Match.");
+	});
+	delegated("input", input, check);
+	bind_value(input, () => get(code), ($$value) => set(code, $$value));
+	append($$anchor, fragment);
+	pop();
+}
+delegate(["input"]);
 
 var root$1 = /* @__PURE__ */ from_html(`<p>Google says no? Then open this page in your normal browser, not inside the chat app.</p>`);
 var root_1$1 = /* @__PURE__ */ from_html(`<h2 class="text-xl font-bold">Sign in</h2> <p class="mt-2"> </p> <div class="mt-6 space-y-3"><button><!> Sign in with Google</button> <!> <button>Not now</button></div>`, 1);

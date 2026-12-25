@@ -2,9 +2,8 @@
 <script lang="ts">
 	import { flip } from 'svelte/animate';
 	import { moveTime } from '../utils/motion';
-	import CodeForm from './CodeForm.svelte';
 	import Face from './Face.svelte';
-	import { blue, card, outlined, quiet, wide } from './styles';
+	import { blue, card, outlined, quiet } from './styles';
 	import {
 		isLate,
 		left,
@@ -117,15 +116,19 @@
 			several days.
 		</p>
 	{/each}
-	<section class="mt-8 mb-4">
-		<h2 class="text-lg font-bold">Enter a code</h2>
-		<CodeForm />
-	</section>
 	<div
 		class="sticky bottom-0 -mx-4 mt-auto bg-linear-to-t from-yellow-50 from-80% p-4 pt-8 dark:from-gray-900"
 	>
-		<button class="{wide} {blue} text-lg font-bold" onclick={() => world.newMatch()}>
-			New Match
-		</button>
+		<div class="flex gap-2">
+			<button class="flex-1 rounded-lg px-3 py-3 font-bold {blue}" onclick={() => world.newMatch()}>
+				New Match
+			</button>
+			<button
+				class="flex-1 rounded-lg px-3 py-3 font-bold {outlined}"
+				onclick={() => (world.window = 'code')}
+			>
+				Enter a code
+			</button>
+		</div>
 	</div>
 </main>

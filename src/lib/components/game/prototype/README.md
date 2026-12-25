@@ -8,6 +8,8 @@ Open `starting.html` in a browser. It is one file and needs no server. Everythin
 - **New Match**: A shows every setting, B a list of what is chosen, C one question and a sentence.
 - **Invite**: A is a letter, B has a seat per colour, C is already the page of the Match.
 
+**Chosen**, marked with ✓: B for the start page, B for New Match and A for the Invite. The reasons are in the ticket.
+
 The start page is a copy of the real one from December 2026, with the real `Logo`, `Stars`, `Dialog` and `MonthlyRanking`. The other players, the time and Google are pretended in `world.svelte.ts`, and the situations are in `scenes.ts`. The Symbols are only examples.
 
 To build it again: `bun run vite build --config src/lib/components/game/prototype/vite.config.ts`, then copy `dist/index.html` to `starting.html`.
