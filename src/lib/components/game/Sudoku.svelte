@@ -45,6 +45,7 @@ The board of the game that the page chose, with everything around it. `level` is
 
 	function closeTutorial() {
 		showTutorial = false;
+		game.updateInteraction();
 		localStorage.setItem('tutorial-completed', 'true');
 	}
 
@@ -80,6 +81,7 @@ The board of the game that the page chose, with everything around it. `level` is
 	}
 
 	function toggleGuessMode() {
+		game.updateInteraction();
 		isGuess = !isGuess;
 	}
 
@@ -193,6 +195,7 @@ The board of the game that the page chose, with everything around it. `level` is
 		{selectedCell}
 		{highlightedNumber}
 		{glow}
+		hints={showTutorial ? [] : game.hints}
 		onKeydown={handleKeydown}
 		onCellClick={handleCellClick}
 		onToggleGuess={toggleGuessMode}

@@ -6,6 +6,7 @@ A small sudoku game for the browser. It works offline and can be installed on yo
 
 - Boards from 2×2 to 9×9, with a tutorial for beginners
 - Pencil marks, statistics and dark mode
+- Hints when you are stuck: the cells where only one number fits blink after 10 seconds
 - Greek or Japanese letters, shapes and holiday pictures in place of the numbers
 - Share a board with a friend and compare your stars and time
 - Four new boards every day, with Leaderboards and a Monthly Ranking
