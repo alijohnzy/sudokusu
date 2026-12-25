@@ -146,6 +146,6 @@ date at the end too. A site with a backend says more, see src/env.ts.
 		{#if !PUBLIC_CONVEX_URL}
 			Accounts and leaderboards are planned. Before they open, this page will say what they keep.
 		{/if}
-		This page was last changed on 24 December 2026.
+		This page was last changed on 25 December 2026.
 	</p>
 </TextPage>
