@@ -94,7 +94,7 @@ What the next Match is like. Everything is chosen already, and a line opens its 
 				choices: [false, true].map((hasHints) => ({
 					name: hintsName(hasHints),
 					text: hasHints
-						? 'When you are stuck, cells with only one possible number blink'
+						? 'When you are stuck, a cell with only one possible number blinks'
 						: 'Nobody gets help from the game',
 					change: { hasHints }
 				}))

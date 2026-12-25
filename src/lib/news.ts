@@ -59,7 +59,7 @@ const RELEASES = [
 			]
 		: [],
 	[
-		['Stuck?', 'Do nothing for 10 seconds, and the cells where only one number fits will blink.'],
+		['Stuck?', 'Do nothing for 10 seconds, and a cell where only one number fits will blink.'],
 		[
 			'Pencil',
 			'The "?" key is now a pencil. A double tap still works too, but only on one and the same cell.'
@@ -79,7 +79,7 @@ const RELEASES = [
 		? [
 				[
 					'Hints in a Match',
-					'Turn them on when you create one. Whoever is stuck in their Turn sees cells blink.'
+					'Turn them on when you create one. Whoever is stuck in their Turn sees a cell blink.'
 				]
 			]
 		: [],

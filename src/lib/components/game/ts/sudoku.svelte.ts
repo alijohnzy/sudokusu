@@ -54,14 +54,13 @@ export class SudokuGame {
 	remainingNumbers = new SvelteMap<number, number>();
 	boxSize = $derived(this.getBoxSize());
 	private isStuck = $state(false);
-	/** Every cell where only one number fits, and none until the player seems to be stuck */
-	hints = $derived(
-		this.isStuck
-			? [...this.sudoku.values()].filter(
-					(cell) => !cell.isFixed && this.getUsedNumbers(cell).size === this.size - 1
-				)
-			: []
-	);
+	/** The first cell where only one number fits, or null until the player seems to be stuck */
+	hint = $derived.by(() => {
+		if (!this.isStuck) return null;
+		const isCertain = (cell: SudokuCell) =>
+			!cell.isFixed && this.getUsedNumbers(cell).size === this.size - 1;
+		return [...this.sudoku.values()].find(isCertain) ?? null;
+	});
 	/** When it was last saved, by the device's date. Only good for putting games in order. */
 	playedAt = 0;
 	/** The time of the place that the account has */

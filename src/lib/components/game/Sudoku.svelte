@@ -195,7 +195,7 @@ The board of the game that the page chose, with everything around it. `level` is
 		{selectedCell}
 		{highlightedNumber}
 		{glow}
-		hints={showTutorial ? [] : game.hints}
+		hint={showTutorial ? null : game.hint}
 		onKeydown={handleKeydown}
 		onCellClick={handleCellClick}
 		onToggleGuess={toggleGuessMode}

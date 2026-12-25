@@ -572,12 +572,12 @@ export class MatchGame {
 		if (!this.settings.hasHints || !this.isNow || !this.isMyTurn || !canPlay) return;
 		return watchStuck((isStuck) => (this.#isStuck = isStuck));
 	};
-	/** The cells that blink: those where only one number fits, and that the player can fill now */
-	hints = $derived.by(() => {
-		if (!this.#isStuck) return [];
+	/** The cell that blinks: the first where only one number fits, and that the player can fill now */
+	hint = $derived.by(() => {
+		if (!this.#isStuck) return null;
 		const { now, second } = this;
 		const isNext = (cell: number) => (now.second === null ? cell !== second : cell === now.second);
-		return this.cells.filter(({ index }) => isNext(index) && isCertain(now, index));
+		return this.cells.find(({ index }) => isNext(index) && isCertain(now, index)) ?? null;
 	});
 
 	// What the board shows

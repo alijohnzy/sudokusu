@@ -57,12 +57,12 @@ export class Tips {
 
 	/** What the player can do now, with the most important first */
 	#own = $derived.by(() => {
-		const { isMyTurn, isMarking, mine, now, hints } = this.game;
+		const { isMyTurn, isMarking, mine, now, hint } = this.game;
 		const tips: TipName[] = [];
 		if (isMarking) tips.push(now.hasOpenMarks ? 'open' : 'secret');
 		if (isMyTurn) tips.push('turn');
 		if (isMyTurn && (hasExtraMove(mine) || now.second !== null)) tips.push('extra');
-		if (hints.length) tips.push('hints');
+		if (hint) tips.push('hints');
 		return tips.find(this.#isNew) ?? null;
 	});
 	#isNew = (name: TipName) => !this.#read.includes(name);

@@ -348,7 +348,7 @@ test('Open Pencil Marks take a Turn, and the next one has to be a number', async
 	await expect(marksKey(ada.page)).toBeEnabled();
 });
 
-test('with Hints, the certain cells blink for a stuck player in their own Turn', async ({
+test('with Hints, a certain cell blinks for a stuck player in their own Turn', async ({
 	browser
 }) => {
 	const { players } = await startMatch(browser, { Size: '6×6', Hints: 'On', hasClocks: true });
@@ -363,18 +363,18 @@ test('with Hints, the certain cells blink for a stuck player in their own Turn',
 	await wait(8000);
 	expect(await hints(ada.page)).toEqual([]);
 	await wait(2500);
-	expect(await hints(ada.page)).toEqual(certain);
+	expect(await hints(ada.page)).toEqual([certain[0]]);
 	await expect(cells(ada.page).nth(certain[0])).toHaveAccessibleName(/, only one number fits$/);
 	expect(await hints(ben.page)).toEqual([]);
 
-	// The next tap ends them, and nothing blinks behind a window
+	// The next tap ends it, and nothing blinks behind a window
 	await press(ada.page, 'Menu');
 	expect(await hints(ada.page)).toEqual([]);
 	await wait(11_000);
 	expect(await hints(ada.page)).toEqual([]);
 	await press(ada.page, 'Close');
 	await wait(11_000);
-	expect(await hints(ada.page)).toEqual(certain);
+	expect(await hints(ada.page)).toEqual([certain[0]]);
 
 	// Ben did nothing all the time, but his Turn has only just begun
 	const other = quietCells(shown).find((cell) => !certain.includes(cell))!;
@@ -384,22 +384,22 @@ test('with Hints, the certain cells blink for a stuck player in their own Turn',
 	const next = certainIn(await readBoard(ben.page));
 	expect(next).toEqual(expect.arrayContaining(certain));
 	await wait(10_500);
-	expect(await hints(ben.page)).toEqual(next);
+	expect(await hints(ben.page)).toEqual([next[0]]);
 	expect(await hints(ada.page)).toEqual([]);
 });
 
-test('during an Extra Move, only cells that can be next blink', async ({ browser }) => {
+test('during an Extra Move, only a cell that can be next blinks', async ({ browser }) => {
 	const { players } = await startMatch(browser, { Size: '6×6', Hints: 'On', hasClocks: true });
 	const [ada] = players;
 	await goOn(players, 4);
 	await findCertain(players, 2);
 	const shown = await readBoard(ada.page);
-	const [second, ...others] = certainIn(shown);
-	const first = quietCells(shown).find((cell) => cell !== second && !others.includes(cell))!;
+	const [second, other, ...others] = certainIn(shown);
+	const first = quietCells(shown).find((cell) => ![second, other, ...others].includes(cell))!;
 	await extraMove(ada.page).click();
 	await cells(ada.page).nth(second).click();
 	await ada.page.clock.fastForward(10_500);
-	expect(await hints(ada.page)).toEqual(others);
+	expect(await hints(ada.page)).toEqual([other]);
 	await play(ada.page, first, shown.solution[first]);
 	await expect(enter(ada.page)).toHaveText('Pick a number');
 	await ada.page.clock.fastForward(10_500);
