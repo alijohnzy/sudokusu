@@ -58,8 +58,10 @@ const COLOUR = 'match-colour';
 
 export function lastSettings(): MatchSettings {
 	const saved = JSON.parse(localStorage.getItem(SETTINGS) ?? 'null');
-	// A kind or Symbols from a newer version of the game
-	return saved && areSettings(saved) ? saved : { ...FIRST_SETTINGS };
+	// An older version of the game did not have every choice
+	const settings = { ...FIRST_SETTINGS, ...saved };
+	// A kind or Symbols from a newer one
+	return areSettings(settings) ? settings : { ...FIRST_SETTINGS };
 }
 
 function lastColour(): number | undefined {

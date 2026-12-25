@@ -133,6 +133,11 @@ export function canBe({ size, cells, wrong }: Match, cell: number, number: numbe
 	return !isUsed && !wrong[cell].includes(number);
 }
 
+/** Whether only one number can go into a cell, as far as everybody can see */
+export const isCertain = (match: Match, cell: number): boolean =>
+	Array.from({ length: match.size }, (_, i) => canBe(match, cell, i + 1)).filter(Boolean).length ===
+	1;
+
 export const hasExtraMove = ({ towardsExtraMove }: Standing) => towardsExtraMove >= EXTRA_MOVE;
 
 /**

@@ -68,14 +68,23 @@ export const livesName = (lives: number) => countName(lives, 'Life', 'Lives');
 
 export const marksName = (hasOpenMarks: boolean) => (hasOpenMarks ? 'Open' : 'Secret');
 
+export const hintsName = (hasHints = false) => (hasHints ? 'On' : 'Off');
+
 export const symbolsName = (symbols: MatchSettings['symbols']) =>
 	symbols ? SYMBOLS[symbols].name : 'Numbers';
 
 /** All settings that are not in the name of the Match */
-export const factsOf = ({ lives, symbols, hasOpenMarks, seconds }: MatchSettings): string[] => [
+export const factsOf = ({
+	lives,
+	symbols,
+	hasOpenMarks,
+	hasHints,
+	seconds
+}: MatchSettings): string[] => [
 	...(lives ? [livesName(lives)] : []),
 	symbolsName(symbols),
 	`${marksName(hasOpenMarks)} Pencil Marks`,
+	...(hasHints ? ['Hints'] : []),
 	`${timeName(seconds)} per Turn`
 ];
 

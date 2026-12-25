@@ -5,6 +5,7 @@ import { endOf, readDaily } from '#lib/rules/daily.ts';
 import type { Level, LevelPath } from '#lib/rules/level.ts';
 import { cutToTenths } from '#lib/rules/result.ts';
 import type { SymbolSet } from '#lib/rules/symbols.ts';
+import { STUCK } from '../utils/stuck.ts';
 import { gameEntry, levelEntry, save, type Entry } from './indexedDB';
 import type { Player } from './player.svelte';
 import type {
@@ -21,8 +22,6 @@ import type {
 const TICK = 100;
 /** Without an update for this long, the device was asleep */
 const ASLEEP = 10_000;
-/** After this long without a tap or key, a player may be stuck, in milliseconds */
-const STUCK = 10_000;
 
 /**
  * Real time in whole milliseconds, which ignores changes to the device's date.

@@ -74,6 +74,14 @@ const RELEASES = [
 				['Played with', 'See everyone you have played with, and who finished ahead more often.'],
 				['Finished Matches', 'Watch a Match again for 30 days. You find both under "Matches".']
 			]
+		: [],
+	PUBLIC_CONVEX_URL
+		? [
+				[
+					'Hints in a Match',
+					'Turn them on when you create one. Whoever is stuck in their Turn sees cells blink.'
+				]
+			]
 		: []
 ];
 

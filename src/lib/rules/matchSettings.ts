@@ -25,6 +25,8 @@ export interface MatchSettings extends MatchRules {
 	seconds: number;
 	/** Null for numbers */
 	symbols: SymbolSet | null;
+	/** Missing in Matches from before there was this choice. They have none. */
+	hasHints?: boolean;
 }
 
 /** For the first Match of a player */
@@ -34,14 +36,15 @@ export const FIRST_SETTINGS: MatchSettings = {
 	lives: null,
 	hasOpenMarks: false,
 	seconds: DAY,
-	symbols: null
+	symbols: null,
+	hasHints: false
 };
 
 /** Whether all of this can be chosen, and goes together */
-export function areSettings(
-	settings: Record<keyof MatchSettings, unknown>
-): settings is MatchSettings {
-	const { kind, size, lives, hasOpenMarks, seconds, symbols } = settings;
+export function areSettings(settings: {
+	[name in keyof MatchSettings]: unknown;
+}): settings is MatchSettings {
+	const { kind, size, lives, hasOpenMarks, seconds, symbols, hasHints = false } = settings;
 	const isOneOf = (choices: readonly unknown[], choice: unknown) => choices.includes(choice);
 	return (
 		isOneOf(Object.keys(KINDS), kind) &&
@@ -49,6 +52,7 @@ export function areSettings(
 		isOneOf(MATCH_SIZES, size) &&
 		isOneOf(TURN_TIMES, seconds) &&
 		typeof hasOpenMarks === 'boolean' &&
+		typeof hasHints === 'boolean' &&
 		(symbols === null || isSymbolSet(symbols))
 	);
 }

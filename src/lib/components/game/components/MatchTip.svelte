@@ -38,6 +38,8 @@ and is two lines high at most, so nothing moves. A tap leads to all rules.
 		<b>Pencil Marks.</b> Only you see them, and they are free at any time.
 	{:else if name === 'open'}
 		<b>Open Pencil Marks</b> take your Turn, and everyone sees them. Next time, enter a number.
+	{:else if name === 'hints'}
+		<b>Hints.</b> Only one number fits in the cells that blink. They stop with your next tap.
 	{:else if name === 'combo'}
 		<b>Combo.</b> The last empty cell of a row, column or box opens by itself. Each one is a point.
 	{:else if name === 'mistake'}

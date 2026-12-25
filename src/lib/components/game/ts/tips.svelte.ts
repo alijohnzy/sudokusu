@@ -4,7 +4,7 @@ import { hasExtraMove } from '#lib/rules/match.ts';
 import type { MatchGame } from './matchGame.svelte.ts';
 
 export type TipName =
-	'turn' | 'extra' | 'open' | 'secret' | 'combo' | 'mistake' | 'symbols' | 'order';
+	'turn' | 'extra' | 'open' | 'secret' | 'hints' | 'combo' | 'mistake' | 'symbols' | 'order';
 
 /** The part of the screen that a tip is about */
 type TipTarget = 'board' | 'extra move' | 'marks' | 'numbers' | 'players';
@@ -57,11 +57,12 @@ export class Tips {
 
 	/** What the player can do now, with the most important first */
 	#own = $derived.by(() => {
-		const { isMyTurn, isMarking, mine, now } = this.game;
+		const { isMyTurn, isMarking, mine, now, hints } = this.game;
 		const tips: TipName[] = [];
 		if (isMarking) tips.push(now.hasOpenMarks ? 'open' : 'secret');
 		if (isMyTurn) tips.push('turn');
 		if (isMyTurn && (hasExtraMove(mine) || now.second !== null)) tips.push('extra');
+		if (hints.length) tips.push('hints');
 		return tips.find(this.#isNew) ?? null;
 	});
 	#isNew = (name: TipName) => !this.#read.includes(name);
@@ -150,6 +151,7 @@ export class Tips {
 		const { game } = this;
 		switch (this.shown) {
 			case 'turn':
+			case 'hints':
 				return 'board';
 			case 'extra':
 				return game.isPickingSecond || game.second !== null || game.now.second !== null

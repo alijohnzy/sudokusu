@@ -3,7 +3,9 @@ import {
 	askBackend,
 	enter,
 	extraMove,
+	findCertain,
 	goOn,
+	hints,
 	line,
 	marksKey,
 	mistakeIn,
@@ -136,6 +138,39 @@ test('the tip about the Extra Move goes along through all steps', async ({ page,
 	await expect(news(ada.page)).not.toContainText('Right!');
 });
 
+test('the tip about Hints comes with the first ones that blink', async ({ page, browser }) => {
+	const { players } = await startMatch(browser, {
+		page,
+		Size: '6×6',
+		Hints: 'On',
+		hasTips: ['turn', 'hints'],
+		hasClocks: true
+	});
+	const [ada, ben] = players;
+	await ada.page.setViewportSize(SMALL);
+	const top = await boardTop(ada.page);
+	// How to play is more important
+	await ada.page.clock.fastForward(11_000);
+	await expect(tip(ada.page)).toContainText('Your Turn.');
+	await goOn([ada]);
+	await goOn([ben]);
+
+	await expect(news(ada.page)).toContainText('+1. Your Turn.');
+	await findCertain(players);
+	await ada.page.clock.fastForward(11_000);
+	await expect(tip(ada.page)).toHaveText(
+		'Hints. Only one number fits in the cells that blink. They stop with your next tap.'
+	);
+	expect(await boardTop(ada.page)).toBe(top);
+	await ada.page.clock.fastForward(3000);
+	await tip(ada.page).click();
+	await expect(rules(ada.page)).toBeVisible();
+	await press(ada.page, 'Close');
+	await ada.page.clock.fastForward(11_000);
+	expect((await hints(ada.page)).length).toBeGreaterThan(0);
+	await expect(tip(ada.page)).toHaveCount(0);
+});
+
 test('the Recap comes before all tips, also about what it shows', async ({ page, browser }) => {
 	const { players, path } = await startMatch(browser, { page, Size: '6×6', hasTips: true });
 	const [ada, ben] = players;
@@ -191,7 +226,13 @@ test('"How a Match works" has only the rules of this Match', async ({ page, brow
 	await press(page, 'Close');
 	await expect(rules(page)).toBeHidden();
 
-	const choices = { Kind: 'Survival', 'Pencil Marks': 'Open', Symbols: 'Greek', Time: '5 minutes' };
+	const choices = {
+		Kind: 'Survival',
+		'Pencil Marks': 'Open',
+		Hints: 'On',
+		Symbols: 'Greek',
+		Time: '5 minutes'
+	};
 	await page.goto(await createMatch(ada, choices));
 	await press(page, link);
 	await expect(names).toHaveText([
@@ -201,6 +242,7 @@ test('"How a Match works" has only the rules of this Match', async ({ page, brow
 		'Combo',
 		'Extra Move',
 		'Open Pencil Marks',
+		'Hints',
 		'Greek letters',
 		'Time'
 	]);

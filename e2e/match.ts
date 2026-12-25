@@ -30,16 +30,19 @@ export const extraMove = (page: Page) =>
 export const enter = (page: Page) => page.locator('[data-area="keys"] button').last();
 
 /** Tips take the place of the news, so only their own tests want them. Call this before the page opens. */
-const knowsTips = (page: Page) =>
-	page.addInitScript(() => {
-		const all = ['turn', 'extra', 'open', 'secret', 'combo', 'mistake', 'symbols', 'order'];
-		localStorage.setItem('match-tips', JSON.stringify(all));
-	});
+const knowsTips = (page: Page, except: string[]) =>
+	page.addInitScript((except) => {
+		const all = 'turn extra open secret hints combo mistake symbols order'.split(' ');
+		localStorage.setItem('match-tips', JSON.stringify(all.filter((tip) => !except.includes(tip))));
+	}, except);
 
 interface Start {
 	count?: number;
 	page?: Page;
-	hasTips?: boolean;
+	/** Or only these tips */
+	hasTips?: boolean | string[];
+	/** Whether the test wants to move the clocks of the players on */
+	hasClocks?: boolean;
 	/** What the Creator chooses, by the name of the line */
 	[name: string]: unknown;
 }
@@ -47,12 +50,13 @@ interface Start {
 /** Starts a Match. The players come back in the order of the first Round. */
 export async function startMatch(
 	browser: Browser,
-	{ count = 2, page, hasTips = false, ...choices }: Start = {}
+	{ count = 2, page, hasTips = false, hasClocks = false, ...choices }: Start = {}
 ) {
 	const players = await Promise.all(
 		Array.from({ length: count }, async (_, i) => {
 			const own = (i === 0 && page) || (await newPage(browser));
-			if (!hasTips) await knowsTips(own);
+			if (hasTips !== true) await knowsTips(own, hasTips || []);
+			if (hasClocks) await own.clock.install();
 			return newPlayer(browser, own);
 		})
 	);
@@ -95,6 +99,13 @@ export const possibleIn = ({ size, now }: Shown, cell: number) => {
 	const near = groupsOf(size, cell).flatMap((group) => group.map((i) => now[i]));
 	return Array.from({ length: size }, (_, i) => i + 1).filter((number) => !near.includes(number));
 };
+export const certainIn = (shown: Shown) =>
+	emptyIn(shown).filter((cell) => possibleIn(shown, cell).length === 1);
+/** The cells that blink */
+export const hints = (page: Page) =>
+	cells(page).evaluateAll((all) =>
+		all.flatMap((cell, i) => (cell.querySelector('.hint') ? [i] : []))
+	);
 /** An empty cell, but not the one of the last Mistake, with a wrong number that is possible there */
 export function mistakeIn(shown: Shown, last = -1): { cell: number; number: number } {
 	for (const cell of emptyIn(shown).filter((cell) => cell !== last)) {
@@ -133,4 +144,10 @@ export async function goOn(players: Player[], turns = 1, isCorrect = true): Prom
 		filled.push(cell);
 	}
 	return filled;
+}
+
+/** Not every board starts with a certain cell. Everyone plays until there are this many of them. */
+export async function findCertain(players: Player[], count = 1): Promise<void> {
+	while (certainIn(await readBoard(players[0].page)).length < count)
+		await goOn(players, players.length);
 }

@@ -94,9 +94,10 @@ test('the settings of the last Match are chosen already', async ({ page, browser
 		Size: '6×6',
 		'Time per Turn': '3 days',
 		'Pencil Marks': 'Open',
+		Hints: 'On',
 		Symbols: 'Greek'
 	});
-	const facts = '3 Lives · Greek · Open Pencil Marks · 3 days per Turn';
+	const facts = '3 Lives · Greek · Open Pencil Marks · Hints · 3 days per Turn';
 	await expect(page.getByText('6×6 Survival')).toBeVisible();
 	await expect(page.getByText(facts)).toBeVisible();
 	await expect(page.getByText('1 of 4')).toBeVisible();
@@ -111,6 +112,17 @@ test('the settings of the last Match are chosen already', async ({ page, browser
 	await press(page, 'Create');
 	await expect(page.getByText('6×6 Score Match')).toBeVisible();
 	await expect(page.getByText(facts.replace('3 Lives · ', ''))).toBeVisible();
+
+	// Older versions of the game had no Hints to choose
+	await page.evaluate(() => {
+		const { hasHints, ...older } = JSON.parse(localStorage.getItem('match-settings')!);
+		if (hasHints) localStorage.setItem('match-settings', JSON.stringify(older));
+	});
+	await page.goto('/match/new');
+	await expect(line(page, 'Hints')).toContainText('Off');
+	await expect(line(page, 'Symbols')).toContainText('Greek');
+	await line(page, 'Hints').click();
+	await expect(button(page, /^Off/)).toHaveAttribute('aria-pressed', 'true');
 });
 
 /** Stands in for Google and the backend's part of it, see sign-in.test.ts */

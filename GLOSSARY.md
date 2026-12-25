@@ -121,7 +121,7 @@ A wrong number entered in a cell. Entering the number already showing there agai
 _Avoid_: Error, wrong guess
 
 **Hint**:
-The blinking of every cell where only one number fits, by its row, column and box together, after a player did nothing for 10 seconds. There are none in a Match.
+The blinking of every cell where only one number fits, by its row, column and box together, after a player did nothing for 10 seconds. A Match has none unless its Creator chose them. Then only whoever has the Turn sees them, and a number that is known to be wrong in a cell does not count as fitting.
 _Avoid_: Help, tip, clue, Givens
 
 **Stars**:

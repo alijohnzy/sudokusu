@@ -4,7 +4,8 @@ Shows one rule of a Match as a small moving picture. Without movement, it is how
 Says nothing to a screen reader, because the text next to it says the same.
 -->
 <script lang="ts" module>
-	export type Rule = 'turns' | 'score' | 'lives' | 'combo' | 'extra' | 'marks' | 'symbols' | 'time';
+	export type Rule =
+		'turns' | 'score' | 'lives' | 'combo' | 'extra' | 'marks' | 'hints' | 'symbols' | 'time';
 </script>
 
 <script lang="ts">
@@ -83,6 +84,13 @@ Says nothing to a screen reader, because the text next to it says the same.
 			</span>
 			<span class="given"><Sign number={5} {symbols} isPlain /></span>
 		</div>
+	{:else if rule === 'hints'}
+		<div class="cells" style:--columns="4">
+			<span class="given"><Sign number={2} {symbols} isPlain /></span>
+			<span><span class="hint bg-violet-300 dark:bg-violet-800"></span></span>
+			<span class="given"><Sign number={5} {symbols} isPlain /></span>
+			<span></span>
+		</div>
 	{:else if rule === 'symbols'}
 		<div class="cells" style:--columns={BOX[size].width}>
 			{#each { length: size }, i (i)}
@@ -157,6 +165,10 @@ Says nothing to a screen reader, because the text next to it says the same.
 	.cells > span > span {
 		display: grid;
 		place-items: center;
+	}
+	.hint {
+		width: 100%;
+		height: 100%;
 	}
 	.crossed {
 		position: relative;
@@ -253,6 +265,9 @@ Says nothing to a screen reader, because the text next to it says the same.
 		[data-at='4'] {
 			animation-name: fourth;
 		}
+		.hint {
+			animation: blink 6s ease-in-out infinite;
+		}
 		.lost[data-at] {
 			animation-name: lose;
 		}
@@ -341,6 +356,19 @@ Says nothing to a screen reader, because the text next to it says the same.
 			opacity: 0.25;
 		}
 		100% {
+			opacity: 1;
+		}
+	}
+	@keyframes blink {
+		0%,
+		20%,
+		34%,
+		48%,
+		to {
+			opacity: 0;
+		}
+		27%,
+		41% {
 			opacity: 1;
 		}
 	}

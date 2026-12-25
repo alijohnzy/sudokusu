@@ -18,7 +18,7 @@ What the next Match is like. Everything is chosen already, and a line opens its 
 	} from '#lib/rules/matchSettings.ts';
 	import { SYMBOL_SETS } from '#lib/rules/symbols.ts';
 	import { NewMatch } from '../ts/match.svelte.ts';
-	import { livesName, marksName, symbolsName, timeName } from '../utils/matchWords.ts';
+	import { hintsName, livesName, marksName, symbolsName, timeName } from '../utils/matchWords.ts';
 	import { moveTime } from '../utils/motion';
 	import { change, open, travel } from '../utils/travel';
 	import { Wish } from '../utils/wish.svelte.ts';
@@ -44,7 +44,7 @@ What the next Match is like. Everything is chosen already, and a line opens its 
 	}
 	const livesIn = (kind: MatchKind): readonly (number | null)[] => KINDS[kind].lives;
 	const lines = $derived.by(() => {
-		const { kind, lives, size, seconds, hasOpenMarks, symbols } = settings;
+		const { kind, lives, size, seconds, hasOpenMarks, hasHints, symbols } = settings;
 		const all: { label: string; value: string; choices: Choice[] }[] = [
 			{
 				label: 'Kind',
@@ -86,6 +86,17 @@ What the next Match is like. Everything is chosen already, and a line opens its 
 					name: marksName(hasOpenMarks),
 					text: hasOpenMarks ? 'Everyone sees them, and they take a Turn' : 'Only you see yours',
 					change: { hasOpenMarks }
+				}))
+			},
+			{
+				label: 'Hints',
+				value: hintsName(hasHints),
+				choices: [false, true].map((hasHints) => ({
+					name: hintsName(hasHints),
+					text: hasHints
+						? 'When you are stuck, cells with only one possible number blink'
+						: 'Nobody gets help from the game',
+					change: { hasHints }
 				}))
 			},
 			{
