@@ -129,5 +129,7 @@ export const DRAWINGS: Record<SymbolSet, Shape[][]> = {
 				cut: true
 			}
 		]
-	]
+	],
+	// Stand-ins, only to count the places
+	easter: Array.from({ length: 9 }, (_, i) => [{ d: `M${i} 2h9v20h-9z` }])
 };

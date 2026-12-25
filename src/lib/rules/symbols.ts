@@ -22,6 +22,10 @@ export const SYMBOLS = {
 			'bauble',
 			'gingerbread'
 		]
+	},
+	easter: {
+		name: 'Easter',
+		signs: ['egg', 'rabbit', 'chick', 'tulip', 'basket', 'carrot', 'lamb', 'butterfly', 'nest']
 	}
 } as const satisfies Record<string, { name: string; signs: readonly string[] }>;
 
