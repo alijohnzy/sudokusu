@@ -89,7 +89,7 @@ The playback of what happened in a Match since the player last looked.
 _Avoid_: Replay, history
 
 **Symbols**:
-What a board shows in place of the numbers, such as letters, colours, shapes or holiday pictures. They never change the rules, and everyone on a Level or in a Match sees the same ones.
+What a board shows in place of the numbers, such as letters, shapes or holiday pictures. They never change the rules, and everyone on a Level or in a Match sees the same ones.
 _Avoid_: Theme, skin, design, Game Mode
 
 **Attempt**:
