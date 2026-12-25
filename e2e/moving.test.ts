@@ -211,6 +211,33 @@ test('a game from a very old version arrives', async ({ page }) => {
 	await expect(finishScreen(page)).toBeVisible();
 });
 
+test('a game with Symbols arrives, and nothing that the game does not know', async ({ page }) => {
+	const cell = { x: 1, y: 1, val: 0, solution: 1, isFixed: false, isValid: true };
+	const cells = Array.from({ length: 16 }, (_, i) => {
+		const solution = Number('1234341221434321'[i]);
+		const place = { x: (i % 4) + 1, y: Math.floor(i / 4) + 1, solution };
+		return [i + 1, { ...cell, ...place, ...(i && { val: solution, isFixed: true }) }];
+	});
+	const game = {
+		size: 4,
+		symbols: 'greek',
+		sudoku: cells,
+		remainingNumbers: [1, 2, 3, 4].map((number) => [number, number === 1 ? 1 : 0]),
+		mistakes: { current: 0, total: 0 }
+	};
+	await page.goto(linkWith({ ...game, symbols: 'klingon' }));
+	await readNews(page);
+	await expect(unfinishedGame(page)).toBeHidden();
+
+	await page.goto('about:blank');
+	await page.goto(linkWith(game));
+	await expect(unfinishedGame(page)).toHaveAccessibleName(/^Your 4×4 game with Greek letters/);
+	await unfinishedGame(page).click();
+	await emptyCells(page).click();
+	await page.keyboard.press('1');
+	await expect(finishScreen(page)).toBeVisible();
+});
+
 test('someone new is sent on from the old address', async ({ page }) => {
 	await page.goto(OLD);
 	await expect(page).toHaveURL(`${NEW}/`);

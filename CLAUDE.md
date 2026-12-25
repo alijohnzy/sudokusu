@@ -48,12 +48,12 @@ There are five routes for the game, all with `ssr = false`. Everything they show
 
 - `/` renders `StartPage.svelte`.
 - `/play` renders `Sudoku.svelte` with the normal game, and goes to `/` when there is none.
-- `/classic/[size]/[board]` and `/daily/[day]/[size]` are Levels. They render `LevelPage.svelte`, and `Sudoku.svelte` once the Attempt is started.
+- `/classic/[size]/[[symbols]]/[board]` and `/daily/[day]/[size]` are Levels. They render `LevelPage.svelte`, and `Sudoku.svelte` once the Attempt is started.
 - `/ranking` renders `RankingPage.svelte`, and does not exist without a backend.
 - Change pages with `travel()` (`utils/travel.ts`). It lets the element with `view-transition-name: game` grow or shrink into the one on the other page, and lets taps through meanwhile.
 - The clock starts when a player opens `/play` from the start page, and stays paused after a reload, the Back button, or sharing.
 
-**The rules of the game are plain functions in `src/lib/rules/`**: making and checking boards, the links of Levels, Stars, Nicknames, what a Result has to be like, and how Results are ranked. They know nothing about screens, storage or Svelte, because the server will use them too. Their tests run in Bun without a browser. The words come from `GLOSSARY.md`.
+**The rules of the game are plain functions in `src/lib/rules/`**: making and checking boards, the links of Levels, Symbols and holidays, Stars, Nicknames, what a Result has to be like, and how Results are ranked. They know nothing about screens, storage or Svelte, because the server will use them too. Their tests run in Bun without a browser. The words come from `GLOSSARY.md`.
 
 **`Player` has everything on the device, `SudokuGame` has one board.** Both are classes in `ts/`, shared through context (`ts/index.ts`).
 
@@ -68,6 +68,16 @@ There are five routes for the game, all with `ssr = false`. Everything they show
 - Sharing turns a normal game into a started Level (`player.share`), or adds a Result when it is finished. Without that, opening the own link would give a second Attempt.
 - The first Result stays for good. A Replay (`game.isReplay`) is never saved and changes no statistics.
 - `src/hooks.server.ts` adds the preview for chats, with a picture per Size from `static/preview/`. It never shows the board.
+
+**Symbols** (`rules/symbols.ts`, `symbols/drawings.ts`, `e2e/symbols.test.ts`) take the place of the numbers on the screen. Everything else goes on with 1 to 9: the board, the keys, links and saved games.
+
+- `game.symbols` is the word of a set, or null for numbers. Where something is saved or sent without one, it means numbers.
+- **The word of a set and the order of its signs never change**, because links hold them. The drawings may.
+- `Sign.svelte` shows a number or its picture. Use it wherever a number of the board is on the screen, with `nameOf` for screen readers, because the pictures say nothing to them.
+- Pictures have colours of their own, with others for dark mode, and letters have the colour of the text. A wrong one is red, with the line behind it.
+- They are part of the address (`/classic/9x9/greek/<board>`), so the same board in other Symbols is another Level with its own Leaderboard. Statistics have an entry of their own too, such as `greek-9` (`STATISTICS_KEYS`).
+- The start page remembers the choice for new games (`utils/chosenSymbols.svelte.ts`). A new game from the finish screen or after a reset keeps the Symbols of the old one. 2×2 always has numbers.
+- `rules/holidays.ts` says when the start page suggests a set, by the date of the device, and which Daily Levels have its pictures. For a new holiday, add a set, its drawings and an entry there.
 
 **The game owns the clock**, and it runs exactly while `game.isPaused` is false. Only `resume()`, `pause()` and `togglePause()` change that.
 
@@ -92,8 +102,8 @@ There are five routes for the game, all with `ssr = false`. Everything they show
 
 **Persistence** is in the browser only:
 
-- IndexedDB `sudokusuDB` (`ts/indexedDB.ts`): the game is stored under key `gameState` and the statistics under key `statistics`, both in the `gameState` store. Its time is in `timeState`, together with the playing time of all games. Started Levels are under `started:<path>`, with their time, and Results under `result:<path>`. What the device knows about the account is under `account`, and the boards of Daily Levels are under `board:<path>`. `changeSaved` changes everything except Levels in one step. The `statsState` store is unused. One connection stays open, and every save commits at once: a save made while the page closes is lost if it has to open the database first. For the same reason, save what belongs together with one call of `save`, because a closing page may lose the second one. Values go through `JSON.stringify`, so the `guess` sets are converted to arrays on save and rebuilt as `SvelteSet` in `load`. A new object store needs a higher `DB_VERSION`, and then older versions of the game cannot open the database any more.
-- `localStorage`: `gamemode-size`, `tutorial-completed`, `whats-new`, and `theme` only when the player picked other colours than the device. `sudoku-dark-mode` from older versions means nothing, because the button never worked then.
+- IndexedDB `sudokusuDB` (`ts/indexedDB.ts`): the game is stored under key `gameState` and the statistics under key `statistics`, both in the `gameState` store. Its time is in `timeState`, together with the playing time of all games. Started Levels are under `started:<path>`, with their time, and Results under `result:<path>`. What the device knows about the account is under `account`, and the boards of Daily Levels are under `board:<path>`, with their Symbols under `symbols:<path>`. `changeSaved` changes everything except Levels in one step. The `statsState` store is unused. One connection stays open, and every save commits at once: a save made while the page closes is lost if it has to open the database first. For the same reason, save what belongs together with one call of `save`, because a closing page may lose the second one. Values go through `JSON.stringify`, so the `guess` sets are converted to arrays on save and rebuilt as `SvelteSet` in `load`. A new object store needs a higher `DB_VERSION`, and then older versions of the game cannot open the database any more.
+- `localStorage`: `gamemode-size`, `tutorial-completed`, `whats-new`, `symbols`, `symbols-tried` (the season in which the player last took a suggestion), and `theme` only when the player picked other colours than the device. `sudoku-dark-mode` from older versions means nothing, because the button never worked then.
 
 **Service worker** (`src/service-worker/index.ts`) makes the game open without a connection after one visit.
 
@@ -167,6 +177,7 @@ There are five routes for the game, all with `ssr = false`. Everything they show
 - A day goes from midnight to midnight UTC. A Result counts when it reaches the backend before the end, by the clock of the backend. Afterwards the Leaderboard is final and the board can only be played for fun, which works like a Replay.
 - The address, `/daily/2026-12-24/9x9`, does not hold the board, because nobody may see it before its day. So `levelAt` knows only shared Levels, and `findLevel` finds any Level, in the game and in the backend. The device keeps the Givens under `board:<path>`, to play without a connection.
 - `keepUp` makes the boards for a week ahead and opens the ones of today. It runs at midnight and every hour, and running it again changes nothing. Queries never read the clock: they go by `isOpen`, because Convex would keep giving the old answer.
+- On a holiday, the 6×6 has pictures. `keepUp` notes that in `symbols` when it makes the board, or later as long as its day has not started. Pages from before there were Symbols ask `daily.board`, which answers with the Givens alone, and show numbers.
 - A started Daily Level goes away after 30 days, on the device and in the account. Results stay.
 - The start page asks for the numbers when it opens, and is not live. `account.ask` asks one question and gives up after 5 seconds. `utils/keepAsking.svelte.ts` says when to ask again, for example when a Result has arrived in the account.
 - `utils/day.svelte.ts` has everything on the screen that depends on the time of day.

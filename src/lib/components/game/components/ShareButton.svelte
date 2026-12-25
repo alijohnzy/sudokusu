@@ -16,7 +16,7 @@ Not at the old address, because Levels would be left behind when the player move
 
 	const player = getPlayer();
 	const game = getSudokusuContent();
-	const path = game.path ?? levelPath(game.size as Size, game.givens);
+	const path = game.path ?? levelPath(game.size as Size, game.givens, game.symbols);
 	const isCopied = $derived(wasCopied(path));
 
 	async function share() {

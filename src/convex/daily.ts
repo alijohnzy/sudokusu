@@ -2,6 +2,7 @@
 import { v } from 'convex/values';
 import { makeBoard, type Cells, type Size } from '../lib/rules/board.ts';
 import { addDays, dailyPath, dayOf, keptSince, readDaily } from '../lib/rules/daily.ts';
+import { dailySymbols } from '../lib/rules/holidays.ts';
 import { levelAt, LEVEL_SIZES } from '../lib/rules/level.ts';
 import { monthOf } from '../lib/rules/points.ts';
 import { internal } from './_generated/api';
@@ -27,6 +28,7 @@ export const today = query({
 				v.object({
 					level: v.string(),
 					givens: v.array(v.number()),
+					symbols: v.optional(v.string()),
 					/** How many finished it, and how many of them without a Mistake */
 					players: v.number(),
 					perfect: v.number(),
@@ -53,14 +55,19 @@ export const today = query({
 		const on = (wanted: string) =>
 			open
 				.filter(({ day }) => day === wanted)
-				.map(({ size, givens }) => ({ level: dailyPath(wanted, size as Size), givens }))
+				.map(({ size, givens, symbols }) => ({
+					level: dailyPath(wanted, size as Size),
+					givens,
+					symbols
+				}))
 				.reverse();
 		return {
 			day,
 			levels: await Promise.all(
-				on(day).map(async ({ level, givens }) => ({
+				on(day).map(async ({ level, givens, symbols }) => ({
 					level,
 					givens,
+					symbols,
 					...(await summarize(ctx, level)),
 					place: await findMyPlace(ctx, level)
 				}))
@@ -76,7 +83,20 @@ export const today = query({
 	}
 });
 
-/** The Givens of a Daily Level, or null when there is none or its day has not started */
+/** A Daily Level, or null when there is none or its day has not started */
+export const level = query({
+	args: { level: v.string() },
+	returns: v.union(
+		v.object({ givens: v.array(v.number()), symbols: v.optional(v.string()) }),
+		v.null()
+	),
+	handler: async (ctx, { level }) => {
+		const known = readDaily(level) && (await findLevel(ctx, level));
+		return known ? { givens: known.givens, symbols: known.symbols ?? undefined } : null;
+	}
+});
+
+/** Only its Givens, for pages from before there were Symbols */
 export const board = query({
 	args: { level: v.string() },
 	returns: v.union(v.array(v.number()), v.null()),
@@ -87,6 +107,7 @@ export const board = query({
 interface Level {
 	size: Size;
 	givens: Cells;
+	symbols?: string | null;
 	/** Only for a Daily Level */
 	day?: string;
 }
@@ -96,7 +117,7 @@ export async function findLevel(ctx: QueryCtx, path: string): Promise<Level | nu
 	const daily = readDaily(path);
 	if (!daily) return levelAt(path);
 	const level = await findBoard(ctx, daily.day, daily.size);
-	return level?.isOpen ? { ...daily, givens: level.givens } : null;
+	return level?.isOpen ? { ...daily, givens: level.givens, symbols: level.symbols } : null;
 }
 
 const findBoard = (ctx: QueryCtx, day: string, size: Size) =>
@@ -116,11 +137,13 @@ export const keepUp = internalMutation({
 			const isOpen = i === 0;
 			for (const size of LEVEL_SIZES) {
 				const known = await findBoard(ctx, day, size);
+				const symbols = dailySymbols(day, size) ?? undefined;
 				if (!known) {
 					const { givens } = makeBoard(size);
-					await ctx.db.insert('dailyLevels', { day, size, givens, isOpen });
-				} else if (isOpen && !known.isOpen) {
-					await ctx.db.patch('dailyLevels', known._id, { isOpen });
+					await ctx.db.insert('dailyLevels', { day, size, givens, symbols, isOpen });
+				} else if (!known.isOpen && (isOpen || known.symbols !== symbols)) {
+					// The holiday may be newer than the board, which nobody has seen yet
+					await ctx.db.patch('dailyLevels', known._id, { symbols, isOpen });
 				}
 			}
 		}

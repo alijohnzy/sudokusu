@@ -1,4 +1,5 @@
 import { findSolution, SIZES, type Cells, type Size } from './board.ts';
+import { isSymbolSet, type SymbolSet } from './symbols.ts';
 
 /**
  * The address of a Level. A shared Level has its whole board in there, so the same board is always the
@@ -10,6 +11,8 @@ type ClassicPath = `/classic/${string}/${string}`;
 export interface Level {
 	path: LevelPath;
 	size: Size;
+	/** Null for numbers */
+	symbols: SymbolSet | null;
 	givens: Cells;
 	solution: Cells;
 }
@@ -32,14 +35,15 @@ function lengthFor(size: Size): number {
 	return length;
 }
 
-export function levelPath(size: Size, givens: Cells): LevelPath {
+export function levelPath(size: Size, givens: Cells, symbols: SymbolSet | null = null): LevelPath {
 	let rest = givens.reduce((sum, value) => sum * BigInt(size + 1) + BigInt(value), 0n);
 	let board = '';
 	for (let i = lengthFor(size); i > 0; i--) {
 		board = DIGITS[Number(rest % BASE)] + board;
 		rest /= BASE;
 	}
-	return `/classic/${size}x${size}/${VERSION}${board}`;
+	// The board stays last, so that a link which a chat cuts off is refused
+	return `/classic/${size}x${size}/${symbols ? `${symbols}/` : ''}${VERSION}${board}`;
 }
 
 function readGivens(size: Size, board: string): Cells | null {
@@ -60,7 +64,11 @@ function readGivens(size: Size, board: string): Cells | null {
  * Reads the two parts of a link that say which board it is. Anyone can write a link, so it says
  * when one is `broken`, or `unfair` because nobody could compete on that board.
  */
-export function readLevel(sizeText: string, board: string): Level | 'broken' | 'unfair' {
+export function readLevel(
+	sizeText: string,
+	board: string,
+	symbols: SymbolSet | null = null
+): Level | 'broken' | 'unfair' {
 	const size = LEVEL_SIZES.find((size) => sizeText === `${size}x${size}`);
 	const givens = size && readGivens(size, board);
 	if (!givens) return 'broken';
@@ -68,12 +76,13 @@ export function readLevel(sizeText: string, board: string): Level | 'broken' | '
 	const filled = givens.filter(Boolean).length / givens.length;
 	const solution = filled >= 0.3 && filled <= 0.7 && findSolution(size, givens);
 	if (!solution) return 'unfair';
-	return { path: levelPath(size, givens), size, givens, solution };
+	return { path: levelPath(size, givens, symbols), size, symbols, givens, solution };
 }
 
 /** The shared Level at this address, or null when there is none */
 export function levelAt(path: string): Level | null {
-	const [, mode, size = '', board = ''] = path.split('/');
-	const level = mode === 'classic' && readLevel(size, board);
+	const [, mode, size = '', ...rest] = path.split('/');
+	const symbols = rest.length > 1 && isSymbolSet(rest[0]) ? rest[0] : null;
+	const level = mode === 'classic' && readLevel(size, rest.at(-1)!, symbols);
 	return level && typeof level === 'object' && level.path === path ? level : null;
 }

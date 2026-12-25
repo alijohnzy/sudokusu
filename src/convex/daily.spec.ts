@@ -79,6 +79,44 @@ test('every day has four boards of its own, which stay the same', async () => {
 	expect(await board(backend, levels[0].level)).toEqual(levels[0].givens);
 });
 
+test('on a holiday, one of the boards has its pictures', async () => {
+	const backend = await start('2026-12-23T12:00:00Z');
+	const shown = async (day: string) => {
+		await wait(backend, `${day}T00:00:00Z`);
+		return (await today(backend)).levels.map(({ symbols }) => symbols);
+	};
+	const { levels } = await today(backend);
+	expect(levels.map(({ symbols }) => symbols)).toEqual(Array(4).fill(undefined));
+	for (const day of ['2026-12-24', '2026-12-25', '2026-12-26'])
+		expect(await shown(day)).toEqual([undefined, 'christmas', undefined, undefined]);
+
+	const path = level('2026-12-26', 6);
+	const { givens } = (await today(backend)).levels[1];
+	const ask = (path: string) => backend.query(api.daily.level, { level: path });
+	expect(await ask(path)).toEqual({ givens, symbols: 'christmas' });
+	expect(await ask(level('2026-12-26', 4))).not.toHaveProperty('symbols');
+	expect(await ask(level('2026-12-27', 6))).toBeNull();
+	expect(await ask('/classic/4x4/greek/10439xb0')).toBeNull();
+	// Pages from before there were Symbols show the same board in numbers
+	expect(await board(backend, path)).toEqual(givens);
+
+	expect(await shown('2026-12-27')).toEqual(Array(4).fill(undefined));
+});
+
+test('boards from before a holiday was known get its pictures until their day starts', async () => {
+	const backend = await start('2026-12-24T12:00:00Z');
+	await backend.run(async (ctx) => {
+		for (const { _id } of await ctx.db.query('dailyLevels').collect())
+			await ctx.db.patch('dailyLevels', _id, { symbols: undefined });
+	});
+	const { levels } = await today(backend);
+
+	await wait(backend, '2026-12-24T13:00:00Z');
+	expect((await today(backend)).levels).toEqual(levels);
+	await wait(backend, '2026-12-25T00:00:00Z');
+	expect((await today(backend)).levels[1].symbols).toBe('christmas');
+});
+
 test('nobody sees a board before its day', async () => {
 	const backend = await start();
 	const ada = await join(backend, 'Ada');

@@ -34,6 +34,12 @@ const RELEASES = [
 			'Combos',
 			'From 6×6 up, the last empty cell of a row, column or box opens by itself. That can open the next one.'
 		]
+	],
+	[
+		[
+			'Symbols',
+			'Play with Greek or Japanese letters, shapes, or Christmas and Halloween pictures. Pick them under "New game".'
+		]
 	]
 ];
 

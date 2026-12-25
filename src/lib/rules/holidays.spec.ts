@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'vitest';
+import { addDays } from './daily.ts';
+import { dailySymbols, seasonOn } from './holidays.ts';
+
+/** Every day of two years, with the turn of a year in the middle */
+const days = Array.from({ length: 730 }, (_, i) => addDays('2026-07-01', i));
+
+describe('a season', () => {
+	it('starts and ends on time, and has one name also after New Year', () => {
+		const seasons = days.flatMap((day) => {
+			const season = seasonOn(day);
+			return season ? [{ day, ...season }] : [];
+		});
+		const [first, last] = [new Map<string, string>(), new Map<string, string>()];
+		for (const { day, name } of seasons) {
+			if (!first.has(name)) first.set(name, day);
+			last.set(name, day);
+		}
+		expect([...first].map(([name, day]) => [name, day, last.get(name)])).toEqual([
+			['halloween-2026', '2026-10-17', '2026-10-31'],
+			['christmas-2026', '2026-12-01', '2027-01-07'],
+			['halloween-2027', '2027-10-17', '2027-10-31'],
+			['christmas-2027', '2027-12-01', '2028-01-07']
+		]);
+		expect(seasonOn('2027-01-03')?.symbols).toBe('christmas');
+	});
+});
+
+describe('a Daily Level', () => {
+	it('has pictures only on the holiday, and only in one Size', () => {
+		const special = days.slice(0, 365).flatMap((day) =>
+			([4, 6, 8, 9] as const).flatMap((size) => {
+				const symbols = dailySymbols(day, size);
+				return symbols ? [[day, size, symbols]] : [];
+			})
+		);
+		expect(special).toEqual([
+			['2026-10-31', 6, 'halloween'],
+			['2026-12-24', 6, 'christmas'],
+			['2026-12-25', 6, 'christmas'],
+			['2026-12-26', 6, 'christmas']
+		]);
+	});
+});

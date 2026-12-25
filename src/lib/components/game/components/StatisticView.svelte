@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { getPlayer } from '../ts';
 	import { SIZES, type Size } from '#lib/rules/board.ts';
+	import { SYMBOL_SETS, SYMBOLS, type SymbolSet } from '#lib/rules/symbols.ts';
+	import type { ModeStats } from '../ts/types';
 	import { formatTime } from '../utils/formatTime';
 
 	let {
@@ -11,42 +13,39 @@
 
 	const player = getPlayer();
 
-	function getStarDistribution(mode: Size) {
-		const stats = player.totals.modes[mode];
-		return [
-			{ stars: 4, count: stats.perfectGames },
-			{ stars: 3, count: stats.threeStarGames },
-			{ stars: 2, count: stats.twoStarGames },
-			{ stars: 1, count: stats.oneStarGames }
-		];
-	}
+	/** The sets that the player has finished a game with */
+	const sets = $derived(
+		SYMBOL_SETS.filter((symbols) => SIZES.some((size) => player.totalsOf(size, symbols).gamesWon))
+	);
+	let symbols: SymbolSet | null = $state(null);
 
-	function totalTime(currentMode: Size) {
-		return formatTime(player.totals.modes[currentMode].totalPlayTime) || '00:00';
-	}
-
-	function bestTime(currentMode: Size) {
-		return player.totals.modes[currentMode].fastestWin
-			? formatTime(player.totals.modes[currentMode].fastestWin, { tenths: true })
-			: '--:--';
-	}
+	const getStarDistribution = (mode: ModeStats) => [
+		{ stars: 4, count: mode.perfectGames },
+		{ stars: 3, count: mode.threeStarGames },
+		{ stars: 2, count: mode.twoStarGames },
+		{ stars: 1, count: mode.oneStarGames }
+	];
 </script>
 
 <div class="space-y-6 text-gray-900 dark:text-white">
 	<!-- Mode Selection -->
 	<div class="flex flex-wrap justify-center gap-2">
 		{#each SIZES as size (size)}
-			<button
-				class="rounded-full px-3 py-1 text-sm
-                    {currentMode === size
-					? 'bg-yellow-500 text-white dark:bg-blue-600'
-					: 'bg-yellow-200  hover:bg-yellow-400 dark:bg-gray-700  dark:hover:bg-gray-600'}"
-				onclick={() => (currentMode = size)}
-			>
-				{size}×{size}
-			</button>
+			{@render choice(`${size}×${size}`, currentMode === size, () => (currentMode = size))}
 		{/each}
 	</div>
+	<!-- The smallest board always has numbers -->
+	{#if currentMode && currentMode !== 2 && sets.length}
+		<div class="flex flex-wrap justify-center gap-2" role="group" aria-label="Symbols">
+			{#each [null, ...sets] as set (set)}
+				{@render choice(
+					set ? SYMBOLS[set].name : 'Numbers',
+					symbols === set,
+					() => (symbols = set)
+				)}
+			{/each}
+		</div>
+	{/if}
 
 	<svelte:boundary>
 		{@const stat = player.totals}
@@ -61,28 +60,29 @@
 				)}
 			</div>
 		{:else}
+			{@const mode = player.totalsOf(currentMode, currentMode === 2 ? null : symbols)}
 			<!-- Mode Stats -->
 			<div class="space-y-4">
 				<!-- Time Stats -->
 				<div class="grid grid-cols-2 gap-4">
 					{@render stats(
 						'Best Time',
-						bestTime(currentMode),
+						mode.fastestWin ? formatTime(mode.fastestWin, { tenths: true }) : '--:--',
 						'text-xl font-bold text-green-500 dark:text-green-400'
 					)}
-					{@render stats('Total Time', totalTime(currentMode), 'text-xl font-bold')}
+					{@render stats('Total Time', formatTime(mode.totalPlayTime), 'text-xl font-bold')}
 				</div>
 
 				<!-- Games Stats -->
 				<div class="grid grid-cols-2 gap-4">
 					{@render stats(
 						'Games Won',
-						stat.modes[currentMode].gamesWon,
+						mode.gamesWon,
 						'text-xl font-bold text-blue-500 dark:text-blue-400'
 					)}
 					{@render stats(
 						'Mistakes',
-						stat.modes[currentMode].mistakes,
+						mode.mistakes,
 						'text-xl font-bold text-red-500 dark:text-red-400'
 					)}
 				</div>
@@ -93,7 +93,7 @@
 				>
 					<h3 class="mb-3 font-bold">Performance</h3>
 					<div class="space-y-2">
-						{#each getStarDistribution(currentMode) as { stars, count } (stars)}
+						{#each getStarDistribution(mode) as { stars, count } (stars)}
 							<div class="flex items-center justify-between">
 								<div class="flex gap-1">
 									{#each { length: stars }, i (i)}
@@ -125,6 +125,17 @@
 		</a>
 	</div>
 </div>
+
+{#snippet choice(name: string, isChosen: boolean, onclick: () => void)}
+	<button
+		class="rounded-full px-3 py-1 text-sm {isChosen
+			? 'bg-yellow-500 text-white dark:bg-blue-600'
+			: 'bg-yellow-200 hover:bg-yellow-400 dark:bg-gray-700 dark:hover:bg-gray-600'}"
+		{onclick}
+	>
+		{name}
+	</button>
+{/snippet}
 
 {#snippet stats(
 	name: string,

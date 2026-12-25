@@ -1,0 +1,45 @@
+<!--
+@component
+Every set of Symbols with all of its signs. Picking one changes new games only.
+-->
+<script lang="ts">
+	import { SYMBOL_SETS, SYMBOLS } from '#lib/rules/symbols.ts';
+	import { chosenSymbols } from '../utils/chosenSymbols.svelte.ts';
+	import Dialog from './Dialog.svelte';
+	import Sign from './Sign.svelte';
+
+	let { onClose }: { onClose: () => void } = $props();
+</script>
+
+<Dialog label="Symbols">
+	<h2 class="text-xl font-bold">Symbols</h2>
+	<p class="mt-2 text-sm text-gray-600 dark:text-gray-400">
+		They take the place of 1 to 9. Smaller boards use the first ones, and 2×2 always has numbers.
+	</p>
+	<div class="mt-4 grid gap-2">
+		{#each [null, ...SYMBOL_SETS] as symbols (symbols)}
+			{@const isChosen = symbols === chosenSymbols.current}
+			<button
+				class="rounded-xl border bg-white px-3 py-2 text-left dark:bg-gray-900 {isChosen
+					? 'border-blue-600 ring-2 ring-blue-600 dark:border-blue-400 dark:ring-blue-400'
+					: 'border-gray-300 dark:border-gray-700'}"
+				aria-label={symbols ? SYMBOLS[symbols].name : 'Numbers'}
+				aria-pressed={isChosen}
+				onclick={() => chosenSymbols.choose(symbols)}
+			>
+				<span class="text-sm">{symbols ? SYMBOLS[symbols].name : 'Numbers'}</span>
+				<span
+					class="mt-1 grid grid-cols-9 place-items-center text-xl leading-7 font-bold [--sign-size:1.5rem]"
+				>
+					{#each { length: 9 }, i (i)}<span><Sign number={i + 1} {symbols} /></span>{/each}
+				</span>
+			</button>
+		{/each}
+	</div>
+	<button
+		class="mt-4 w-full rounded-lg bg-blue-600 px-6 py-3 text-white hover:bg-blue-700"
+		onclick={onClose}
+	>
+		Done
+	</button>
+</Dialog>

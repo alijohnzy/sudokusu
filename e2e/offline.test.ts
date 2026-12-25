@@ -85,6 +85,20 @@ test('an unknown link leads to the start page, also offline', async ({ page, con
 	await expect(unfinishedGame(page)).toBeVisible();
 });
 
+test('a link of a newer version says what to do without a connection', async ({
+	page,
+	connection,
+	context
+}) => {
+	await visitOnce(page, connection);
+
+	await context.setOffline(true);
+	await page.goto(`${connection.url}/classic/4x4/klingon/10439xb0`);
+	await expect(
+		page.getByRole('heading', { name: 'This link may need a newer version.' })
+	).toBeVisible();
+});
+
 test('About and Privacy can be read without a connection', async ({ page, connection }) => {
 	await visitOnce(page, connection);
 

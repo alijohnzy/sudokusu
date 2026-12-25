@@ -231,10 +231,13 @@ test('a device only gets the Results that it does not have', async () => {
 	expect((await grace.changes(known)).results).toHaveLength(1);
 });
 
-test('statistics of a Size that does not exist are refused', async () => {
+test('statistics are kept for every Size and set of Symbols that exists', async () => {
 	const ada = await signIn(startBackend(), 'Ada');
-	const broken = { ...statistics(1), modes: { 5: mode } };
-	await expect(ada.save({ statistics: broken })).rejects.toThrow('BROKEN');
+	const save = (modes: Record<string, typeof mode>) =>
+		ada.save({ statistics: { ...statistics(1), modes } });
+	for (const key of ['5', 'greek-5', 'klingon-9', 'greek', 'greek-9-9', '9-greek', 'toString', ''])
+		await expect(save({ 9: mode, [key]: mode }), key).rejects.toThrow('BROKEN');
+	await expect(save({ 9: mode, 'greek-9': mode, 'christmas-4': mode })).resolves.toEqual([]);
 });
 
 test('only signed-in players save and read', async () => {

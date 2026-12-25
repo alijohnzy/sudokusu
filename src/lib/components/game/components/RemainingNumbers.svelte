@@ -1,5 +1,7 @@
 <script lang="ts">
+	import { nameOf } from '#lib/rules/symbols.ts';
 	import { getSudokusuContent } from '../ts';
+	import Sign from './Sign.svelte';
 
 	let {
 		highlightedNumber
@@ -10,19 +12,21 @@
 	const game = getSudokusuContent();
 </script>
 
-<div class="mb-4 flex justify-center gap-4">
+<div class="mb-4 flex justify-center {game.symbols ? 'gap-2 sm:gap-4' : 'gap-4'}">
 	{#if game.remainingNumbers}
 		{#each game.remainingNumbers as [number, count] (number)}
 			<div class="flex flex-col items-center">
 				<span
-					class="text-lg font-bold {highlightedNumber === number
+					class="grid h-7 place-items-center text-lg font-bold [--sign-size:1.4rem] {highlightedNumber ===
+					number
 						? 'bg-yellow-300 dark:bg-yellow-800'
 						: ''}"
 					class:text-green-500={count === 0}
 					class:dark:text-green-400={count === 0}
 					class:dark:text-white={count !== 0}
 				>
-					{number}
+					<Sign {number} symbols={game.symbols} />
+					{#if game.symbols}<span class="sr-only">{nameOf(game.symbols, number)}</span>{/if}
 				</span>
 				{#key count}
 					<span

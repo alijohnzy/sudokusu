@@ -1,4 +1,5 @@
 import type { Size } from '#lib/rules/board.ts';
+import type { SymbolSet } from '#lib/rules/symbols.ts';
 import type { SvelteSet } from 'svelte/reactivity';
 
 export interface BoxSize {
@@ -45,6 +46,8 @@ export interface SudokuCell extends Position {
 /** A game as it is saved, with lists in the place of sets and maps */
 export interface SavedGame {
 	size: number;
+	/** Missing for numbers */
+	symbols?: SymbolSet;
 	autoPause: number;
 	sudoku: [number, Omit<SudokuCell, 'guess'> & { guess: number[] }][];
 	remainingNumbers: [number, number][];
@@ -108,9 +111,8 @@ export interface ModeStats {
 }
 
 export interface Statistics {
-	modes: {
-		[key in Size]: ModeStats;
-	};
+	/** By Size, and with other Symbols by their statisticsKey, once there is a game with them */
+	modes: { [key in Size]: ModeStats } & { [key: string]: ModeStats };
 	totalMistakes: number;
 	totalGamesWon: number;
 }

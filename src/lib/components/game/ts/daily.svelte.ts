@@ -3,8 +3,9 @@ import type { Account, Connection } from '#lib/account.svelte.ts';
 import { findSolution, type Cells } from '#lib/rules/board.ts';
 import { addDays, dailyPath, dayOf, keptSince, readDaily } from '#lib/rules/daily.ts';
 import { levelAt, LEVEL_SIZES, type Level, type LevelPath } from '#lib/rules/level.ts';
+import { isSymbolSet } from '#lib/rules/symbols.ts';
 import { timeLeft } from '../utils/day.svelte.ts';
-import { loadBoard, saveBoards } from './indexedDB';
+import { loadBoard, saveBoards, type DailyBoard } from './indexedDB';
 
 type Answer = NonNullable<FunctionReturnType<Connection['api']['daily']['today']>>;
 
@@ -15,7 +16,9 @@ const levelsOf = (day: string) => LEVEL_SIZES.map((size) => ({ level: dailyPath(
 interface Day {
 	day: string;
 	/** The numbers are missing until the backend has answered */
-	levels: { level: LevelPath; numbers?: Omit<Answer['levels'][number], 'level' | 'givens'> }[];
+	levels: (DailyBoard & {
+		numbers?: Omit<Answer['levels'][number], 'level' | 'givens' | 'symbols'>;
+	})[];
 	yesterday: { level: LevelPath; place?: number | null }[];
 	/** The first three of this month. Missing until the backend has answered. */
 	ranking?: Month;
@@ -38,9 +41,8 @@ export class Daily {
 		const question = ++this.questions;
 		const day = dayOf(Date.now());
 		if (!this.known) {
-			const levels = levelsOf(day);
-			const boards = await Promise.all(levels.map(({ level }) => loadBoard(level)));
-			if (boards.every(Boolean))
+			const levels = await Promise.all(levelsOf(day).map(({ level }) => loadBoard(level)));
+			if (levels.every((board) => board !== null))
 				this.known ??= { day, levels, yesterday: levelsOf(addDays(day, -1)) };
 		}
 		const answer = await account
@@ -51,22 +53,25 @@ export class Daily {
 		this.isReachable = answer !== null;
 		if (!answer) return;
 
-		const boards = answer.levels.map(({ level, givens }): [LevelPath, Cells] => [
-			level as LevelPath,
-			givens
-		]);
-		await saveBoards(boards, keptSince(answer.day));
+		const levels = answer.levels.map(({ level, givens, symbols, ...numbers }) => ({
+			...boardFrom(level as LevelPath, { givens, symbols }),
+			numbers
+		}));
+		await saveBoards(levels, keptSince(answer.day));
 		this.known = {
 			day: answer.day,
-			levels: answer.levels.map(({ level, players, perfect, fastest, average, place }) => ({
-				level: level as LevelPath,
-				numbers: { players, perfect, fastest, average, place }
-			})),
+			levels,
 			yesterday: answer.yesterday as Day['yesterday'],
 			ranking: answer.ranking
 		};
 	}
 }
+
+/** The backend may know Symbols that this version of the game does not. The board is the same in numbers. */
+const boardFrom = (
+	level: LevelPath,
+	{ givens, symbols }: { givens: Cells; symbols?: string }
+): DailyBoard => ({ level, givens, symbols: isSymbolSet(symbols) ? symbols : null });
 
 /**
  * Any Level that can be played now, or null when there is none at this address. Fails when only the
@@ -78,10 +83,13 @@ export async function findLevel(path: string, account: Account | null): Promise<
 	if (!account) return null;
 	const { day, size } = daily;
 	const level = dailyPath(day, size);
-	const saved = await loadBoard(level);
-	const givens =
-		saved ?? (await account.ask((client, api) => client.query(api.daily.board, { level })));
-	if (!givens) return null;
-	if (!saved) await saveBoards([[level, givens]]);
-	return { path: level, size, givens, solution: findSolution(size, givens)! };
+	let board = await loadBoard(level);
+	if (!board) {
+		const answer = await account.ask((client, api) => client.query(api.daily.level, { level }));
+		if (!answer) return null;
+		board = boardFrom(level, answer);
+		await saveBoards([board]);
+	}
+	const { givens, symbols } = board;
+	return { path: level, size, symbols, givens, solution: findSolution(size, givens)! };
 }

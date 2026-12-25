@@ -12,7 +12,7 @@ describe('the link of a Level', () => {
 		for (let i = 0; i < 20; i++) {
 			const { givens, solution } = makeBoard(size);
 			const path = levelPath(size, givens);
-			expect(read(path)).toEqual({ path, size, givens, solution });
+			expect(read(path)).toEqual({ path, size, symbols: null, givens, solution });
 		}
 	});
 

@@ -7,11 +7,13 @@ The four Levels of today and how everyone did, with the way to the Leaderboards 
 	import { currentDays } from '#lib/rules/daily.ts';
 	import { LEVEL_SIZES, type LevelPath } from '#lib/rules/level.ts';
 	import { starsFor } from '#lib/rules/stars.ts';
+	import { inSymbols } from '#lib/rules/symbols.ts';
 	import { getPlayer } from '../ts';
 	import { timeLeft } from '../utils/day.svelte.ts';
 	import { formatTime } from '../utils/formatTime';
 	import { keepAsking } from '../utils/keepAsking.svelte.ts';
 	import { ordinal } from '../utils/ordinal';
+	import Sign from './Sign.svelte';
 	import Stars from './Stars.svelte';
 
 	let {
@@ -64,7 +66,7 @@ The four Levels of today and how everyone did, with the way to the Leaderboards 
 		<p class="text-sm {quiet}">{streak}</p>
 		<div class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
 			{#each LEVEL_SIZES as size, i (size)}
-				{@const { level, numbers } = today?.levels[i] ?? {}}
+				{@const { level, symbols, numbers } = today?.levels[i] ?? {}}
 				{@const result = level && player.results.get(level)}
 				{@const started = level && player.startedLevels.get(level)}
 				<button
@@ -74,7 +76,13 @@ The four Levels of today and how everyone did, with the way to the Leaderboards 
 					onclick={() => onOpen(level!)}
 				>
 					<span class="flex items-center justify-between">
-						<span class="text-2xl font-bold">{size}×{size}</span>
+						<span class="flex items-center gap-1.5 text-2xl font-bold">
+							{size}×{size}
+							{#if symbols}
+								<Sign number={1} {symbols} />
+								<span class="sr-only">{inSymbols(symbols)}</span>
+							{/if}
+						</span>
 						{#if result}
 							<span class="text-sm"><Stars stars={starsFor(result.mistakes)} tight /></span>
 						{/if}
