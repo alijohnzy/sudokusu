@@ -82,6 +82,14 @@ const RELEASES = [
 					'Turn them on when you create one. Whoever is stuck in their Turn sees cells blink.'
 				]
 			]
+		: [],
+	PUBLIC_CONVEX_URL
+		? [
+				[
+					"Today's Levels, always there",
+					'They now open every day without a connection. Go online before the day ends, and they count.'
+				]
+			]
 		: []
 ];
 

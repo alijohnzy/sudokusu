@@ -9,7 +9,7 @@ A small sudoku game for the browser. It works offline and can be installed on yo
 - Hints when you are stuck: the cells where only one number fits blink after 10 seconds
 - Greek or Japanese letters, shapes and holiday pictures in place of the numbers
 - Share a board with a friend and compare your stars and time
-- Four new boards every day, with Leaderboards and a Monthly Ranking
+- Four new boards every day, also without a connection, with Leaderboards and a Monthly Ranking
 - Matches: take turns on one board with 1 to 7 others, at once or over several days. Your phone can tell you when it is your turn, and you can watch a Match again afterwards
 - No account needed to play alone: your game is saved on your device. Sign in to have it on all of them
 

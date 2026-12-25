@@ -1,7 +1,7 @@
 // What the devices of a player share: statistics, started Levels and Results.
 import { getAuthUserId } from '@convex-dev/auth/server';
 import { ConvexError, v, type Infer } from 'convex/values';
-import { continueStreak, dayOf, endOf, keptSince } from '../lib/rules/daily.ts';
+import { addDays, continueStreak, dayOf, endOf, keptSince, readDaily } from '../lib/rules/daily.ts';
 import { cutToTenths, shortestTime } from '../lib/rules/result.ts';
 import { STATISTICS_KEYS } from '../lib/rules/symbols.ts';
 import type { Id } from './_generated/dataModel';
@@ -141,7 +141,10 @@ async function count(
 	if (!ok) throw new ConvexError('TOO_MANY');
 }
 
-/** Null when the player has finished too many in the last hour. */
+/**
+ * Null when it has to wait: the player has finished too many in the last hour, or the clock of the
+ * device is ahead, and the day of the Level has not begun.
+ */
 async function saveResult(
 	ctx: MutationCtx,
 	player: Id<'players'>,
@@ -149,6 +152,7 @@ async function saveResult(
 ): Promise<Answer | null> {
 	const { level } = sent;
 	const board = await findLevel(ctx, level);
+	if (!board && beginsSoon(level)) return null;
 	if (!board || !isTime(sent.time) || !isCount(sent.mistakes)) return { ...sent, note: 'BROKEN' };
 	const result = { ...sent, time: cutToTenths(sent.time) };
 
@@ -175,6 +179,13 @@ async function saveResult(
 	if (board.day) await keepStreak(ctx, player, board.day);
 	const isHigher = time > result.time || mistakes > result.mistakes;
 	return { level, time, mistakes, ...(isHigher && { note: 'SAVED_PLACE' }) };
+}
+
+/** Also true right after midnight, until the boards of the new day are open */
+function beginsSoon(level: string): boolean {
+	const day = readDaily(level)?.day;
+	const today = dayOf(Date.now());
+	return day === today || day === addDays(today, 1);
 }
 
 async function keepStreak(ctx: MutationCtx, player: Id<'players'>, day: string): Promise<void> {

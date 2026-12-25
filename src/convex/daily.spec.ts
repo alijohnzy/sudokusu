@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { hasOneSolution } from '../lib/rules/board.ts';
+import { dailyGivens } from '../lib/rules/daily.ts';
 import { api, internal } from './_generated/api';
 import { signIn, startBackend, type Backend } from './spec.setup';
 
@@ -79,6 +80,43 @@ test('every day has four boards of its own, which stay the same', async () => {
 	expect(await board(backend, levels[0].level)).toEqual(levels[0].givens);
 });
 
+test('the boards are the ones that a device makes from the day alone', async () => {
+	const backend = await start('2027-03-01T12:00:00Z');
+	const { day, levels } = await today(backend);
+	expect(levels.map(({ givens }) => givens)).toEqual(
+		([4, 6, 8, 9] as const).map((size) => dailyGivens(day, size))
+	);
+});
+
+test('boards that were made by chance stay on days that have begun, and only there', async () => {
+	const backend = await start('2026-12-26T12:00:00Z');
+	const byChance = [1, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 4, 0];
+	await backend.run(async (ctx) => {
+		for (const { _id, size } of await ctx.db.query('dailyLevels').collect())
+			if (size === 4) await ctx.db.patch('dailyLevels', _id, { givens: byChance });
+	});
+	await wait(backend, '2026-12-26T13:00:00Z');
+	expect((await today(backend)).levels[0].givens).toEqual(byChance);
+	for (const day of ['2026-12-27', '2026-12-28']) {
+		await wait(backend, `${day}T00:00:00Z`);
+		expect((await today(backend)).levels[0].givens).toEqual(dailyGivens(day, 4));
+	}
+});
+
+test('a Result from a device whose clock is ahead waits for its day', async () => {
+	const backend = await start('2026-12-31T23:55:00Z');
+	const ada = await join(backend, 'Ada');
+	const path = level('2027-01-01');
+	expect(await ada.finish(path)).toBeUndefined();
+	expect(await ada.finish(level('2027-01-02'))).toMatchObject({ note: 'BROKEN' });
+	// The day has begun, but its boards are not open yet
+	vi.setSystemTime('2027-01-01T00:00:01Z');
+	expect(await ada.finish(path)).toBeUndefined();
+	await wait(backend, '2027-01-01T00:00:02Z');
+	expect(await ada.finish(path)).toEqual({ level: path, time: 60, mistakes: 0 });
+	expect(await ada.streak()).toMatchObject({ last: '2027-01-01', days: 1 });
+});
+
 test('on a holiday, one of the boards has its pictures', async () => {
 	const backend = await start('2026-12-23T12:00:00Z');
 	const shown = async (day: string) => {
@@ -122,7 +160,8 @@ test('nobody sees a board before its day', async () => {
 	const ada = await join(backend, 'Ada');
 	const tomorrow = level('2026-12-25');
 	expect(await board(backend, tomorrow)).toBeNull();
-	expect(await ada.finish(tomorrow)).toMatchObject({ note: 'BROKEN' });
+	expect(await ada.finish(tomorrow)).toBeUndefined();
+	expect((await backend.query(api.leaderboards.list, { level: tomorrow })).rows).toEqual([]);
 
 	// It is ready, and only waits for its day
 	const ready = await backend.run((ctx) =>

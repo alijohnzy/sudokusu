@@ -1,7 +1,14 @@
 // The four Levels of every day.
 import { v } from 'convex/values';
 import { makeBoard, type Cells, type Size } from '../lib/rules/board.ts';
-import { addDays, dailyPath, dayOf, keptSince, readDaily } from '../lib/rules/daily.ts';
+import {
+	addDays,
+	dailyGivens,
+	dailyPath,
+	dayOf,
+	keptSince,
+	readDaily
+} from '../lib/rules/daily.ts';
 import { dailySymbols } from '../lib/rules/holidays.ts';
 import { levelAt, LEVEL_SIZES } from '../lib/rules/level.ts';
 import { monthOf } from '../lib/rules/points.ts';
@@ -141,14 +148,13 @@ export const keepUp = internalMutation({
 			const isOpen = i === 0;
 			for (const size of LEVEL_SIZES) {
 				const known = await findBoard(ctx, day, size);
+				if (known?.isOpen) continue;
+				// A holiday or the way to make boards may be newer than a board that nobody has seen yet
 				const symbols = dailySymbols(day, size) ?? undefined;
-				if (!known) {
-					const { givens } = makeBoard(size);
-					await ctx.db.insert('dailyLevels', { day, size, givens, symbols, isOpen });
-				} else if (!known.isOpen && (isOpen || known.symbols !== symbols)) {
-					// The holiday may be newer than the board, which nobody has seen yet
-					await ctx.db.patch('dailyLevels', known._id, { symbols, isOpen });
-				}
+				const givens = dailyGivens(day, size) ?? known?.givens ?? makeBoard(size).givens;
+				if (!known) await ctx.db.insert('dailyLevels', { day, size, givens, symbols, isOpen });
+				else if (isOpen || known.symbols !== symbols || String(known.givens) !== String(givens))
+					await ctx.db.patch('dailyLevels', known._id, { givens, symbols, isOpen });
 			}
 		}
 		await forgetStartedLevels(ctx, today);
