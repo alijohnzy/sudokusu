@@ -194,7 +194,13 @@ There are five routes for the game, all with `ssr = false`. Everything they show
 
 - Only the server calls `play`, because only it knows the solution. It answers with a `Step`, which says everything that happened and is saved. `after` adds a Step to a Match, and is all that a device needs.
 - So a device never knows why something happened, only what. Keep it that way: a running Match keeps the rules it started with, also when they change.
-- Players are numbers in the order in which they joined, never accounts.
+- Players are numbers in the order in which they joined, never accounts. Only the list `players` of a Match says who they are, so a deleted account only has to go from there.
+- `matchSettings.ts` in the rules has everything that a Creator can choose. A new kind of Match is an entry in `KINDS`, and its own rule in `match.ts`.
+- **In the backend**, `matches.ts` has everything before the start and after the end, and `turns.ts` the playing. `matches` holds what rarely changes, and `matchGames` what every Turn changes. Keep them apart: a page asks again for everything that shares a row with a change, and every answer counts as a call.
+- **Secrets have tables of their own**: `matchSolutions`, which no query may read, and `matchMarks`, only for their player.
+- A timer ends each Turn (`turns.timeUp`). A Turn can take days, so its name and arguments have to stay. When it runs much too late, the backend was away, and the Turn starts again. `matches.keepUp` runs every 5 minutes, for Turns whose timer got lost and for everything that goes away after a while.
+- **The owner's switch** (`matchSwitch.ts`): `bun run convex run owner:setMatches '{"state":"paused"}'`, or `open`, `no new` and `closed`. It is closed until somebody opens it, but open for test players. `owner:closeMatch` ends one that is broken.
+- **Simulated players**: `bun scripts/play-matches.ts` plays many Matches at once against `bun run backend`, with lost connections and deleted accounts. Run it after every change to the backend of Matches.
 
 **About and Privacy** (`src/routes/about`, `src/routes/privacy`, `TextPage.svelte`) are made by the server and work without JavaScript. They are not prerendered, because they say more on a site with a backend. Links from the game to them need `data-sveltekit-reload`. The privacy page makes promises: a change to what is saved, sent or loaded from elsewhere must change its text and date too. `e2e/pages.test.ts` fails when the game sends something or contacts another server, and `e2e/online/pages.test.ts` when it contacts more than the backend.
 

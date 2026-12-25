@@ -10,6 +10,8 @@ export const limits = new RateLimiter(components.rateLimiter, {
 	finishLevel: { kind: 'fixed window', rate: 120, period: HOUR },
 	startLevel: { kind: 'fixed window', rate: 120, period: HOUR },
 	addDevice: { kind: 'fixed window', rate: 50, period: DAY },
+	createMatch: { kind: 'fixed window', rate: 20, period: DAY },
+	joinMatch: { kind: 'fixed window', rate: 50, period: DAY },
 	/** By everyone together */
 	startSignIn: { kind: 'fixed window', rate: 100, period: MINUTE }
 });

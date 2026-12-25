@@ -91,6 +91,21 @@ export const removeUnused = mutation({
 	}
 });
 
+/** A time per Turn that nobody can choose, so that a test does not wait for a minute */
+export const hurry = mutation({
+	args: { code: v.string(), seconds: v.number() },
+	returns: v.null(),
+	handler: async (ctx, { code, seconds }) => {
+		if (env.TEST_PLAYERS !== 'yes') throw new ConvexError('NO_TEST_PLAYERS');
+		const match = await ctx.db
+			.query('matches')
+			.withIndex('by_code', (q) => q.eq('code', code))
+			.unique();
+		await ctx.db.patch('matches', match!._id, { settings: { ...match!.settings, seconds } });
+		return null;
+	}
+});
+
 export const create = internalMutation({
 	args: { method: v.object({ name: v.string(), profile: v.object({}) }) },
 	returns: v.id('players'),

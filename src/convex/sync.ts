@@ -9,8 +9,8 @@ import { mutation, query, type MutationCtx, type QueryCtx } from './_generated/s
 import { findLevel } from './daily';
 import { addResult, findResult } from './leaderboards';
 import { limits } from './limits';
-import { signedInPlayer } from './players';
 import { vPlace, vResult, vStatistics } from './schema';
+import { signedInPlayer } from './signedIn';
 
 type Result = Infer<typeof vResult>;
 type Place = Infer<typeof vPlace>;

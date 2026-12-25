@@ -1,6 +1,12 @@
 import { shuffle, type Cells } from './board.ts';
 import { comboAfter, groupsOf } from './combo.ts';
 
+/**
+ * The version of these rules, which every Match keeps. When a change would make a running Match go on
+ * differently, raise it, and leave the old way in here for the Matches that started with it.
+ */
+export const RULES = 1;
+
 /** What a Match can be played on, with the most players that fit */
 export const MOST_PLAYERS = { 6: 4, 8: 8, 9: 8 };
 export type MatchSize = keyof typeof MOST_PLAYERS;
