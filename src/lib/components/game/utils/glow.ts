@@ -9,8 +9,11 @@ const SPREAD = 50;
 /**
  * The cells of a Combo open one after the other, and what each of them finishes lights up from there.
  */
-export function glowAfter(solved: { cell: ShownCell; finished: ShownCell[] }[]): Glow {
-	const step = Math.min(STEP, LONGEST_COMBO / solved.length);
+export function glowAfter(
+	solved: { cell: ShownCell; finished: ShownCell[] }[],
+	longest = LONGEST_COMBO
+): Glow {
+	const step = Math.min(STEP, longest / solved.length);
 	const lit = solved.flatMap(({ cell, finished }, i) =>
 		finished.map((other): [ShownCell, number] => [
 			other,

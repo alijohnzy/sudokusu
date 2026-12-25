@@ -62,6 +62,8 @@ export interface MatchLook {
 	marks: Record<number, string>;
 	/** Around the last move, the cell of a second number, and those that can be picked for it */
 	frame: { kind: 'entered' | 'opened' | 'second' | 'choice'; color: string } | null;
+	/** Whether the player has just seen for the first time that somebody else filled it */
+	isNew: boolean;
 	/** While the player looks at the numbers of only one player */
 	isTheirs: boolean | null;
 }

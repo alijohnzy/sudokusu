@@ -119,6 +119,8 @@ export default defineSchema({
 		),
 		/** When an Invite closes, or everything about the Match goes away. Null while it runs. */
 		until: v.union(v.number(), v.null()),
+		/** The one that "Play again" has made */
+		next: v.optional(v.id('matches')),
 		/**
 		 * In the order in which they joined, with the Creator first. Everything else only knows the
 		 * number of a player in here, so a deleted account only has to go from this list.
@@ -179,6 +181,8 @@ export default defineSchema({
 		seen: v.number(),
 		/** Whether the Match counts for them. Before that, nothing may tell them who won. */
 		hasSeenEnd: v.boolean(),
+		/** They said "No thanks" to playing again. */
+		saysNo: v.optional(v.boolean()),
 		/** Notices when their waiting page has not said "I am here" for a while */
 		timer: v.optional(v.id('_scheduled_functions'))
 	})

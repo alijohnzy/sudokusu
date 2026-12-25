@@ -41,12 +41,13 @@ export const burst: Transition = () => {
 /** For `animate:` in a list. Glides from the old place to the new one, and keeps its shape. */
 export function glide(
 	node: Element,
-	{ from, to }: { from: DOMRect; to: DOMRect }
+	{ from, to }: { from: DOMRect; to: DOMRect },
+	{ longest = Infinity } = {}
 ): AnimationConfig {
 	const [x, y] = [from.left - to.left, from.top - to.top];
 	if (!x && !y) return {};
 	return {
-		duration: fadeTime(420),
+		duration: fadeTime(Math.min(420, longest)),
 		easing: cubicOut,
 		css: prefersReducedMotion.current
 			? (t) => `opacity: ${t}`

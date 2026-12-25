@@ -171,26 +171,37 @@ describe('secrets', () => {
 	test('Secret Pencil Marks are only for their player, on every device', async () => {
 		const { backend, players, code, rows } = await start(2);
 		const [ada, ben] = players;
-		const marks = Array.from({ length: 36 }, (_, i) => (i === 3 ? [1, 4] : []));
-		const save = (player: Player, marks: number[][]) =>
-			player.mutation(api.turns.saveMarks, { code, marks });
+		const save = (player: Pick<Player, 'mutation'>, cell: number, ...numbers: number[]) =>
+			player.mutation(api.turns.saveMarks, { code, changed: [{ cell, numbers }] });
 		const read = async (player: Pick<Player, 'mutation'>) =>
 			(await player.mutation(api.turns.visit, { code }))?.marks;
-		await expect(save(ada, [])).rejects.toThrow('BROKEN');
-		await expect(save(ada, marks.with(0, [7]))).rejects.toThrow('BROKEN');
-		await save(ada, marks);
-		await save(ada, marks.with(4, [2]));
+		for (const [cell, number] of [
+			[36, 1],
+			[-1, 1],
+			[0.5, 1],
+			[0, 7],
+			[0, 0]
+		])
+			await expect(save(ada, cell, number)).rejects.toThrow('BROKEN');
+		const onPhone = await signIn(backend, 'Ada');
+		await save(ada, 3, 1, 4);
+		await save(ada, 4, 5);
+		// Each device only sends what has changed there
+		await save(onPhone, 5, 6);
+		await save(onPhone, 4);
 
-		expect(await read(ada)).toEqual(marks.with(4, [2]));
-		expect(await read(await signIn(backend, 'Ada'))).toEqual(marks.with(4, [2]));
+		const marks = Array.from({ length: 36 }, (_, i) => ({ 3: [1, 4], 5: [6] })[i] ?? []);
+		expect(await read(ada)).toEqual(marks);
+		expect(await read(onPhone)).toEqual(marks);
 		expect(await read(ben)).toBeNull();
 		expect(await rows('matchMarks')).toBe(1);
 	});
 
 	test('there are none in a Match with Open Pencil Marks', async () => {
 		const { players, code, play, current, board } = await start(2, { hasOpenMarks: true });
-		const marks = Array(36).fill([]);
-		await expect(players[0].mutation(api.turns.saveMarks, { code, marks })).rejects.toThrow();
+		await expect(players[0].mutation(api.turns.saveMarks, { code, changed: [] })).rejects.toThrow(
+			'BROKEN'
+		);
 		const player = await current();
 		const { game } = await board();
 		const cell = game.cells.indexOf(0);
@@ -465,11 +476,127 @@ describe('leaving', () => {
 	});
 });
 
+describe('coming back', () => {
+	test('brings what a player has missed, and nothing when that is nothing', async () => {
+		const { players, code, enter, board, current, list, watch } = await start();
+		const visit = async (player: number) =>
+			(await players[player].mutation(api.turns.visit, { code }))!;
+		const seat = await current();
+		expect(await visit(seat)).toMatchObject({ seen: 0, history: null });
+
+		// Whoever plays has seen it
+		await enter();
+		expect(await visit(seat)).toMatchObject({ seen: 1, history: null });
+		const next = await current();
+		expect(await visit(next)).toMatchObject({ seen: 0, history: await list() });
+		await watch(next);
+		expect(await visit(next)).toMatchObject({ seen: 1, history: null });
+
+		await enter();
+		await enter();
+		const { seen, history } = await visit(seat);
+		expect(seen).toBeLessThan(3);
+		expect(history?.steps).toHaveLength(3);
+		expect(history!.steps.at(-1)).toEqual((await board()).last);
+	});
+});
+
+describe('playing again', () => {
+	/** Survival with 1 Life, over after the last of them had bad luck */
+	async function finish(count = 3) {
+		const match = await start(count, { kind: 'survival', lives: 1, seconds: 3 * DAY });
+		while (!(await match.board()).game.winners) await match.enter(false);
+		const again = (player: number) =>
+			match.players[player].mutation(api.matches.playAgain, { code: match.code });
+		const next = async (player: number) => {
+			const shown = await match.show(match.players[player]);
+			return shown?.players ? shown.next : expect.fail('They see nothing');
+		};
+		return { ...match, again, next };
+	}
+
+	test('asks everyone, and leads all of them to the same new Match', async () => {
+		const { again, next, players, code, show } = await finish();
+		expect(await next(0)).toBeNull();
+		const answer = await again(1);
+		const { code: other } = answer.code ? answer : expect.fail(answer.problem);
+		expect(other).not.toBe(code);
+		expect(await next(1)).toMatchObject({ code: other, isIn: true, isOpen: false });
+		expect(await next(0)).toEqual({
+			code: other,
+			by: 'Ben',
+			isIn: false,
+			isOpen: true,
+			isAsked: true
+		});
+
+		expect(await again(0)).toEqual({ code: other });
+		expect(await again(0)).toEqual({ code: other });
+		const shown = await players[0].query(api.matches.show, { code: other });
+		const before = await show();
+		expect(shown).toMatchObject({
+			state: 'invite',
+			settings: before!.settings,
+			players: [{ nickname: 'Ben' }, { nickname: 'Ada' }]
+		});
+	});
+
+	test('asks nobody again who said no, but they can still join', async () => {
+		const { again, next, players, code } = await finish();
+		await again(0);
+		await players[1].mutation(api.matches.sayNo, { code });
+		expect(await next(1)).toMatchObject({ isAsked: false, isOpen: true });
+		expect(await next(2)).toMatchObject({ isAsked: true });
+		expect(await again(1)).toEqual({ code: (await next(0))!.code });
+	});
+
+	test('asks nobody who left on purpose, but whoever stopped playing', async () => {
+		const { backend, leave, enter, current, board, players, code, show } = await start(4);
+		const [first, second] = [await current(), (await board()).game.toPlay[1]];
+		await leave(first);
+		// Everyone but one player lets the time run out
+		while (!(await board()).game.winners) {
+			if ((await current()) === second) await enter();
+			else await pass(backend, DAY + 1);
+		}
+		expect((await board()).game.winners).toEqual([second]);
+		await players[second].mutation(api.matches.playAgain, { code });
+		for (const player of [0, 1, 2, 3].filter((player) => player !== second)) {
+			const shown = await show(players[player]);
+			expect(shown).toMatchObject({ next: { isAsked: player !== first, isOpen: true } });
+		}
+	});
+
+	test('is over once the next Match has started or is closed', async () => {
+		const { again, next, players } = await finish();
+		await again(0);
+		await again(1);
+		const { code: other } = (await next(0))!;
+		await players[0].mutation(api.matches.start, { code: other, players: 2 });
+		expect(await next(2)).toMatchObject({ isIn: false, isOpen: false });
+		expect(await again(2)).toEqual({ problem: 'STARTED' });
+		expect(await next(1)).toMatchObject({ isIn: true });
+	});
+
+	test('is only for those who played, and only after the end', async () => {
+		const { again, backend, code, next, players } = await finish(2);
+		const cem = await join(backend, 'Cem');
+		await expect(cem.mutation(api.matches.playAgain, { code })).rejects.toThrow('NOT_IN_MATCH');
+		await expect(cem.mutation(api.matches.sayNo, { code })).rejects.toThrow('NOT_IN_MATCH');
+		await again(0);
+		const { code: other } = (await next(0))!;
+		await expect(players[0].mutation(api.matches.playAgain, { code: other })).rejects.toThrow(
+			'NOT_IN_MATCH'
+		);
+		expect(await cem.query(api.matches.show, { code })).toEqual({ state: 'started' });
+	});
+});
+
 describe('the end', () => {
 	test('comes with the full board, and everyone sees the same', async () => {
 		const { board, enter, show, players, code, rows, ranking, solution } = await start(3);
 		const saveMarks = () =>
-			players[0].mutation(api.turns.saveMarks, { code, marks: Array(36).fill([]) });
+			players[0].mutation(api.turns.saveMarks, { code, changed: [{ cell: 3, numbers: [1] }] });
 		await saveMarks();
 		while (!(await board()).game.winners) expect(await enter()).toBeNull();
 

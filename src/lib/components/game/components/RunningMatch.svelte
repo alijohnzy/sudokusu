@@ -9,15 +9,20 @@ A Match after its start: the players, the board that they share, and the keys.
 	import { MatchGame } from '../ts/matchGame.svelte.ts';
 	import { handleKeyboardInput } from '../utils/keyboardControls';
 	import { keepScreenOn } from '../utils/keepScreenOn.ts';
-	import { factsOf, listOf } from '../utils/matchWords.ts';
+	import { factsOf } from '../utils/matchWords.ts';
 	import { travel } from '../utils/travel';
 	import Countdown from './Countdown.svelte';
 	import Dialog from './Dialog.svelte';
 	import MatchEffects from './MatchEffects.svelte';
+	import MatchEnd from './MatchEnd.svelte';
+	import MatchFilm from './MatchFilm.svelte';
 	import MatchKeys from './MatchKeys.svelte';
 	import MatchNews from './MatchNews.svelte';
 	import MatchPlayers from './MatchPlayers.svelte';
 	import SudokuGrid from './SudokuGrid.svelte';
+
+	/** Long enough to read why something did not work, in milliseconds */
+	const PROBLEM = 6000;
 
 	let {
 		match,
@@ -32,9 +37,9 @@ A Match after its start: the players, the board that they share, and the keys.
 	} = $props();
 
 	const game = untrack(() => new MatchGame(match, settings, () => ({ shown, board })));
-	const { now, current } = $derived(game);
-	const isPlaying = $derived(current !== null && !game.mine.out);
+	const { now, current, film, isPlaying } = $derived(game);
 
+	$effect.pre(game.keepUp);
 	$effect(game.open);
 	$effect(game.keepTime);
 	// Nobody touches the screen while seven others play, and a phone that sleeps misses the Turn
@@ -42,24 +47,48 @@ A Match after its start: the players, the board that they share, and the keys.
 		if (isPlaying && isQuick(settings)) return keepScreenOn();
 	});
 
+	// What happens next is more important than what went wrong
+	$effect(() => {
+		if (!match.problem) return;
+		const timer = setTimeout(() => (match.problem = null), PROBLEM);
+		return () => clearTimeout(timer);
+	});
+
 	let menu: 'closed' | 'open' | 'leaving' = $state('closed');
+
+	function lookBack() {
+		menu = 'closed';
+		game.lookBack();
+	}
 
 	async function leave() {
 		menu = 'closed';
 		await match.leave();
 	}
 
+	/** While the page shows an earlier moment */
+	function lookAround(event: KeyboardEvent) {
+		const by = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+		// The slider does it by itself
+		if (by && !(event.target instanceof HTMLInputElement)) film.show(film.at! + by);
+		if (event.key === 'Escape') film.stop();
+	}
+
 	/** Works everywhere on the page, but not in a window, and Enter still presses other buttons. */
 	function onkeydown(event: KeyboardEvent) {
 		if (menu !== 'closed' || event.ctrlKey || event.metaKey || event.altKey) return;
+		if (['Tab', 'Shift'].includes(event.key)) return;
+		// It ends the film, and still counts
+		game.skip();
+		if (film.at !== null) return lookAround(event);
 		const isOnButton =
 			event.target instanceof Element &&
 			event.target.closest('button:not([data-cell], [data-numpad])');
 		if (event.key === 'Enter') {
 			if (isOnButton) return;
 			event.preventDefault();
-			game.enter();
-		} else if (event.key === 'x') game.toggleExtraMove();
+			game.confirm();
+		} else if (event.key.toLowerCase() === 'x') game.toggleExtraMove();
 		else
 			handleKeyboardInput(
 				event,
@@ -67,11 +96,7 @@ A Match after its start: the players, the board that they share, and the keys.
 					onNumberSelect: game.press,
 					onToggleGuess: game.toggleMarks,
 					onTogglePause: () => {},
-					onMoveCursor: (x, y) => {
-						const from = game.selectedCell ?? game.cells[0];
-						const to = game.cells.find((cell) => cell.x === from.x + x && cell.y === from.y + y);
-						if (to) game.pick(to.index);
-					}
+					onMoveCursor: game.move
 				},
 				false,
 				now.size
@@ -84,7 +109,8 @@ A Match after its start: the players, the board that they share, and the keys.
 	const danger = `${wide} bg-red-600 text-white hover:bg-red-700`;
 </script>
 
-<svelte:window {onkeydown} />
+<!-- The first tap ends a film that is playing, and still counts. -->
+<svelte:window {onkeydown} onclickcapture={game.skip} />
 
 <div
 	class="min-h-screen px-2.5 pt-1 pb-6 transition-colors duration-500 dark:text-white {game.isMarking
@@ -101,18 +127,23 @@ A Match after its start: the players, the board that they share, and the keys.
 			<button class={corner} aria-label="Menu" onclick={() => (menu = 'open')}>⋯</button>
 		</header>
 
-		<MatchPlayers {game} />
-		<MatchNews {game} />
+		{#if game.isKnown}
+			<MatchPlayers {game} />
+			<MatchNews {game} />
+		{:else}
+			<!-- It would give away what the Recap is going to show -->
+			<div class="h-28"></div>
+		{/if}
 
 		<div class="relative">
 			<SudokuGrid
 				size={now.size}
 				cells={game.cells}
 				symbols={settings.symbols}
-				isPaused={game.isWaiting}
+				isPaused={game.isWaiting || !game.isKnown}
 				isGuess={game.isMarking}
 				selectedCell={game.selectedCell}
-				highlightedNumber={game.highlighted}
+				highlightedNumber={film.at === null ? game.highlighted : null}
 				glow={game.glow}
 				onCellClick={({ index }) => game.pick(index)}
 				onToggleGuess={game.toggleMarks}
@@ -125,13 +156,11 @@ A Match after its start: the players, the board that they share, and the keys.
 			{/if}
 		</div>
 
-		{#if now.winners}
-			<!-- The final ranking comes with the next step -->
-			<p class="mt-6 text-center text-xl font-bold">
-				{now.winners.length ? `${listOf(now.winners.map(game.nameOf))} won` : 'Nobody won'}
-			</p>
-			<button class="{outlined} mt-4" onclick={() => travel('/')}>Home</button>
-		{:else}
+		{#if film.at !== null}
+			<MatchFilm {game} />
+		{:else if game.isKnown && now.winners}
+			<MatchEnd {game} />
+		{:else if game.isKnown}
 			<MatchKeys {game} />
 		{/if}
 	</main>
@@ -144,6 +173,9 @@ A Match after its start: the players, the board that they share, and the keys.
 			<p class="mt-2">{KINDS[settings.kind].text}</p>
 			<p class="text-sm text-gray-600 dark:text-gray-400">{factsOf(settings).join(' · ')}</p>
 			<div class="mt-6 space-y-3">
+				{#if board.steps}
+					<button class={outlined} onclick={lookBack}>Earlier Turns</button>
+				{/if}
 				{#if isPlaying}
 					<button class={outlined} onclick={() => (menu = 'leaving')}>Leave the Match</button>
 				{/if}

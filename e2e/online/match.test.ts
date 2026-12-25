@@ -1,93 +1,29 @@
-import { expect, test, type Browser, type Page, type WebSocketRoute } from '@playwright/test';
-import { findSolution, type Cells } from '../../src/lib/rules/board.ts';
-import { comboAfter, groupsOf } from '../../src/lib/rules/combo.ts';
-import type { MatchSize } from '../../src/lib/rules/match.ts';
+import { expect, test, type Page, type WebSocketRoute } from '@playwright/test';
+import { findSolution } from '../../src/lib/rules/board.ts';
+import { groupsOf } from '../../src/lib/rules/combo.ts';
 import {
-	BACKEND,
-	cells,
-	createMatch,
-	heading,
-	joinMatch,
-	newPage,
-	newPlayer,
-	players as invited,
-	press,
-	signIn,
-	startPage,
-	watchMovement
-} from '../player';
+	askBackend,
+	comboIn,
+	emptyIn,
+	enter,
+	extraMove,
+	goOn,
+	headline,
+	key,
+	line,
+	marksKey,
+	mistakeIn,
+	news,
+	play,
+	possibleIn,
+	prepare,
+	quietCells,
+	readBoard,
+	type Shown,
+	startMatch
+} from '../match';
+import { cells, heading, newPage, press, signIn, startPage, watchMovement } from '../player';
 
-/** The players in the order of their Turns, whoever plays first */
-const line = (page: Page) => page.getByRole('list', { name: 'Players' }).getByRole('button');
-const news = (page: Page) => page.getByRole('main').getByRole('status');
-const key = (page: Page, number: number) => page.locator(`[data-numpad="${number}"]`);
-const marksKey = (page: Page) => page.getByRole('button', { name: /^Marks/ });
-const extraMove = (page: Page) => page.getByRole('button', { name: /^Extra Move/ });
-/** The big one, which says what is missing for as long as it does nothing */
-const enter = (page: Page) => page.locator('[data-area="keys"] button').last();
-
-/** Starts a Match. The players come back in the order of the first Round. */
-async function startMatch(
-	browser: Browser,
-	{ count = 2, page, ...choices }: { count?: number; page?: Page; [name: string]: unknown } = {}
-) {
-	const players = await Promise.all(
-		Array.from({ length: count }, (_, i) => newPlayer(browser, i ? undefined : page))
-	);
-	const [creator, ...others] = players;
-	const path = await createMatch(creator, choices as Record<string, string>);
-	await Promise.all(others.map((player) => joinMatch(player, path)));
-	await expect(invited(creator.page)).toHaveCount(count);
-	await press(creator.page, `Start with ${count} players`);
-	await Promise.all(players.map(({ page }) => expect(line(page)).toHaveCount(count)));
-	const names = await line(creator.page).evaluateAll((all) =>
-		all.map((player) => player.getAttribute('aria-label')!.split(',')[0])
-	);
-	const inOrder = names.map((name) => players.find(({ nickname }) => nickname === name) ?? creator);
-	return { players: inOrder, path, code: path.split('/').at(-1)! };
-}
-
-const askBackend = (page: Page, path: string, args: object) =>
-	page.request.post(`${BACKEND}/api/mutation`, { data: { path, args: [args], format: 'json' } });
-
-/** What is on the board, without what a player has only prepared */
-async function readBoard(page: Page): Promise<{ size: MatchSize; now: Cells; solution: Cells }> {
-	const now = await cells(page).evaluateAll((all) =>
-		all.map((cell) => ('empty' in (cell as HTMLElement).dataset ? 0 : Number(cell.textContent)))
-	);
-	const size = Math.sqrt(now.length) as MatchSize;
-	return { size, now, solution: findSolution(size, now)! };
-}
-type Shown = Awaited<ReturnType<typeof readBoard>>;
-
-const emptyIn = ({ now }: Shown) => [...now.keys()].filter((i) => !now[i]);
-const comboIn = ({ size, now, solution }: Shown, cell: number) =>
-	comboAfter(size, now.with(cell, solution[cell]), cell);
-/** Without a Combo */
-const quietCells = (shown: Shown) => emptyIn(shown).filter((cell) => !comboIn(shown, cell).length);
-/** Numbers that can go into this cell as far as everybody can see */
-const possibleIn = ({ size, now }: Shown, cell: number) => {
-	const near = groupsOf(size, cell).flatMap((group) => group.map((i) => now[i]));
-	return Array.from({ length: size }, (_, i) => i + 1).filter((number) => !near.includes(number));
-};
-/** An empty cell, but not the one of the last Mistake, with a wrong number that is possible there */
-function mistakeIn(shown: Shown, last = -1): { cell: number; number: number } {
-	for (const cell of emptyIn(shown).filter((cell) => cell !== last)) {
-		const number = possibleIn(shown, cell).find((number) => number !== shown.solution[cell]);
-		if (number) return { cell, number };
-	}
-	throw new Error('Every empty cell is certain');
-}
-
-async function prepare(page: Page, cell: number, number: number) {
-	await cells(page).nth(cell).click();
-	await key(page, number).click();
-}
-async function play(page: Page, cell: number, number: number) {
-	await prepare(page, cell, number);
-	await expect(enter(page)).toHaveText(new RegExp(`^Enter ${number}`));
-	await enter(page).click();
-}
 const colourOf = (page: Page, cell: number) =>
 	cells(page)
 		.nth(cell)
@@ -100,8 +36,10 @@ test('players take turns, and everyone sees what the others enter', async ({ pag
 	const shown = await readBoard(ada.page);
 	const [first, second] = quietCells(shown);
 	await expect(news(ada.page)).toContainText('Your Turn.');
-	await expect(line(ada.page).first()).toHaveAccessibleName(/^You, plays now, Score 0/);
-	await expect(line(ben.page).first()).toHaveAccessibleName(`${ada.nickname}, plays now, Score 0`);
+	await expect(line(ada.page).first()).toHaveAccessibleName(/^You, plays now, 23 h left, Score 0/);
+	await expect(line(ben.page).first()).toHaveAccessibleName(
+		`${ada.nickname}, plays now, 23 h left, Score 0`
+	);
 	await expect(news(ben.page)).toContainText(`${ada.nickname} has until`);
 
 	// Nothing happens before the player confirms it
@@ -117,7 +55,7 @@ test('players take turns, and everyone sees what the others enter', async ({ pag
 		`${ada.nickname} entered ${shown.solution[first]}, +1. Your Turn.`
 	);
 	await expect(news(ada.page)).toContainText(`You entered ${shown.solution[first]}, +1.`);
-	await expect(line(ben.page).first()).toHaveAccessibleName(/^You, plays now, Score 0/);
+	await expect(line(ben.page).first()).toHaveAccessibleName(/^You, plays now, 23 h left, Score 0/);
 	await expect(line(ben.page).last()).toHaveAccessibleName(`${ada.nickname}, Score 1`);
 
 	// Ben prepared nothing, and Ada has to wait
@@ -169,7 +107,7 @@ test('a Mistake costs a point, and nobody can repeat it', async ({ browser }) =>
 	const [ada, ben] = players;
 	const { cell, number } = mistakeIn(await readBoard(ada.page));
 	await expect(line(ben.page).first()).toHaveAccessibleName(
-		`${ada.nickname}, plays now, Score 0, 2 Lives`
+		`${ada.nickname}, plays now, 23 h left, Score 0, 2 Lives`
 	);
 	await play(ada.page, cell, number);
 	for (const { page } of players) {
@@ -197,10 +135,11 @@ test('a Mistake costs a point, and nobody can repeat it', async ({ browser }) =>
 	await expect(cells(ada.page).nth(cell).locator('.wrong')).toHaveText(String(number));
 	const [quiet] = quietCells(await readBoard(ben.page));
 	await play(ben.page, quiet, (await readBoard(ben.page)).solution[quiet]);
+	await expect(cells(ada.page).nth(quiet)).not.toHaveAttribute('data-empty');
 	const mistake = mistakeIn(await readBoard(ada.page), cell);
 	await play(ada.page, mistake.cell, mistake.number);
 	await expect(news(ben.page)).toContainText('and is out');
-	await expect(ben.page.getByText('You won')).toBeVisible();
+	await expect(headline(ben.page)).toHaveText('You won!');
 	await expect(line(ben.page).last()).toHaveAccessibleName(`${ada.nickname}, Score -2, No Lives`);
 });
 
@@ -266,11 +205,8 @@ test('a whole Match: Combos, Extra Moves and the end', async ({ browser }) => {
 	expect(hasExtraMove).toBe(true);
 	const best = score[0] === score[1] ? null : Number(score[1] > score[0]);
 	for (const [i, { page, nickname }] of players.entries()) {
-		await expect(page.getByText(/ won$/)).toBeVisible();
-		if (best !== null)
-			await expect(
-				page.getByText(best === i ? 'You won' : `${players[best].nickname} won`)
-			).toBeVisible();
+		const winner = best === i ? 'You won!' : `${players[best ?? 0].nickname} won`;
+		await expect(headline(page)).toHaveText(best === null ? /share the win$/ : winner);
 		await expect(line(page).filter({ hasText: 'You' }).first()).toBeVisible();
 		await expect(
 			line(players[1 - i].page)
@@ -278,6 +214,42 @@ test('a whole Match: Combos, Extra Moves and the end', async ({ browser }) => {
 				.first()
 		).toHaveAccessibleName(new RegExp(`(${nickname}|You), Score ${score[i]}`));
 	}
+});
+
+test('an Extra Move works with the keyboard alone', async ({ browser }) => {
+	const { players } = await startMatch(browser, { Size: '6×6' });
+	await goOn(players, 4);
+	const [{ page }, other] = players;
+	await expect(extraMove(page)).toContainText('ready');
+	const shown = await readBoard(page);
+	const [first, second] = quietCells(shown);
+	const picked = page.locator('[data-cell][aria-selected="true"]');
+	const moveTo = async (cell: number, at: number) => {
+		const [across, down] = [(cell % 6) - (at % 6), Math.floor(cell / 6) - Math.floor(at / 6)];
+		for (let i = 0; i < Math.abs(across); i++)
+			await page.keyboard.press(across > 0 ? 'ArrowRight' : 'ArrowLeft');
+		for (let i = 0; i < Math.abs(down); i++)
+			await page.keyboard.press(down > 0 ? 'ArrowDown' : 'ArrowUp');
+		await expect(cells(page).nth(cell)).toHaveAttribute('aria-selected', 'true');
+		await expect(picked).toHaveCount(1);
+	};
+
+	await cells(page).nth(first).click();
+	await page.keyboard.press('x');
+	await expect(enter(page)).toHaveText('Tap the cell for your second number');
+	await moveTo(second, first);
+	await page.keyboard.press('Enter');
+	await expect(cells(page).nth(second).locator('.second')).toBeVisible();
+	// Nothing is selected now, so the arrow keys go on from there
+	await moveTo(first, second);
+	await page.keyboard.press(String(shown.solution[first]));
+	await page.keyboard.press('Enter');
+	await expect(cells(other.page).nth(first)).toHaveText(String(shown.solution[first]));
+	await expect(cells(page).nth(second)).toHaveAttribute('aria-selected', 'true');
+	await page.keyboard.press(String(shown.solution[second]));
+	await page.keyboard.press('Enter');
+	await expect(cells(other.page).nth(second)).toHaveText(String(shown.solution[second]));
+	await expect(line(other.page).first()).toHaveAccessibleName(/^You, plays now/);
 });
 
 test('Secret Pencil Marks are free, stay secret and are saved', async ({ browser }) => {
@@ -305,18 +277,33 @@ test('Secret Pencil Marks are free, stay secret and are saved', async ({ browser
 	await other.goto(path);
 	await expect(marks(other)).toHaveText([String(first), String(second)]);
 
+	// What one device saves does not undo what another has saved
+	await ben.page.goto(path);
+	await expect(marks(ben.page)).toHaveCount(2);
+	const next = emptyIn(shown).find((other) => other !== cell && possibleIn(shown, other).length)!;
+	const [third] = possibleIn(shown, next);
+	await cells(other).nth(next).click();
+	await marksKey(other).click();
+	await key(other, third).click();
+	await press(other, 'Back to the start page');
+	await cells(ben.page).nth(cell).click();
+	await marksKey(ben.page).click();
+	const isRight = first === shown.solution[cell];
+	const [right, wrong] = isRight ? [first, second] : [second, first];
+	await key(ben.page, right).click();
+	await press(ben.page, 'Back to the start page');
+	await expect(startPage(ben.page)).toBeVisible();
+	await other.goto(path);
+	await expect(marks(other)).toHaveText([String(wrong)]);
+	await expect(cells(other).nth(next).locator('.guess')).toHaveText([String(third)]);
+
 	// A number that is used now goes away by itself
-	const used = [first, second].find((number) =>
-		groupsOf(shown.size, cell).some((group) =>
-			group.some((i) => !shown.now[i] && i !== cell && shown.solution[i] === number)
-		)
-	)!;
 	const place = groupsOf(shown.size, cell)
 		.flat()
-		.find((i) => !shown.now[i] && i !== cell && shown.solution[i] === used)!;
-	await play(ada.page, place, used);
+		.find((i) => !shown.now[i] && i !== cell && shown.solution[i] === wrong)!;
+	await play(ada.page, place, wrong);
 	await expect(cells(other).nth(place)).not.toHaveAttribute('data-empty');
-	await expect(marks(other).filter({ hasText: String(used) })).toHaveCount(0);
+	await expect(marks(other)).toHaveCount(0);
 });
 
 test('Open Pencil Marks take a Turn, and the next one has to be a number', async ({ browser }) => {
@@ -379,7 +366,7 @@ test('two missed Turns in a row put a player out', async ({ browser }) => {
 		'You missed your last Turn. Miss this one too and you are out.'
 	);
 	await endTurn();
-	await expect(ben.page.getByText('You won')).toBeVisible({ timeout: 6000 });
+	await expect(headline(ben.page)).toHaveText('You won!', { timeout: 6000 });
 	await expect(line(ben.page).last()).toHaveAccessibleName(`${ada.nickname}, Score 0, Away`);
 	await expect(news(ada.page)).toContainText('You missed 2 Turns and are out.');
 });
@@ -412,8 +399,8 @@ test('leaving asks first and is final', async ({ page, browser }) => {
 	await press(cem.page, 'Menu');
 	await press(cem.page, 'Leave the Match');
 	await cem.page.getByRole('dialog').getByRole('button', { name: 'Leave' }).click();
-	await expect(ada.page.getByText('You won')).toBeVisible();
-	await expect(ben.page.getByText(`${ada.nickname} won`)).toBeVisible();
+	await expect(headline(ada.page)).toHaveText('You won!');
+	await expect(headline(ben.page)).toHaveText(`${ada.nickname} won`);
 });
 
 test('a tap on a player shows only their numbers', async ({ browser }) => {

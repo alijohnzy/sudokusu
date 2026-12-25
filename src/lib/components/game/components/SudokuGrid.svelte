@@ -74,7 +74,7 @@ The board of any game. It shows the cells that it gets and knows no rules.
 	function getBackground(cell: Cell): string {
 		if (isHidden) return 'bg-white dark:bg-gray-800';
 		if (isComplete) return 'bg-green-100 dark:bg-green-900';
-		if (cell.match?.isTheirs) return 'theirs';
+		if (cell.match?.isTheirs || cell.match?.isNew) return 'theirs';
 		if (cell.val && cell.val === highlightedNumber && !cell.match?.isPrepared)
 			return 'bg-yellow-100 dark:bg-yellow-900';
 		if (selected && isSameBox(cell, selected)) {
@@ -95,7 +95,12 @@ The board of any game. It shows the cells that it gets and knows no rules.
 	/** What a screen reader says, such as "Row 3, column 4: tree, by Ada" */
 	function getLabel({ x, y, val, match }: Cell): string {
 		const place = `Row ${y}, column ${x}`;
-		if (isHidden || !val) return place;
+		if (isHidden) return place;
+		if (!val) {
+			const wrong = match?.wrong.map((number) => nameOf(symbols, number)).join(' and ');
+			const dashed = match?.frame?.kind === 'second' ? ', dashed' : '';
+			return `${place}${dashed}${wrong ? `, not ${wrong}` : ''}`;
+		}
 		const by = match?.isPrepared ? ', not entered yet' : match?.by ? `, by ${match.by}` : '';
 		return `${place}: ${nameOf(symbols, val)}${by}`;
 	}
@@ -189,11 +194,13 @@ The board of any game. It shows the cells that it gets and knows no rules.
 									</span>
 								{/each}
 							</span>
-							{#if match?.tried}
-								<span class="number tried text-red-500" class:crossed={symbols}>
-									<Sign number={match.tried} {symbols} isPlain />
-								</span>
-							{/if}
+							{#key match?.tried}
+								{#if match?.tried}
+									<span class="number tried text-red-500" class:crossed={symbols}>
+										<Sign number={match.tried} {symbols} isPlain />
+									</span>
+								{/if}
+							{/key}
 						{/if}
 						{#if match?.frame}
 							<span class="frame {match.frame.kind}" style:color={match.frame.color}></span>

@@ -8,7 +8,9 @@ What flies over the board after a move, and the light around it. Only to look at
 
 	let { game }: { game: MatchGame } = $props();
 
-	const { last, news, now } = $derived(game);
+	const { last, news, now, film } = $derived(game);
+	/** Long enough to be read, in milliseconds */
+	const filmTime = $derived(Math.max(420, Math.min(1000, film.pace * 1.3)));
 
 	/** From this many points on, a word is big and in the middle */
 	const BIG = 3;
@@ -20,11 +22,14 @@ What flies over the board after a move, and the light around it. Only to look at
 		if (type === 'marks') return { text: '' };
 		if (type === 'number' && step.isCorrect) {
 			const score = 1 + step.opened.length;
-			return { text: `${score > 1 ? 'Combo ' : ''}+${score}`, isBig: score >= BIG };
+			return {
+				text: `${score > 1 ? 'Combo ' : ''}+${score}`,
+				isBig: score >= BIG && !film.isPlaying
+			};
 		}
 		if (type === 'left') return { text: `${name} left`, isLost: true };
 		if (standing.out)
-			return { text: `${name} ${isMe ? 'are' : 'is'} out`, isLost: true, isBig: true };
+			return { text: `${name} ${isMe ? 'are' : 'is'} out`, isLost: true, isBig: !film.isPlaying };
 		return {
 			text: type === 'number' ? '−1' : type === 'late' ? '' : `${name} missed`,
 			isLost: true
@@ -32,11 +37,13 @@ What flies over the board after a move, and the light around it. Only to look at
 	}
 
 	/** Above the cell, or below it in the first row, so that its number stays readable */
-	function placeOf(step: Step, isBig = false): string {
+	function placeOf(step: Step, text: string, isBig = false): string {
 		if (isBig || (step.type !== 'number' && step.type !== 'marks')) return 'left: 50%; top: 42%';
 		const [column, row] = [step.cell % now.size, Math.floor(step.cell / now.size)];
 		const [x, y] = [column + 0.5, row ? row - 0.2 : 1.3].map((at) => (100 * at) / now.size);
-		return `left: clamp(3.2rem, ${x}%, 100% - 3.2rem); top: ${y}%`;
+		// A name can be as wide as the board
+		const isLong = text.length > 'Combo +9'.length;
+		return `left: ${isLong ? '50%' : `clamp(3.2rem, ${x}%, 100% - 3.2rem)`}; top: ${y}%`;
 	}
 </script>
 
@@ -45,8 +52,13 @@ What flies over the board after a move, and the light around it. Only to look at
 		{@const { text, isLost, isBig } = describe(last)}
 		{@const color = isLost ? 'var(--color-red-600)' : game.colorOf(last.player)}
 		<div class="pointer-events-none absolute inset-0 z-20" aria-hidden="true">
-			{#if last.type === 'number'}<span class="ring" style:color></span>{/if}
-			<span class="word" class:big={isBig} style="{placeOf(last, isBig)}; color: {color}">
+			{#if last.type === 'number' && !film.isPlaying}<span class="ring" style:color></span>{/if}
+			<span
+				class="word"
+				class:big={isBig}
+				style="{placeOf(last, text, isBig)}; color: {color}"
+				style:animation-duration={film.isPlaying ? `${filmTime}ms` : undefined}
+			>
 				{text}
 			</span>
 		</div>

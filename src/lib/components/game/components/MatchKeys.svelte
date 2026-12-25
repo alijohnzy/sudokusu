@@ -13,7 +13,7 @@ The keys of a Match. A number waits until the player presses Enter, because a Tu
 
 	const { now, mine, settings, missing, isMarking, isPickingSecond } = $derived(game);
 	const { symbols } = $derived(settings);
-	const isDeclared = $derived(isPickingSecond || (now.second === null && game.second !== null));
+	const isDeclared = $derived(isPickingSecond || game.second !== null);
 
 	const HINTS = {
 		connection: 'No connection',

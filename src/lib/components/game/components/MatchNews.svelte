@@ -5,17 +5,21 @@ One line below the players: what happened last, or what the player has just aske
 <script lang="ts">
 	import { isQuick } from '#lib/rules/matchSettings.ts';
 	import type { MatchGame } from '../ts/matchGame.svelte.ts';
-	import { momentName } from '../utils/matchWords.ts';
+	import { endName, momentName } from '../utils/matchWords.ts';
 	import Sign from './Sign.svelte';
 
 	let { game }: { game: MatchGame } = $props();
 
-	const { match, settings, now, me, mine, current, last, person, asked, clock } = $derived(game);
+	const { match, settings, now, me, mine, current, last, person, asked, clock, film } =
+		$derived(game);
 	const { symbols } = $derived(settings);
 	const filledBy = $derived(asked === null ? null : now.filledBy[asked]);
 	/** Open Pencil Marks */
 	const marks = $derived(asked === null ? [] : now.marks[asked]);
-	const isMyTurn = $derived(game.isMyTurn && !game.isWaiting);
+	/** What is going on now has no place in a film. */
+	const isNow = $derived(film.at === null && !game.isWaiting);
+	const isMyTurn = $derived(game.isMyTurn && isNow);
+	const turn = $derived(asked === null ? null : film.turnOfCell(asked));
 </script>
 
 <div
@@ -34,7 +38,7 @@ One line below the players: what happened last, or what the player has just aske
 				{@render name(person)}: Score {score}, biggest Combo {biggestCombo}, {mistakes || 'no'}
 				{mistakes === 1 ? 'Mistake' : 'Mistakes'}
 			{:else if filledBy !== null}
-				{@render name(filledBy)} entered this
+				{@render name(filledBy)} entered this{turn ? ` in Turn ${turn}` : ''}
 			{:else if isMyTurn && mine.missedLast}
 				<b class="text-red-600 dark:text-red-400">
 					You missed your last Turn. Miss this one too and you are out.
@@ -57,11 +61,21 @@ One line below the players: what happened last, or what the player has just aske
 				{@render latest()}
 				{#if isMyTurn}
 					<b>Your Turn.</b>
-				{:else if current !== null && !isQuick(settings) && clock.end && clock.now}
+				{:else if isNow && current !== null && !isQuick(settings) && clock.end && clock.now}
 					{game.nameOf(current)} has until {momentName(clock.end, clock.now)}.
+				{:else if now.winners}
+					<span class="sr-only">{endName(now.winners.map(game.nameOf))}.</span>
 				{/if}
 			{/if}
 		</p>
+		{#if game.canShowAgain && match.isReachable}
+			<button
+				class="ml-2 min-h-10 flex-none px-1 text-blue-700 underline dark:text-blue-300"
+				onclick={game.showAgain}
+			>
+				Show again
+			</button>
+		{/if}
 	{/if}
 </div>
 

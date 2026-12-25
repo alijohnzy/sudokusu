@@ -20,7 +20,8 @@ The address of a Match, which is its Invite, the running Match and its end.
 	// Another Match gets a page of its own
 	const match = untrack(() => new LiveMatch(account, code));
 	const board = new Live<Connection['api']['turns']['board']>();
-	const { answer, isReachable } = $derived(match);
+	const { answer } = $derived(match);
+	const isReachable = $derived(match.isReachable && board.isReachable);
 	const shown = $derived(answer?.settings ? answer : null);
 	const settings = $derived(shown && areSettings(shown.settings) ? shown.settings : null);
 
@@ -43,10 +44,7 @@ The address of a Match, which is its Invite, the running Match and its end.
 				return ['You cannot join this Match', 'The player who made it took you out.'];
 			return answer?.state === 'started'
 				? ['This Match has started', 'Only its players can see it.']
-				: [
-						'This Match is closed',
-						'It was not started in time, or the player who made it has left.'
-					];
+				: ['This Match is closed', 'It did not start in time, or somebody has closed it.'];
 		}
 		const isFull =
 			shown.me === null && settings && shown.players.length >= MOST_PLAYERS[settings.size];
@@ -70,7 +68,7 @@ The address of a Match, which is its Invite, the running Match and its end.
 		style:view-transition-name="game"
 	>
 		<main class="mx-auto max-w-xl text-center">
-			{#if answer === undefined}
+			{#if answer === undefined || (settings && hasStarted && !hasWaited)}
 				{@render message(
 					isReachable ? 'Loading…' : 'No connection',
 					isReachable ? '' : 'Matches need one. This page opens as soon as it is back.'
@@ -84,7 +82,7 @@ The address of a Match, which is its Invite, the running Match and its end.
 				{@render message('There is a new version', 'This Match needs it.')}
 				<button class="{blue} mt-8 mb-3" onclick={() => location.reload()}>Reload</button>
 				{@render home()}
-			{:else if shown && settings && (!hasStarted || hasWaited)}
+			{:else if shown && settings}
 				<Invite {match} {shown} {settings} />
 			{/if}
 		</main>

@@ -13,7 +13,9 @@ end it is the final ranking.
 
 	let { game }: { game: MatchGame } = $props();
 
-	const { now, players, me, current, last, news, clock } = $derived(game);
+	const { now, players, me, current, last, news, clock, film } = $derived(game);
+	/** In a quick film there is no time for jumping. */
+	const isCalm = $derived(film.isPlaying && film.pace < 400);
 	const NEW_ORDER = -1;
 	const isFew = $derived(players.length <= 4);
 	const line = $derived.by(() => {
@@ -33,6 +35,7 @@ end it is the final ranking.
 		return [
 			game.nameOf(i),
 			i === current && 'plays now',
+			i === current && film.at === null && clock.left !== null && `${leftName(clock.left)} left`,
 			`Score ${score}`,
 			out ? WHY[out.why] : lives && livesName(lives),
 			!out && missedLast && 'missed the last Turn'
@@ -45,7 +48,10 @@ end it is the final ranking.
 
 <ol class="flex h-18 items-stretch gap-0.75" class:few={isFew} aria-label="Players">
 	{#each line as i (i)}
-		<li class="grid {i === current ? 'front min-w-0 flex-1' : 'flex-none'}" animate:glide>
+		<li
+			class="grid {i === current ? 'front min-w-0 flex-1' : 'flex-none'}"
+			animate:glide={{ longest: film.isPlaying ? film.pace : undefined }}
+		>
 			{#if i === NEW_ORDER}
 				<svg
 					class="w-4 self-center text-gray-500 dark:text-gray-400"
@@ -62,10 +68,11 @@ end it is the final ranking.
 				</svg>
 			{:else}
 				{@const standing = now.players[i]}
-				{@const hasPlayed = last?.player === i && news}
+				{@const hasPlayed = last?.player === i && !isCalm && news}
 				<button
 					class="player"
 					class:now={i === current}
+					class:earlier={film.at !== null}
 					class:done={now.played.includes(i)}
 					class:out={standing.out}
 					style:--by={game.colorOf(i)}
@@ -83,14 +90,14 @@ end it is the final ranking.
 						</span>
 					{/key}
 					<span class="name truncate">{game.nameOf(i)}</span>
-					{#if i === current}
+					{#if i === current && film.at === null}
 						<span class="time tabular-nums">{clock.left === null ? '' : leftName(clock.left)}</span>
 					{/if}
 					<span class="score">
 						<b class="tabular-nums">{standing.score}</b>
 						{@render state(standing)}
 					</span>
-					{#if i === current}
+					{#if i === current && film.at === null}
 						<span class="bar"><span style:transform="scaleX({clock.part})"></span></span>
 					{/if}
 				</button>
@@ -101,7 +108,7 @@ end it is the final ranking.
 
 {#snippet state({ out, lives, missedLast }: Standing)}
 	{#if out}
-		<span class="tag">{WHY[out.why]}</span>
+		<span class="tag">{isFew || out.why !== 'lives' ? WHY[out.why] : 'Out'}</span>
 	{:else}
 		{#if missedLast}<span class="tag missed">{isFew ? 'missed 1' : 'missed'}</span>{/if}
 		{#if lives}
@@ -174,6 +181,10 @@ end it is the final ranking.
 	.now .name {
 		font-size: 0.95rem;
 		font-weight: 700;
+	}
+	/* There is no time in a film */
+	.now.earlier .name {
+		grid-row: 1 / 3;
 	}
 	.now .time {
 		grid-area: 2 / 2;

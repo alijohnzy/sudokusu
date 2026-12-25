@@ -1,0 +1,115 @@
+import { expect, type Browser, type Page } from '@playwright/test';
+import { findSolution, type Cells } from '../src/lib/rules/board.ts';
+import { comboAfter, groupsOf } from '../src/lib/rules/combo.ts';
+import type { MatchSize } from '../src/lib/rules/match.ts';
+import {
+	BACKEND,
+	cells,
+	createMatch,
+	joinMatch,
+	newPlayer,
+	players as invited,
+	press,
+	type Player
+} from './player';
+
+// What players do in a running Match, shared by its tests
+
+/** The players in the order of their Turns, whoever plays first */
+export const line = (page: Page) => page.getByRole('list', { name: 'Players' }).getByRole('button');
+/** The final ranking, and who won */
+export const ranking = (page: Page) => page.getByRole('region', { name: 'Final ranking' });
+export const headline = (page: Page) => ranking(page).getByRole('heading');
+export const news = (page: Page) => page.getByRole('main').getByRole('status');
+export const key = (page: Page, number: number) => page.locator(`[data-numpad="${number}"]`);
+export const marksKey = (page: Page) => page.getByRole('button', { name: /^Marks/ });
+export const extraMove = (page: Page) => page.getByRole('button', { name: /^Extra Move/ });
+/** The big one, which says what is missing for as long as it does nothing */
+export const enter = (page: Page) => page.locator('[data-area="keys"] button').last();
+
+/** Starts a Match. The players come back in the order of the first Round. */
+export async function startMatch(
+	browser: Browser,
+	{ count = 2, page, ...choices }: { count?: number; page?: Page; [name: string]: unknown } = {}
+) {
+	const players = await Promise.all(
+		Array.from({ length: count }, (_, i) => newPlayer(browser, i ? undefined : page))
+	);
+	const [creator, ...others] = players;
+	const path = await createMatch(creator, choices as Record<string, string>);
+	await Promise.all(others.map((player) => joinMatch(player, path)));
+	await expect(invited(creator.page)).toHaveCount(count);
+	await press(creator.page, `Start with ${count} players`);
+	await Promise.all(players.map(({ page }) => expect(line(page)).toHaveCount(count)));
+	const names = await line(creator.page).evaluateAll((all) =>
+		all.map((player) => player.getAttribute('aria-label')!.split(',')[0])
+	);
+	const inOrder = names.map((name) => players.find(({ nickname }) => nickname === name) ?? creator);
+	return { players: inOrder, path, code: path.split('/').at(-1)! };
+}
+
+export const askBackend = (page: Page, path: string, args: object) =>
+	page.request.post(`${BACKEND}/api/mutation`, { data: { path, args: [args], format: 'json' } });
+
+/** What is on the board, without what a player has only prepared */
+export async function readBoard(
+	page: Page
+): Promise<{ size: MatchSize; now: Cells; solution: Cells }> {
+	const now = await cells(page).evaluateAll((all) =>
+		all.map((cell) => ('empty' in (cell as HTMLElement).dataset ? 0 : Number(cell.textContent)))
+	);
+	const size = Math.sqrt(now.length) as MatchSize;
+	return { size, now, solution: findSolution(size, now)! };
+}
+export type Shown = Awaited<ReturnType<typeof readBoard>>;
+
+export const emptyIn = ({ now }: Shown) => [...now.keys()].filter((i) => !now[i]);
+export const comboIn = ({ size, now, solution }: Shown, cell: number) =>
+	comboAfter(size, now.with(cell, solution[cell]), cell);
+/** Without a Combo */
+export const quietCells = (shown: Shown) =>
+	emptyIn(shown).filter((cell) => !comboIn(shown, cell).length);
+/** Numbers that can go into this cell as far as everybody can see */
+export const possibleIn = ({ size, now }: Shown, cell: number) => {
+	const near = groupsOf(size, cell).flatMap((group) => group.map((i) => now[i]));
+	return Array.from({ length: size }, (_, i) => i + 1).filter((number) => !near.includes(number));
+};
+/** An empty cell, but not the one of the last Mistake, with a wrong number that is possible there */
+export function mistakeIn(shown: Shown, last = -1): { cell: number; number: number } {
+	for (const cell of emptyIn(shown).filter((cell) => cell !== last)) {
+		const number = possibleIn(shown, cell).find((number) => number !== shown.solution[cell]);
+		if (number) return { cell, number };
+	}
+	throw new Error('Every empty cell is certain');
+}
+
+export async function prepare(page: Page, cell: number, number: number) {
+	await cells(page).nth(cell).click();
+	await key(page, number).click();
+}
+export async function play(page: Page, cell: number, number: number) {
+	await prepare(page, cell, number);
+	await expect(enter(page)).toHaveText(new RegExp(`^Enter ${number}`));
+	await enter(page).click();
+}
+
+/** Enters a wrong number for whoever's Turn it is, or this many correct ones. Returns the cells. */
+export async function goOn(players: Player[], turns = 1, isCorrect = true): Promise<number[]> {
+	const filled: number[] = [];
+	for (let turn = 0; turn < turns; turn++) {
+		const [{ page }] = players;
+		const name = await line(page).first().getAttribute('aria-label');
+		const next = players.find(({ nickname }) => name!.startsWith(nickname)) ?? players[0];
+		const shown = await readBoard(next.page);
+		const mistake = mistakeIn(shown);
+		const cell = isCorrect ? quietCells(shown)[0] : mistake.cell;
+		await play(next.page, cell, isCorrect ? shown.solution[cell] : mistake.number);
+		// Everyone sees it before the next one plays
+		for (const { page } of players)
+			await expect(line(page).first()).not.toHaveAccessibleName(
+				new RegExp(`^${page === next.page ? 'You' : next.nickname},`)
+			);
+		filled.push(cell);
+	}
+	return filled;
+}

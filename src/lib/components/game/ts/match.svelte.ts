@@ -19,6 +19,7 @@ export type MatchPlayer = ShownMatch['players'][number];
 
 /** The board and the players of a running Match, as everyone in it sees them */
 export type LiveBoard = NonNullable<FunctionReturnType<Connection['api']['turns']['board']>>;
+type History = NonNullable<FunctionReturnType<Connection['api']['turns']['list']>>;
 type Move = FunctionArgs<Connection['api']['turns']['play']>['move'];
 
 type Problem =
@@ -115,7 +116,13 @@ export class NewMatch extends Doing {
 			if (!code) return problem!;
 			const nickname = this.account.nickname ?? null;
 			const me = { nickname, isDeleted: false, colour: freeColour([], colour), isHere: true };
-			const answer = { state: 'invite' as const, isPaused: false, settings, until: null };
+			const answer = {
+				state: 'invite' as const,
+				isPaused: false,
+				settings,
+				until: null,
+				next: null
+			};
 			created = { code, answer: { ...answer, players: [me], me: 0 } };
 			await open(code);
 			return null;
@@ -166,25 +173,45 @@ export class LiveMatch extends Doing {
 		};
 	};
 
-	/** Once the Match has started. Returns the Secret Pencil Marks of the player, for every cell. */
-	visit = async (): Promise<number[][] | null> => {
+	/** Once the Match has started. Returns what the player has not watched, and what only they know. */
+	visit = async () => {
 		const { client, api } = this.account.connection!;
-		let marks: number[][] | null = null;
-		await learnTime(async () => {
+		const visit = async () => {
 			const mine = await client.mutation(api.turns.visit, { code: this.code });
-			marks = mine?.marks ?? null;
-			return mine?.now ?? Date.now();
-		});
-		return marks;
+			if (!mine) throw new Error('Not in this Match');
+			return mine;
+		};
+		let mine: Awaited<ReturnType<typeof visit>>;
+		await learnTime(async () => (mine = await visit()).now);
+		return mine!;
 	};
+
+	/** Everything that has happened, or null when it is out of reach */
+	async history(): Promise<History | null> {
+		try {
+			return await this.account.ask((client, api) =>
+				client.query(api.turns.list, { code: this.code })
+			);
+		} catch (error) {
+			console.error(error);
+			this.problem = 'That did not work. Please try again.';
+			return null;
+		}
+	}
+
+	/** This many Steps. The end counts only once somebody has watched it. */
+	async watched(steps: number): Promise<void> {
+		const { client, api } = this.account.connection!;
+		await client.mutation(api.turns.watched, { code: this.code, steps });
+	}
 
 	play = (turn: number, move: Move) =>
 		this.do(({ client, api }) => client.mutation(api.turns.play, { code: this.code, turn, move }));
 
-	/** The Secret Pencil Marks for every cell */
-	async saveMarks(marks: number[][]): Promise<void> {
+	/** Secret Pencil Marks in some cells */
+	async saveMarks(changed: { cell: number; numbers: number[] }[]): Promise<void> {
 		const { client, api } = this.account.connection!;
-		await client.mutation(api.turns.saveMarks, { code: this.code, marks });
+		await client.mutation(api.turns.saveMarks, { code: this.code, changed });
 	}
 
 	join = () =>
@@ -227,6 +254,20 @@ export class LiveMatch extends Doing {
 		);
 		if (isMine) localStorage.setItem(COLOUR, String(colour));
 	};
+
+	/** Calls `open` with the code of the next Match, which is the same for everyone. */
+	playAgain = (open: (code: string) => Promise<void>) =>
+		this.do(async ({ client, api }) => {
+			const args = { code: this.code, colour: lastColour() };
+			const { code, problem } = await client.mutation(api.matches.playAgain, args);
+			if (!code) return problem!;
+			await open(code);
+			return null;
+		});
+
+	/** "No thanks" to playing again */
+	sayNo = () =>
+		this.do(({ client, api }) => client.mutation(api.matches.sayNo, { code: this.code }));
 
 	/** With this many players. In a quick Match, those who are here. */
 	start = (players: number) =>

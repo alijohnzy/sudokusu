@@ -8,11 +8,12 @@ const MINUTE = 60;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-const count = (number: number, one: string, many = `${one}s`) =>
+/** Such as "1 Turn" or "5 Turns" */
+export const countName = (number: number, one: string, many = `${one}s`) =>
 	`${number} ${number === 1 ? one : many}`;
 
 export const timeName = (seconds: number) =>
-	seconds < HOUR ? count(seconds / MINUTE, 'minute') : count(seconds / DAY, 'day');
+	seconds < HOUR ? countName(seconds / MINUTE, 'minute') : countName(seconds / DAY, 'day');
 
 /** What is left of a Turn, such as "0:42", "35 min" or "23 h" */
 export function leftName(milliseconds: number): string {
@@ -32,7 +33,7 @@ export function momentName(moment: number, now: number): string {
 	return `${day} at ${format({ hour: '2-digit', minute: '2-digit' })}`;
 }
 
-export const livesName = (lives: number) => count(lives, 'Life', 'Lives');
+export const livesName = (lives: number) => countName(lives, 'Life', 'Lives');
 
 export const marksName = (hasOpenMarks: boolean) => (hasOpenMarks ? 'Open' : 'Secret');
 
@@ -59,6 +60,13 @@ export function lettersOf({ nickname }: Named): string {
 	const letters =
 		second && /^\p{L}/u.test(second) ? [...first][0] + [...second][0].toUpperCase() : first;
 	return [...letters].slice(0, 2).join('');
+}
+
+/** The headline at the end, for the names of those who won */
+export function endName(winners: string[]): string {
+	if (!winners.length) return 'Nobody won';
+	if (winners.length > 1) return `${listOf(winners)} share the win`;
+	return `${winners[0]} won${winners[0] === 'You' ? '!' : ''}`;
 }
 
 /** Such as "Ada, Ben and Zoe" */
