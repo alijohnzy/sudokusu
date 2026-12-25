@@ -49,6 +49,14 @@ const RELEASES = [
 				],
 				['Two ways to win', 'Get the highest Score, or be the last one left in Survival.']
 			]
+		: [],
+	PUBLIC_CONVEX_URL
+		? [
+				[
+					'Notifications',
+					'Your phone or computer can tell you when it is your Turn. Turn them on under "Matches".'
+				]
+			]
 		: []
 ];
 

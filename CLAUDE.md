@@ -191,7 +191,7 @@ There are eight routes for the game, all with `ssr = false`. Everything they sho
 - A month is over when the boards of the next one open, so its ranking is final. The Streak only shows for this month, because it goes on.
 - It looks like a Leaderboard: both use `RankedList.svelte` for the rows and `JoinList.svelte` for the way onto the list.
 
-**Matches** (`src/lib/rules/match.ts`) follow [the spec](https://github.com/alijohnzy/sudokusu/issues/78), which opens them in three parts. Notifications, and the extras such as the Head-to-Head, are not open yet. Until then, their steps go live without players seeing anything.
+**Matches** (`src/lib/rules/match.ts`) follow [the spec](https://github.com/alijohnzy/sudokusu/issues/78), which opens them in three parts. The extras, such as the Head-to-Head, are not open yet. Until then, their steps go live without players seeing anything.
 
 - Only the server calls `play`, because only it knows the solution. It answers with a `Step`, which says everything that happened and is saved. `after` adds a Step to a Match, and is all that a device needs.
 - So a device never knows why something happened, only what. Keep it that way: a running Match keeps the rules it started with, also when they change.
@@ -230,9 +230,9 @@ There are eight routes for the game, all with `ssr = false`. Everything they sho
 - The colours of the players are `--player-0` to `--player-7` in `src/app.css`. They differ in brightness too, for players who are colour-blind, and every player also has two letters (`Face.svelte`).
 - **Simulated players**: `bun scripts/play-matches.ts` plays many Matches at once against `bun run backend`, with lost connections and deleted accounts. Run it after every change to the backend of Matches.
 
-**Notifications** (`src/convex/notifications.ts`, `devices.ts` and `webPush.ts`, `src/lib/notifications.svelte.ts`) tell players who have the game closed that it is their Turn. They are not open yet: players can turn them on only while the backend has its two keys.
+**Notifications** (`src/convex/notifications.ts`, `devices.ts` and `webPush.ts`, `src/lib/notifications.svelte.ts`) tell players who have the game closed that it is their Turn. Players can turn them on while the backend has its two keys.
 
-- **To open them**, make the keys with `bun scripts/push-keys.ts`, keep a copy in a safe place outside of git, and set them on the live backend. With other keys, every player has to turn notifications on again. `bun run backend` makes its own.
+- **The keys** come from `bun scripts/push-keys.ts`. The owner keeps a copy outside of git, because with other keys every player has to turn notifications on again. Without them, nobody sees anything about notifications. `bun run backend` makes its own.
 - **A message comes only when it is still true, and never while the player is looking.** So everything goes through `check`, a few seconds after it happened. An open page calls `notifications.looked` when something happens in front of the player, but only while `account.isNotified` says that they get notifications on any device, because every call counts. Something new to tell needs both sides.
 - After 3 messages without an answer, only the reminders before the end of a Turn still come. Opening the game anywhere is an answer.
 - A message never says a Score, who won or a time of day: it can arrive late, and the Recap tells the rest.

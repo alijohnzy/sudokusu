@@ -48,6 +48,10 @@
 			or over several days. The highest Score wins, or in Survival the last one left. “How a Match
 			works” in its menu has all the rules. Everyone in a Match needs an account and a Nickname.
 		</p>
+		<p>
+			Your phone or computer can tell you when it is your Turn. Turn on notifications under
+			“Matches”. On an iPhone or iPad, add SudokuSu to your Home Screen first.
+		</p>
 
 		<h2>Your account</h2>
 		<p>

@@ -26,6 +26,7 @@ test('About and Privacy say what an account means, without running the game', as
 	await expect(page.getByText('deleted 30 days after the end')).toBeVisible();
 	await expect(page.getByText('anyone with its link sees the Nicknames')).toBeVisible();
 	await expect(page.getByText('“Deleted player”')).toBeVisible();
+	await expect(page.getByText('we save an address for that device')).toBeVisible();
 	await expect(page.getByText(/no accounts|are planned/)).toBeHidden();
 });
 
@@ -36,6 +37,7 @@ test('a returning player reads that there is more to do online', async ({ page }
 	await page.goto('/');
 	await expect(news).toContainText('Leaderboards');
 	await expect(news).toContainText('Send a link');
+	await expect(news).toContainText('tell you when it is your Turn');
 	await expect(news).not.toContainText('Share a board');
 	await press(page, 'Got it');
 	await page.reload();
