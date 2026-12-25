@@ -4,7 +4,7 @@ import { BOX, type Cells, type Size } from './board.ts';
 const hasCombos = (size: Size) => size >= 6;
 
 /** The row, the column and the box of a cell */
-function groupsOf(size: Size, cell: number): number[][] {
+export function groupsOf(size: Size, cell: number): number[][] {
 	const { width, height } = BOX[size];
 	const row = (i: number) => Math.floor(i / size);
 	const column = (i: number) => i % size;

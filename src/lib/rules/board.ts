@@ -21,7 +21,7 @@ const MAX_STEPS = 100_000;
 /** How many Givens a new board has. A few boards need one more to keep a single solution. */
 const GIVENS: Record<Size, number> = { 2: 2, 4: 5, 6: 11, 8: 26, 9: 32 };
 
-function shuffle<T>(items: T[]): T[] {
+export function shuffle<T>(items: T[]): T[] {
 	for (let i = items.length - 1; i > 0; i--) {
 		const j = Math.floor(Math.random() * (i + 1));
 		[items[i], items[j]] = [items[j], items[i]];
