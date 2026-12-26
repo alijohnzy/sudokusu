@@ -11,6 +11,7 @@ The Monthly Ranking of this month, and the final one of last month.
 	import { monthName, timeLeft } from '../utils/day.svelte.ts';
 	import { keepAsking } from '../utils/keepAsking.svelte.ts';
 	import { travel } from '../utils/travel';
+	import BottomBar from './BottomBar.svelte';
 	import JoinList from './JoinList.svelte';
 	import Logo from './Logo.svelte';
 	import MenuWeather from './MenuWeather.svelte';
@@ -52,11 +53,11 @@ The Monthly Ranking of this month, and the final one of last month.
 </script>
 
 <div
-	class="isolate min-h-screen bg-yellow-50 p-4 dark:bg-gray-900 dark:text-white"
+	class="isolate flex min-h-dvh flex-col bg-yellow-50 p-4 dark:bg-gray-900 dark:text-white"
 	style:view-transition-name="game"
 >
 	<MenuWeather />
-	<main class="mx-auto max-w-xl text-center">
+	<main class="mx-auto w-full max-w-xl text-center">
 		<Logo />
 		<h1 class="mt-8 text-3xl font-bold">Monthly Ranking</h1>
 
@@ -107,7 +108,8 @@ The Monthly Ranking of this month, and the final one of last month.
 				-1
 			)}. A game with three or four Stars is won. With equal Points, less playing time is better.
 		</p>
-
-		<button class="{card} mt-6 w-full px-6 py-3" onclick={() => travel('/')}>Home</button>
 	</main>
+	<BottomBar>
+		<button class="{card} w-full px-6 py-3" onclick={() => travel('/')}>Home</button>
+	</BottomBar>
 </div>

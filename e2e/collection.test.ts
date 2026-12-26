@@ -33,6 +33,8 @@ test('letters stay hidden until they have been on a board', async ({ page }) => 
 	await expect(collection(page).locator('svg')).toHaveCount(0);
 	await expect(collection(page)).not.toContainText('(');
 
+	// The page is longer than the screen
+	await expect(page.getByRole('button', { name: 'Home' })).toBeInViewport({ ratio: 1 });
 	await press(page, 'Home');
 	await press(page, 'Symbols:');
 	await page.getByRole('dialog').getByRole('button', { name: 'Korean' }).click();

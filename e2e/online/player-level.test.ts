@@ -57,6 +57,7 @@ test('a Daily Level gives XP, which the page of the Player Level explains', asyn
 		'Today gave you +5 XP extra. Tomorrow gives +10 XP.'
 	);
 	await expect(page.getByText('You are hidden, so nobody else sees it.')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Home' })).toBeInViewport({ ratio: 1 });
 
 	// The device knows it without a connection
 	await page.route(`${BACKEND}/**`, (route) => route.abort());

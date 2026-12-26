@@ -7,6 +7,7 @@ not unlocked lead to the page of the Player Level.
 	import { playerLevelFor, SYMBOLS } from '#lib/rules/symbols.ts';
 	import { chosenSymbols, OFFERED_SETS } from '../utils/chosenSymbols.svelte.ts';
 	import { travel } from '../utils/travel';
+	import BottomBar from './BottomBar.svelte';
 	import Dialog from './Dialog.svelte';
 	import Sign from './Sign.svelte';
 
@@ -52,10 +53,12 @@ not unlocked lead to the page of the Player Level.
 			</button>
 		{/each}
 	</div>
-	<button
-		class="mt-4 w-full rounded-lg bg-blue-600 px-6 py-3 text-white hover:bg-blue-700"
-		onclick={onClose}
-	>
-		Done
-	</button>
+	<BottomBar isInWindow>
+		<button
+			class="w-full rounded-lg bg-blue-600 px-6 py-3 text-white hover:bg-blue-700"
+			onclick={onClose}
+		>
+			Done
+		</button>
+	</BottomBar>
 </Dialog>
