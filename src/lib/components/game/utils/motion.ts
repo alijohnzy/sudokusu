@@ -1,5 +1,4 @@
 import { cubicOut } from 'svelte/easing';
-import type { AnimationConfig } from 'svelte/animate';
 import { prefersReducedMotion } from 'svelte/motion';
 import type { TransitionConfig } from 'svelte/transition';
 
@@ -37,20 +36,3 @@ export const burst: Transition = () => {
 			calm ? `opacity: ${t}` : `opacity: ${t}; transform: scale(${1 + u}) rotate(${u * -20}deg)`
 	};
 };
-
-/** For `animate:` in a list. Glides from the old place to the new one, and keeps its shape. */
-export function glide(
-	node: Element,
-	{ from, to }: { from: DOMRect; to: DOMRect },
-	{ longest = Infinity } = {}
-): AnimationConfig {
-	const [x, y] = [from.left - to.left, from.top - to.top];
-	if (!x && !y) return {};
-	return {
-		duration: fadeTime(Math.min(420, longest)),
-		easing: cubicOut,
-		css: prefersReducedMotion.current
-			? (t) => `opacity: ${t}`
-			: (t, u) => `transform: translate(${u * x}px, ${u * y}px)`
-	};
-}

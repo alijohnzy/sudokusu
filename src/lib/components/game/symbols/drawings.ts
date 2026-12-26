@@ -19,6 +19,10 @@ const line = (d: string, width: number, day: string, night = day): Shape => ({
 });
 const cut = (shape: Shape): Shape => ({ ...shape, isCut: true });
 
+/** Whether these have colours of their own. Numbers and letters have the one of the text. */
+export const isColourful = (symbols: SymbolSet | null): boolean =>
+	symbols !== null && Object.values(DRAWINGS[symbols])[0].some(({ day }) => day);
+
 /**
  * The picture of every sign in the rules. When one is missing, the game does not build. The letters are
  * outlines of Noto Sans and Source Han Sans (SIL Open Font License), so no device needs a font for them.

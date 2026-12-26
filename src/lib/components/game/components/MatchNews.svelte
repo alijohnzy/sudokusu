@@ -131,12 +131,12 @@ One line below the players: what happened last, what the player has just asked f
 {/snippet}
 
 {#snippet sign(number: number)}
-	<b class="inline-flex align-middle [--sign-size:1.2em]"><Sign {number} {symbols} isPlain /></b>
+	<b class="inline-flex align-middle [--sign-size:1.2em]"><Sign {number} {symbols} /></b>
 {/snippet}
 
 {#snippet latest()}
 	{#if !last}
-		{isQuick(settings) ? 'The first Round, in this order.' : 'The first Turn.'}
+		{isQuick(settings) ? 'The first Round.' : 'The first Turn.'}
 	{:else}
 		{@const are = last.player === me ? 'are' : 'is'}
 		{@render name(last.player)}

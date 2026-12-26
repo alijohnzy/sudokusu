@@ -37,7 +37,7 @@ test('a tip explains each rule once, when it matters for the first time', async 
 	const [ada, ben] = players;
 	await ben.page.setViewportSize(SMALL);
 	await expect(tip(ben.page)).toHaveText(
-		'Turns. Whoever is in front plays. The two of you take turns.'
+		'Turns. Whoever has the frame plays. The two of you take turns.'
 	);
 	await expect(tip(ada.page)).toHaveText(
 		'Your Turn. One number in any empty cell. Right is +1, wrong is −1.'
@@ -97,7 +97,7 @@ test('a missed Turn does not count as reading its tip', async ({ page, browser }
 test('a tip waits while the player looks at something else', async ({ page, browser }) => {
 	const { players } = await startMatch(browser, { page, count: 3, Size: '6×6', hasTips: true });
 	const { page: ben } = players[1];
-	const text = 'Turns. Whoever is in front plays. After comes a new Round, in a new order.';
+	const text = 'Turns. Whoever has the frame plays. Every Round has a new order.';
 	await expect(tip(ben)).toHaveText(text);
 	await line(ben).first().click();
 	await expect(news(ben)).toContainText('Score 0');

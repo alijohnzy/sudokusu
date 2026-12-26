@@ -11,6 +11,7 @@ Says nothing to a screen reader, because the text next to it says the same.
 <script lang="ts">
 	import { BOX } from '#lib/rules/board.ts';
 	import type { MatchSettings } from '#lib/rules/matchSettings.ts';
+	import { isColourful } from '../symbols/drawings.ts';
 	import Face from './Face.svelte';
 	import Sign from './Sign.svelte';
 
@@ -51,7 +52,9 @@ Says nothing to a screen reader, because the text next to it says the same.
 	{#if rule === 'turns'}
 		<div class="line">
 			{#each [ada, ben, me] as player (player)}
-				<span><Face {player} isMe={player === me} size={26} /></span>
+				<span style:--by="var(--player-{player.colour})">
+					<Face {player} isMe={player === me} size={24} />
+				</span>
 			{/each}
 		</div>
 	{:else if rule === 'score'}
@@ -73,22 +76,22 @@ Says nothing to a screen reader, because the text next to it says the same.
 		{@render cells(extra, 4)}
 	{:else if rule === 'marks'}
 		<div class="cells" style:--columns="3">
-			<span class="given"><Sign number={2} {symbols} isPlain /></span>
+			<span class="given"><Sign number={2} {symbols} /></span>
 			<span class="marks">
 				<span data-at="1" style:color={hasOpenMarks ? 'var(--player-1)' : null}>
-					<Sign number={4} {symbols} isPlain />
+					<Sign number={4} {symbols} isPlain={hasOpenMarks} />
 				</span>
 				<span data-at="2" style:color={hasOpenMarks ? own : null}>
-					<Sign number={3} {symbols} isPlain />
+					<Sign number={3} {symbols} isPlain={hasOpenMarks} />
 				</span>
 			</span>
-			<span class="given"><Sign number={5} {symbols} isPlain /></span>
+			<span class="given"><Sign number={5} {symbols} /></span>
 		</div>
 	{:else if rule === 'hints'}
 		<div class="cells" style:--columns="4">
-			<span class="given"><Sign number={2} {symbols} isPlain /></span>
+			<span class="given"><Sign number={2} {symbols} /></span>
 			<span><span class="hint bg-violet-300 dark:bg-violet-800"></span></span>
-			<span class="given"><Sign number={5} {symbols} isPlain /></span>
+			<span class="given"><Sign number={5} {symbols} /></span>
 			<span></span>
 		</div>
 	{:else if rule === 'symbols'}
@@ -105,8 +108,13 @@ Says nothing to a screen reader, because the text next to it says the same.
 {#snippet cells(all: Cell[], columns: number)}
 	<div class="cells" style:--columns={columns}>
 		{#each all as { number, at, isWrong, isDashed }, i (i)}
-			<span class={{ given: !at, bad: isWrong, own: at && !isWrong, dashed: isDashed }}>
-				<span class:crossed={isWrong} data-at={at}><Sign {number} {symbols} isPlain /></span>
+			<span
+				class={{ given: !at, bad: isWrong, own: at && !isWrong, dashed: isDashed }}
+				class:corner={at && !isWrong && isColourful(symbols)}
+			>
+				<span class:crossed={isWrong} data-at={at}>
+					<Sign {number} {symbols} isPlain={isWrong} />
+				</span>
 			</span>
 		{/each}
 	</div>
@@ -162,6 +170,19 @@ Says nothing to a screen reader, because the text next to it says the same.
 	:global(.dark) .cells > .dashed {
 		border-color: var(--own);
 	}
+	/* As on the board */
+	.cells > .corner {
+		position: relative;
+	}
+	.corner::before {
+		content: '';
+		position: absolute;
+		top: 0;
+		left: 0;
+		width: 30%;
+		aspect-ratio: 1;
+		background: linear-gradient(135deg, var(--own) 50%, transparent 51%);
+	}
 	.cells > span > span {
 		display: grid;
 		place-items: center;
@@ -200,26 +221,24 @@ Says nothing to a screen reader, because the text next to it says the same.
 	}
 
 	.line {
-		position: relative;
-		width: 6.25rem;
-		height: 2.5rem;
+		display: flex;
+		gap: 0.25rem;
 	}
 	.line > span {
-		position: absolute;
-		top: 0.4rem;
-		left: 0;
+		position: relative;
 		display: flex;
-		transform: var(--place);
-		--first: translateX(0.25rem) scale(1.3);
-		--second: translateX(2.45rem);
-		--third: translateX(4.4rem);
-		--place: var(--first);
+		padding: 4px;
 	}
-	.line > :nth-child(2) {
-		--place: var(--second);
+	.line > span::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		border: 2px solid var(--by);
+		border-radius: 0.5rem;
+		opacity: 0;
 	}
-	.line > :nth-child(3) {
-		--place: var(--third);
+	.line > :first-child::after {
+		opacity: 1;
 	}
 
 	.hearts {
@@ -271,13 +290,13 @@ Says nothing to a screen reader, because the text next to it says the same.
 		.lost[data-at] {
 			animation-name: lose;
 		}
-		.line > span {
-			animation: walk 9s infinite var(--glide);
+		.line > span::after {
+			animation: take-turn 9s infinite;
 		}
-		.line > :nth-child(2) {
+		.line > :nth-child(2)::after {
 			animation-delay: -6s;
 		}
-		.line > :nth-child(3) {
+		.line > :nth-child(3)::after {
 			animation-delay: -3s;
 		}
 		.clock span {
@@ -372,21 +391,17 @@ Says nothing to a screen reader, because the text next to it says the same.
 			opacity: 1;
 		}
 	}
-	@keyframes walk {
+	@keyframes take-turn {
 		0%,
-		28% {
-			transform: var(--first);
+		32% {
+			opacity: 1;
 		}
-		33%,
-		61% {
-			transform: var(--third);
-		}
-		66%,
-		94% {
-			transform: var(--second);
+		34%,
+		98% {
+			opacity: 0;
 		}
 		100% {
-			transform: var(--first);
+			opacity: 1;
 		}
 	}
 	@keyframes run {

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
 	askBackend,
+	current,
 	goOn,
 	headline,
 	line,
@@ -110,8 +111,7 @@ test('the title counts for somebody who has only ever opened an Invite', async (
 	await expect(heading(page)).toHaveText('You are in');
 	await press(ada.page, 'Start with 2 players');
 	await expect(line(page)).toHaveCount(2);
-	const startsHere = (await line(page).first().getAttribute('aria-label'))!.startsWith('You,');
-	if (!startsHere) await goOn([ada, friend]);
+	if (!(await current(page, 'You').count())) await goOn([ada, friend]);
 	await expect(page).toHaveTitle(/^\(1\) /);
 	await goOn([friend, ada]);
 	await expect(page).not.toHaveTitle(/^\(/);

@@ -5,8 +5,8 @@
 <script lang="ts">
 	import { KINDS, matchName, type MatchSettings } from '#lib/rules/matchSettings.ts';
 	import { SYMBOLS } from '#lib/rules/symbols.ts';
+	import { isColourful } from '../symbols/drawings.ts';
 	import { timeName } from '../utils/matchWords.ts';
-	import OrderSign from './OrderSign.svelte';
 	import RulePicture, { type Rule } from './RulePicture.svelte';
 
 	let { settings, onClose }: { settings: MatchSettings; onClose: () => void } = $props();
@@ -14,7 +14,11 @@
 	const { size, lives, hasOpenMarks, hasHints, symbols, seconds } = $derived(settings);
 	const rules = $derived.by(() => {
 		const all: { rule: Rule; name: string; text: string }[] = [
-			{ rule: 'turns', name: 'Turns', text: 'Whoever is in front enters one number.' },
+			{
+				rule: 'turns',
+				name: 'Turns',
+				text: 'Whoever has the frame enters one number. With 3 or more players, every Round has a new order, and “next” shows who follows.'
+			},
 			{
 				rule: 'score',
 				name: 'Score',
@@ -60,7 +64,7 @@
 			all.push({
 				rule: 'symbols',
 				name: SYMBOLS[symbols].text,
-				text: `${size} of them stand for 1 to ${size}. The keys show them all.`
+				text: `${size} of them stand for 1 to ${size}. The keys show them all.${isColourful(symbols) ? ' A corner has the colour of the player who entered the picture.' : ''}`
 			});
 		all.push({
 			rule: 'time',
@@ -82,15 +86,7 @@
 			<RulePicture {rule} {settings} />
 			<div class="min-w-0 flex-1">
 				<h3 class="font-bold first-letter:uppercase">{name}</h3>
-				<p class="text-sm">
-					{text}
-					{#if rule === 'turns'}
-						With 3 or more players, a new Round with a new order comes after
-						<span class="inline-block w-4 align-text-bottom">
-							<OrderSign label="the sign for a new order" />
-						</span>.
-					{/if}
-				</p>
+				<p class="text-sm">{text}</p>
 			</div>
 		</li>
 	{/each}

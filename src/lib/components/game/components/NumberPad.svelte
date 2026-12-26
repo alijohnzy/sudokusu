@@ -57,8 +57,11 @@
 					<Sign {number} {symbols} />
 					<span class="text-xs font-medium">{count ? `${count} left` : 'done'}</span>
 				</span>
-				{#if symbols && !isMobile}
-					<span class="absolute top-1 left-1.5 text-xs leading-none opacity-50">{number}</span>
+				{#if !isMobile}
+					<span class="absolute inset-x-1.5 top-1 flex text-xs leading-none opacity-50">
+						{#if symbols}<span>{number}</span>{/if}
+						{#if letter}<span class="ml-auto">{letter}</span>{/if}
+					</span>
 				{/if}
 			{:else if symbols}
 				<span class="grid justify-items-center gap-1 [--sign-size:2rem]">
