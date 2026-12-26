@@ -1,23 +1,9 @@
 import { setOf, type SYMBOLS, type Symbols, type SymbolSet } from '#lib/rules/symbols.ts';
-
-/** On a grid of 24 × 24 */
-export interface Shape {
-	d: string;
-	/** Of a line. Without it, the shape is filled. */
-	width?: number;
-	/** Missing on letters, which have the colour of the text */
-	day?: string;
-	night?: string;
-	/** Lies on top of the others. In one colour, it is a hole in them. */
-	isCut?: boolean;
-}
-
-const fill = (d: string, day?: string, night = day): Shape => ({ d, day, night });
-const line = (d: string, width: number, day: string, night = day): Shape => ({
-	...fill(d, day, night),
-	width
-});
-const cut = (shape: Shape): Shape => ({ ...shape, isCut: true });
+import { ANIMALS } from './animals.ts';
+import { FOOD } from './food.ts';
+import { SEA } from './sea.ts';
+import { cut, fill, line, type Shape } from './shape.ts';
+import { SPACE } from './space.ts';
 
 /** Whether these have colours of their own. Numbers and letters have the one of the text. */
 export const isColourful = (symbols: Symbols | null): boolean =>
@@ -914,5 +900,9 @@ export const DRAWINGS: {
 				'#fde047'
 			)
 		]
-	}
+	},
+	animals: ANIMALS,
+	food: FOOD,
+	space: SPACE,
+	sea: SEA
 };

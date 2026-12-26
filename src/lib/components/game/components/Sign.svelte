@@ -5,7 +5,8 @@ One number, or the Symbol that stands for it. A Symbol is as wide as the text ar
 -->
 <script lang="ts">
 	import { nameOf, setOf, type Symbols } from '#lib/rules/symbols.ts';
-	import { DRAWINGS, type Shape } from '../symbols/drawings.ts';
+	import { DRAWINGS } from '../symbols/drawings.ts';
+	import type { Shape } from '../symbols/shape.ts';
 
 	let {
 		number,

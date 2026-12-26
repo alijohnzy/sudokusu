@@ -102,8 +102,13 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
 		await finishScreen(page).getByRole('button', { name: 'Home' }).click();
 		await expect(startPage(page)).toBeVisible();
 
-		expect(await moved()).toEqual(
-			reducedMotion === 'reduce' ? [] : ['height', 'transform', 'width']
-		);
+		if (reducedMotion === 'reduce') expect(await moved()).toEqual([]);
+		// Buttons shrink for as long as they are pressed, which can be too short to notice
+		else
+			expect((await moved()).filter((property) => property !== 'scale')).toEqual([
+				'height',
+				'transform',
+				'width'
+			]);
 	});
 }

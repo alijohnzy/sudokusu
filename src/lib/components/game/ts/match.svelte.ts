@@ -9,8 +9,10 @@ import {
 	freeColour,
 	type MatchSettings
 } from '#lib/rules/matchSettings.ts';
+import { setOf } from '#lib/rules/symbols.ts';
 import { playerLevel } from '#lib/rules/xp.ts';
 import { learnTime, serverTime } from '#lib/serverTime.svelte.ts';
+import { chosenSymbols } from '../utils/chosenSymbols.svelte.ts';
 import { Live } from '../utils/live.svelte.ts';
 import type { HeadToHead } from '../utils/matchWords.ts';
 
@@ -62,7 +64,10 @@ export function lastSettings(): MatchSettings {
 	// An older version of the game did not have every choice
 	const settings = { ...FIRST_SETTINGS, ...saved };
 	// A kind or Symbols from a newer one
-	return areSettings(settings) ? settings : { ...FIRST_SETTINGS };
+	if (!areSettings(settings)) return { ...FIRST_SETTINGS };
+	// Somebody else can have signed in since
+	const set = setOf(settings.symbols);
+	return { ...settings, symbols: set && chosenSymbols.isUnlocked(set) ? set : null };
 }
 
 function lastColour(): number | undefined {

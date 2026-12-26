@@ -17,7 +17,7 @@
 	});
 
 	$effect(() => {
-		if (account) return player.quests.follow(account);
+		if (account) return player.progress.follow(account);
 	});
 
 	$effect(() => {

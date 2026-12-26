@@ -15,11 +15,11 @@ and the first three of the Monthly Ranking.
 	import { dayOf, readDaily } from '#lib/rules/daily.ts';
 	import type { LevelPath } from '#lib/rules/level.ts';
 	import { starsFor } from '#lib/rules/stars.ts';
-	import { inSymbols, SIGNS, SYMBOLS } from '#lib/rules/symbols.ts';
+	import { inSymbols, signsOf, SYMBOLS } from '#lib/rules/symbols.ts';
 	import { getPlayer } from '../ts';
 	import { fetchFromIndexedDB } from '../ts/indexedDB';
 	import type { SudokuGame } from '../ts/sudoku.svelte';
-	import { chosenSymbols } from '../utils/chosenSymbols.svelte.ts';
+	import { chosenSymbols, OFFERED_SETS } from '../utils/chosenSymbols.svelte.ts';
 	import { dayName } from '../utils/day.svelte.ts';
 	import { effects } from '../utils/effects.svelte.ts';
 	import { formatTime } from '../utils/formatTime';
@@ -319,8 +319,8 @@ and the first three of the Monthly Ranking.
 				<span>
 					<b class="block">Collection</b>
 					<span class="text-sm text-gray-600 dark:text-gray-400">
-						{Object.keys(player.totals.collection ?? {}).length} of {SIGNS.length} letters and pictures
-						found
+						{Object.keys(player.totals.collection ?? {}).length} of {OFFERED_SETS.flatMap(signsOf)
+							.length} letters and pictures found
 					</span>
 				</span>
 				<span aria-hidden="true">›</span>

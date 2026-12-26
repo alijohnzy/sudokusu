@@ -136,6 +136,14 @@ const RELEASES = [
 					'Three new ones every Monday give you 100 XP each, and 50 more for all three. Tap your Player Level on the start page to see them.'
 				]
 			]
+		: [],
+	PUBLIC_CONVEX_URL
+		? [
+				[
+					'80 pictures to unlock',
+					'Play with Animals from Player Level 3, Food from 6, Space from 10 and the Sea from 15. Your Player Level page shows how far you are.'
+				]
+			]
 		: []
 ];
 

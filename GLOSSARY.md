@@ -149,7 +149,7 @@ What a signed-in player earns by playing Daily Levels, with more for every day o
 _Avoid_: Points, Score, experience
 
 **Player Level**:
-The number that grows with a player's XP. Everyone sees it next to the Nickname. It says how much somebody has played, not how well, and has nothing to do with a Level.
+The number that grows with a player's XP. Everyone sees it next to the Nickname. It says how much somebody has played, not how well, and has nothing to do with a Level. Some pictures need one before a player can begin games with them.
 _Avoid_: Level, account level, rank
 
 **Quest**:

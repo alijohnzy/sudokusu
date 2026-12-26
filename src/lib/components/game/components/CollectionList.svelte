@@ -9,6 +9,7 @@ since they last looked come out of the fog one after the other.
 	import { fade } from 'svelte/transition';
 	import { LEARNED, nameOf, readingOf, signsOf, type SymbolSet } from '#lib/rules/symbols.ts';
 	import { fadeTime, moveTime } from '../utils/motion';
+	import Fog from './Fog.svelte';
 	import Sign from './Sign.svelte';
 
 	/** Where the device remembers which ones the player has seen here */
@@ -81,61 +82,42 @@ since they last looked come out of the fog one after the other.
 {#if !found.length && !hasFog}
 	<p class="mt-6 text-gray-600 dark:text-gray-400">You have not found any of these yet.</p>
 {/if}
-<ul class="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3" class:fog={hasFog} aria-label="Collection">
-	{#each hasFog ? [...found, ...unknown] : found as sign (sign)}
-		{@const times = collection[sign]}
-		<li class="grid h-16 text-left" animate:flip={{ duration: moveTime(350) }}>
-			{#if times !== undefined && (isOpen || !news.includes(sign))}
-				<div
-					class="flex items-center gap-3 rounded-lg border border-gray-300 bg-white px-3 [--sign-size:2.25rem] dark:border-gray-700 dark:bg-gray-800"
-					in:fade={{ duration: fadeTime(900), delay: moveTime(300 + 120 * news.indexOf(sign)) }}
-				>
-					<span class="flex-none"><Sign number={1} symbols={sign} /></span>
-					<div class="min-w-0 grow">
-						<div class="flex items-baseline justify-between gap-1 text-sm">
-							<span class="truncate">
-								{isLetters ? `(${readingOf(sign, 1)})` : nameOf(sign, 1)}
-							</span>
-							<b class="tabular-nums">{times}×</b>
+<div class="mt-4">
+	<Fog isGone={!hasFog}>
+		<ul class="grid grid-cols-2 gap-2 sm:grid-cols-3" aria-label="Collection">
+			{#each hasFog ? [...found, ...unknown] : found as sign (sign)}
+				{@const times = collection[sign]}
+				<li class="grid h-16 text-left" animate:flip={{ duration: moveTime(350) }}>
+					{#if times !== undefined && (isOpen || !news.includes(sign))}
+						<div
+							class="flex min-w-0 items-center gap-2 rounded-lg border border-gray-300 bg-white px-2 [--sign-size:2.25rem] min-[360px]:gap-3 min-[360px]:px-3 dark:border-gray-700 dark:bg-gray-800"
+							in:fade={{ duration: fadeTime(900), delay: moveTime(300 + 120 * news.indexOf(sign)) }}
+						>
+							<span class="flex-none"><Sign number={1} symbols={sign} /></span>
+							<div class="min-w-0 grow text-sm">
+								<p class="truncate">
+									{isLetters ? `(${readingOf(sign, 1)})` : nameOf(sign, 1)}
+								</p>
+								<div class="flex items-center gap-2">
+									<div class="h-1.5 grow overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
+										<div
+											class="h-full rounded-full {times >= LEARNED
+												? 'bg-green-500'
+												: 'bg-blue-500'}"
+											style:width="{Math.min(100, (100 * times) / LEARNED)}%"
+										></div>
+									</div>
+									<b class="min-w-9 text-right tabular-nums">{times}×</b>
+								</div>
+							</div>
 						</div>
-						<div class="mt-1 h-1.5 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
-							<div
-								class="h-full rounded-full {times >= LEARNED ? 'bg-green-500' : 'bg-blue-500'}"
-								style:width="{Math.min(100, (100 * times) / LEARNED)}%"
-							></div>
-						</div>
-					</div>
-				</div>
-			{:else}
-				<span class="place-self-center text-xl font-bold text-gray-500 dark:text-gray-400">
-					<span aria-hidden="true">?</span><span class="sr-only">Not found yet</span>
-				</span>
-			{/if}
-		</li>
-	{/each}
-</ul>
-
-<style>
-	/* One bank of fog behind all of them, which gets thin at its edges */
-	.fog {
-		position: relative;
-		isolation: isolate;
-	}
-	.fog::before {
-		content: '';
-		position: absolute;
-		inset: -0.75rem;
-		z-index: -1;
-		/* So small a picture is enough, because fog has no details */
-		background: url('../symbols/fog.webp') 0 0 / 22rem #c3c9d1;
-		mask:
-			linear-gradient(to right, transparent, #000 1.5rem calc(100% - 1.5rem), transparent),
-			linear-gradient(transparent, #000 1.5rem calc(100% - 1.5rem), transparent);
-		mask-composite: intersect;
-	}
-	:global(.dark) .fog::before {
-		background:
-			linear-gradient(rgb(29 39 53 / 0.78) 0 0),
-			url('../symbols/fog.webp') 0 0 / 22rem #1d2735;
-	}
-</style>
+					{:else}
+						<span class="place-self-center text-xl font-bold text-gray-500 dark:text-gray-400">
+							<span aria-hidden="true">?</span><span class="sr-only">Not found yet</span>
+						</span>
+					{/if}
+				</li>
+			{/each}
+		</ul>
+	</Fog>
+</div>

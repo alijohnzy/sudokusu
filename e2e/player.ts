@@ -154,6 +154,9 @@ export async function solutionOf(page: Page): Promise<string> {
 	return findSolution(4, givens)!.join('');
 }
 
+/** Over the end of a game: finished quests and unlocked pictures */
+export const progressNews = (page: Page) => page.getByRole('status', { name: 'Your progress' });
+
 export const signInButton = (page: Page) =>
 	page.getByRole('button', { name: 'Sign in', exact: true });
 /** Shows the Nickname of the player who is signed in */

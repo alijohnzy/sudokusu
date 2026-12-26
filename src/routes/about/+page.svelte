@@ -41,7 +41,7 @@
 			With an account, they also give XP for your Player Level: more for bigger boards, for fewer
 			mistakes, and for every day of your streak. Three new quests come out every Monday and give XP
 			too. Some of them also count your own games. Everyone sees your Player Level next to your
-			Nickname.
+			Nickname, and at levels 3, 6, 10 and 15 it unlocks new pictures to play with.
 		</p>
 	{/if}
 
@@ -99,6 +99,6 @@
 	<h2>Support SudokuSu</h2>
 	<p>
 		If you enjoy the game, you can support it on <a href="https://ko-fi.com/alijohn">Ko-fi</a>. It
-		unlocks nothing, because everyone gets the whole game.
+		changes nothing in the game, because nobody can buy anything there.
 	</p>
 </TextPage>
