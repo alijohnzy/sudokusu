@@ -4,7 +4,7 @@ import type { Size } from '#lib/rules/board.ts';
 import { dayOf, keptSince, readDaily } from '#lib/rules/daily.ts';
 import { levelPath, type Level, type LevelPath } from '#lib/rules/level.ts';
 import { starsFor } from '#lib/rules/stars.ts';
-import { statisticsKey, type Symbols } from '#lib/rules/symbols.ts';
+import { signOf, statisticsKey, type Symbols } from '#lib/rules/symbols.ts';
 import { Daily } from './daily.svelte';
 import { Matches } from './matches.svelte.ts';
 import {
@@ -179,6 +179,32 @@ export class Player {
 		const key = statisticsKey(size as Size, symbols);
 		this.statistics.modes[key] ??= { ...DEFAULT_MODE_STATS };
 		return this.statistics.modes[key];
+	}
+
+	/** These are on the screen, so they are in the Collection from now on. Returns whether one is new. */
+	find(symbols: Symbols | null, size: number): boolean {
+		if (!symbols) return false;
+		this.statistics.collection ??= {};
+		const { collection } = this.statistics;
+		const signs = Array.from({ length: size }, (_, i) => signOf(symbols, i + 1));
+		const unknown = signs.filter((sign) => collection[sign] === undefined);
+		for (const sign of unknown) collection[sign] = 0;
+		return unknown.length > 0;
+	}
+
+	/** The player has placed this number. Those that a Combo opens do not count. */
+	countPlaced(symbols: Symbols | null, number: number) {
+		if (!symbols) return;
+		this.statistics.collection ??= {};
+		const { collection } = this.statistics;
+		const sign = signOf(symbols, number);
+		collection[sign] = (collection[sign] ?? 0) + 1;
+	}
+
+	/** For a Match, which has no statistics of its own here. The account gets it after the Match. */
+	async saveCollection(): Promise<void> {
+		await save([statisticsEntry(this.statistics)]);
+		otherTabs?.postMessage('saved');
 	}
 
 	countMistake(game: SudokuGame) {

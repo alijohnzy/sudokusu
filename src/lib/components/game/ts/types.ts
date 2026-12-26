@@ -152,6 +152,11 @@ export interface Statistics {
 	modes: { [key in Size]: ModeStats } & { [key: string]: ModeStats };
 	totalMistakes: number;
 	totalGamesWon: number;
+	/**
+	 * Every letter and picture that the player has seen on a board, such as greek-3, with how often they
+	 * have placed it. Missing before the first one.
+	 */
+	collection?: Record<string, number>;
 }
 
 export const DEFAULT_MODE_STATS: ModeStats = {

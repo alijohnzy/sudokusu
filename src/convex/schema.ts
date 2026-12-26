@@ -17,7 +17,9 @@ export const vStatistics = v.object({
 	/** By Size. Convex takes no field names that are numbers, so this cannot be an object. */
 	modes: v.record(v.string(), vModeStatistics),
 	totalMistakes: v.number(),
-	totalGamesWon: v.number()
+	totalGamesWon: v.number(),
+	/** How often the player has placed each letter and picture. Older versions of the game send none. */
+	collection: v.optional(v.record(v.string(), v.number()))
 });
 
 /** `level` is the address of the Level. Times are in seconds. */

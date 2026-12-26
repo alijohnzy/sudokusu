@@ -36,6 +36,52 @@ describe('SudokuGame statistics', () => {
 	});
 });
 
+describe('the Collection', () => {
+	const LEVEL = levelAt('/classic/6x6/greek-02468A/18S3RM8S5akRJBv9rh')!;
+	const found = {
+		'greek-0': 0,
+		'greek-2': 0,
+		'greek-4': 0,
+		'greek-6': 0,
+		'greek-8': 0,
+		'greek-A': 0
+	};
+
+	it('has every letter that was on the screen, and counts the ones that the player placed', async () => {
+		const { player, game } = await openGame();
+		game.startLevel(LEVEL);
+		expect(player.statistics.collection).toBeUndefined();
+		game.resume();
+		expect(player.statistics.collection).toEqual(found);
+
+		const first = game.cellID(4, 2);
+		game.enterNumber(first, 2);
+		expect(player.statistics.collection).toEqual(found);
+		// A Combo opens four more cells, which the player has not placed
+		expect(game.enterNumber(first, 1)).toHaveLength(5);
+		expect(game.enterNumber(first, 1)).toEqual([]);
+		expect(player.statistics.collection).toEqual({ ...found, 'greek-0': 1 });
+
+		game.pause();
+		await expect
+			.poll(async () => (await openGame()).player.totals.collection)
+			.toEqual({ ...found, 'greek-0': 1 });
+	});
+
+	it('does not count a Replay, and numbers are not in it', async () => {
+		const { player, game } = await openGame();
+		game.newGame(4);
+		game.resume();
+		game.pause();
+		player.results.set(LEVEL.path, { mistakes: 0, time: 60 });
+		game.startLevel(LEVEL);
+		game.resume();
+		game.enterNumber(game.cellID(4, 2), 1);
+		game.pause();
+		expect(player.statistics.collection).toBeUndefined();
+	});
+});
+
 describe('entering a number', () => {
 	it('counts every wrong number as a Mistake', async () => {
 		const { game, id, wrong, otherWrong } = await startGame();

@@ -128,6 +128,7 @@ export class SudokuGame {
 		if (!this.isPaused || this.isPuzzleComplete()) return;
 		this.isPaused = false;
 		this.player.runningGame = this;
+		if (!this.isReplay) this.player.find(this.symbols, this.size);
 		this.updateInteraction();
 		this.countedUntil = this.lastInput;
 		this.timer = setInterval(() => this.countTime(), TICK);
@@ -259,6 +260,7 @@ export class SudokuGame {
 			if (num) this.countMistake();
 			return [];
 		}
+		if (!this.isReplay) this.player.countPlaced(this.symbols, num);
 		const cells = [...this.sudoku.values()];
 		const solved = cells.map((cell) => (cell.isFixed ? cell.val : 0));
 		const opened = comboAfter(this.size as Size, solved, cells.indexOf(cell));

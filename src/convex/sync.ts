@@ -3,7 +3,7 @@ import { getAuthUserId } from '@convex-dev/auth/server';
 import { ConvexError, v, type Infer } from 'convex/values';
 import { continueStreak, dayOf, endOf, keptSince, readDaily } from '../lib/rules/daily.ts';
 import { cutToTenths, shortestTime } from '../lib/rules/result.ts';
-import { STATISTICS_KEYS } from '../lib/rules/symbols.ts';
+import { SIGNS, STATISTICS_KEYS } from '../lib/rules/symbols.ts';
 import type { Id } from './_generated/dataModel';
 import { mutation, query, type MutationCtx, type QueryCtx } from './_generated/server';
 import { findLevel } from './daily';
@@ -119,9 +119,11 @@ async function saveStatistics(
 	device: string,
 	statistics: Infer<typeof vStatistics>
 ): Promise<void> {
-	const isKnownKey = (key: string) => STATISTICS_KEYS.includes(key);
-	if (device.length > 36 || !Object.keys(statistics.modes).every(isKnownKey))
-		throw new ConvexError('BROKEN');
+	const { modes, collection = {} } = statistics;
+	const isKnown =
+		Object.keys(modes).every((key) => STATISTICS_KEYS.includes(key)) &&
+		Object.keys(collection).every((sign) => (SIGNS as string[]).includes(sign));
+	if (device.length > 36 || !isKnown) throw new ConvexError('BROKEN');
 	const known = await ctx.db
 		.query('deviceStatistics')
 		.withIndex('by_player_device', (q) => q.eq('player', player).eq('device', device))

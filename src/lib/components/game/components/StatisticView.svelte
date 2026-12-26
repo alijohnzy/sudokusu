@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { getPlayer } from '../ts';
 	import { SIZES, type Size } from '#lib/rules/board.ts';
 	import { SYMBOL_SETS, SYMBOLS, type SymbolSet } from '#lib/rules/symbols.ts';
@@ -6,9 +7,12 @@
 	import { formatTime } from '../utils/formatTime';
 
 	let {
-		currentMode = $bindable()
+		currentMode = $bindable(),
+		children
 	}: {
 		currentMode: Size | null;
+		/** Below the numbers */
+		children?: Snippet;
 	} = $props();
 
 	const player = getPlayer();
@@ -108,6 +112,7 @@
 			</div>
 		{/if}
 	</svelte:boundary>
+	{@render children?.()}
 	<div class="mt-4 flex items-center justify-center text-gray-500 dark:text-gray-400">
 		<a
 			href="https://github.com/gageracer/sudokusu"

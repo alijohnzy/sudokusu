@@ -108,6 +108,12 @@ const RELEASES = [
 			'Korean letters',
 			'You can now learn these too: all 14 consonants and 10 vowels of Hangul. Choose Korean under "Symbols".'
 		]
+	],
+	[
+		[
+			'Your Collection',
+			'Letters and pictures come out of the fog once you have seen them on a board, and bars show how well you know them. It starts with your next game. Open it under "Statistics".'
+		]
 	]
 ];
 

@@ -7,7 +7,7 @@ import type { MatchPath } from '#lib/rules/matchSettings.ts';
 import type { Symbols } from '#lib/rules/symbols.ts';
 
 export type GamePath = '/play' | LevelPath;
-export type PagePath = '/' | '/ranking' | '/match' | GamePath | MatchPath;
+export type PagePath = '/' | '/ranking' | '/collection' | '/match' | GamePath | MatchPath;
 
 /**
  * Opens another page. The element with the name "game" on one page grows or shrinks into
@@ -29,6 +29,7 @@ export const open = (path: PagePath, options?: { replaceState: boolean }): Promi
 function address(path: PagePath) {
 	if (path === '/' || path === '/play' || path === '/ranking' || path === '/match')
 		return resolve(path);
+	if (path === '/collection') return resolve(path);
 	const [, mode, first, ...rest] = path.split('/');
 	if (path === '/match/new' || path === '/match/finished' || path === '/match/players')
 		return resolve(path);

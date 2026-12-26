@@ -85,12 +85,26 @@ export async function startMatch(
 export const askBackend = (page: Page, path: string, args: object) =>
 	page.request.post(`${BACKEND}/api/mutation`, { data: { path, args: [args], format: 'json' } });
 
+/** What the keys stand for, or null for numbers */
+export const namesOf = (page: Page) =>
+	page
+		.locator('[data-numpad]')
+		.evaluateAll((keys) => keys.map((key) => key.getAttribute('aria-label')));
+
 /** What is on the board, without what a player has only prepared */
 export async function readBoard(
 	page: Page
 ): Promise<{ size: MatchSize; now: Cells; solution: Cells }> {
-	const now = await cells(page).evaluateAll((all) =>
-		all.map((cell) => ('empty' in (cell as HTMLElement).dataset ? 0 : Number(cell.textContent)))
+	const names = await namesOf(page);
+	const shown = await cells(page).evaluateAll((all) =>
+		all.map((cell) => ({
+			isEmpty: 'empty' in (cell as HTMLElement).dataset,
+			number: Number(cell.textContent),
+			name: cell.getAttribute('aria-label')!.replace(/^.*?: |, by .*/g, '')
+		}))
+	);
+	const now = shown.map(({ isEmpty, number, name }) =>
+		isEmpty ? 0 : names[0] ? names.indexOf(name) + 1 : number
 	);
 	const size = Math.sqrt(now.length) as MatchSize;
 	return { size, now, solution: findSolution(size, now)! };

@@ -57,7 +57,7 @@ date at the end too. A site with a backend says more, see src/env.ts.
 			<li>your Nickname, or that you stay hidden</li>
 			<li>your results with time and mistakes, your Points and your streak</li>
 			<li>the Levels you have started, and what you entered</li>
-			<li>your statistics and playing time on each device, under a random number</li>
+			<li>your statistics, Collection and playing time on each device, under a random number</li>
 			<li>the month in which you last opened the game</li>
 			<li>how often you did something that has a limit, such as changing your Nickname</li>
 		</ul>
@@ -165,6 +165,6 @@ date at the end too. A site with a backend says more, see src/env.ts.
 		{#if !PUBLIC_CONVEX_URL}
 			Accounts and leaderboards are planned. Before they open, this page will say what they keep.
 		{/if}
-		This page was last changed on 25 December 2026.
+		This page was last changed on 26 December 2026.
 	</p>
 </TextPage>

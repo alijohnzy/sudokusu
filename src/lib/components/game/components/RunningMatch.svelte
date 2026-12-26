@@ -7,6 +7,7 @@ A Match after its start: the players, the board that they share, and the keys.
 	import { CONTACT, reportTo } from '#lib/contact.ts';
 	import { isQuick, KINDS, matchName, type MatchSettings } from '#lib/rules/matchSettings.ts';
 	import { theme } from '#lib/theme.svelte.ts';
+	import { getPlayer } from '../ts';
 	import type { LiveBoard, LiveMatch, ShownMatch } from '../ts/match.svelte.ts';
 	import { MatchGame } from '../ts/matchGame.svelte.ts';
 	import { handleKeyboardInput } from '../utils/keyboardControls';
@@ -44,7 +45,19 @@ A Match after its start: the players, the board that they share, and the keys.
 		back: '/match' | '/match/finished';
 	} = $props();
 
-	const game = untrack(() => new MatchGame(match, settings, () => ({ shown, board })));
+	const player = getPlayer();
+	const game = untrack(
+		() =>
+			new MatchGame(
+				match,
+				settings,
+				() => ({ shown, board }),
+				(number) => {
+					player.countPlaced(settings.symbols, number);
+					if (settings.symbols) player.saveCollection();
+				}
+			)
+	);
 	const { now, current, film, isPlaying } = $derived(game);
 
 	let menu: 'closed' | 'open' | 'rules' | 'reporting' | 'leaving' = $state('closed');
@@ -56,6 +69,13 @@ A Match after its start: the players, the board that they share, and the keys.
 	$effect(game.compare);
 	$effect(() => {
 		if (menu === 'closed') return game.keepHinting();
+	});
+	$effect(() => {
+		if (player.isLoading) return;
+		untrack(() => {
+			if (player.find(settings.symbols, settings.size)) player.saveCollection();
+		});
+		return () => player.sync.update();
 	});
 	$effect(() => game.tips.keepUp(menu !== 'closed'));
 	$effect(game.tips.open);

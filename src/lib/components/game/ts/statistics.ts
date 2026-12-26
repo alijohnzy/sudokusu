@@ -1,4 +1,4 @@
-import { STATISTICS_KEYS } from '#lib/rules/symbols.ts';
+import { SIGNS, STATISTICS_KEYS } from '#lib/rules/symbols.ts';
 import {
 	DEFAULT_MODE_STATS,
 	DEFAULT_STATISTICS,
@@ -37,9 +37,17 @@ export function addStatistics(
 	const keys = STATISTICS_KEYS.filter((key) =>
 		[DEFAULT_STATISTICS, here, there].some((all) => all?.modes[key])
 	);
+	const collections = [here, there, before].map((all) => all?.collection);
+	const found = SIGNS.filter((sign) =>
+		collections.slice(0, 2).some((collection) => collection?.[sign] !== undefined)
+	).map((sign) => {
+		const [ours, theirs, last] = collections.map((collection) => collection?.[sign]);
+		return [sign, add(ours, theirs, last)];
+	});
 	return {
 		modes: Object.fromEntries(keys.map((key) => [key, addMode(key)])) as Statistics['modes'],
 		totalMistakes: add(here?.totalMistakes, there.totalMistakes, before?.totalMistakes),
-		totalGamesWon: add(here?.totalGamesWon, there.totalGamesWon, before?.totalGamesWon)
+		totalGamesWon: add(here?.totalGamesWon, there.totalGamesWon, before?.totalGamesWon),
+		...(found.length && { collection: Object.fromEntries(found) })
 	};
 }

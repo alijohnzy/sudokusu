@@ -15,7 +15,7 @@ of the Monthly Ranking.
 	import { dayOf, readDaily } from '#lib/rules/daily.ts';
 	import type { LevelPath } from '#lib/rules/level.ts';
 	import { starsFor } from '#lib/rules/stars.ts';
-	import { inSymbols, SYMBOLS } from '#lib/rules/symbols.ts';
+	import { inSymbols, SIGNS, SYMBOLS } from '#lib/rules/symbols.ts';
 	import { getPlayer } from '../ts';
 	import { fetchFromIndexedDB } from '../ts/indexedDB';
 	import type { SudokuGame } from '../ts/sudoku.svelte';
@@ -246,7 +246,11 @@ of the Monthly Ranking.
 		</section>
 	{/if}
 
-	<button class="{card} mt-8 w-full p-3" onclick={() => (showStatistics = true)}>
+	<button
+		class="{card} mt-8 w-full p-3"
+		style:view-transition-name={shared === '/collection' ? 'game' : null}
+		onclick={() => (showStatistics = true)}
+	>
 		Statistics
 	</button>
 
@@ -301,7 +305,21 @@ of the Monthly Ranking.
 {:else if showStatistics}
 	<Dialog label="Statistics">
 		<h2 class="mb-6 text-xl font-bold">Statistics</h2>
-		<StatisticView bind:currentMode={statisticsOf} />
+		<StatisticView bind:currentMode={statisticsOf}>
+			<button
+				class="{card} flex w-full items-center justify-between gap-4 px-4 py-3 text-left"
+				onclick={() => open('/collection', '/collection')}
+			>
+				<span>
+					<b class="block">Collection</b>
+					<span class="text-sm text-gray-600 dark:text-gray-400">
+						{Object.keys(player.totals.collection ?? {}).length} of {SIGNS.length} letters and pictures
+						found
+					</span>
+				</span>
+				<span aria-hidden="true">›</span>
+			</button>
+		</StatisticView>
 		<button
 			class="mt-6 w-full rounded-lg bg-blue-600 px-6 py-3 text-white hover:bg-blue-700"
 			onclick={() => {

@@ -87,8 +87,9 @@ async function startOtherLevel(page: Page) {
 async function gamesWon(page: Page) {
 	const dialog = page.getByRole('dialog', { name: 'Statistics' });
 	await press(page, 'Statistics');
-	const number = await statistics(page, 'Total Games').textContent();
-	await dialog.getByRole('button', { name: 'Close' }).click();
+	// The window goes away when the page opens again by itself, and then it is time for another try
+	const number = await statistics(page, 'Total Games').textContent({ timeout: 2000 });
+	await dialog.getByRole('button', { name: 'Close' }).click({ timeout: 2000 });
 	await expect(dialog).toBeHidden();
 	return Number(number);
 }
