@@ -5,6 +5,7 @@
 		<link rel="icon" href="%sveltekit.assets%/ios/64.png" />
 		<link rel="manifest" crossorigin="use-credentials" href="/manifest.json" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="theme-color" content="#fefce8" />
 		<style>
 			html {
 				background: #fefce8;
@@ -22,6 +23,9 @@
 					? localStorage.getItem('theme') === 'dark'
 					: matchMedia('(prefers-color-scheme: dark)').matches
 			);
+			document.querySelector('meta[name="theme-color"]').content = getComputedStyle(
+				document.documentElement
+			).backgroundColor;
 		</script>
 		%sveltekit.head%
 	</head>

@@ -1,4 +1,10 @@
-import { expect, type Browser, type Page, type WebSocketRoute } from '@playwright/test';
+import {
+	expect,
+	type Browser,
+	type Locator,
+	type Page,
+	type WebSocketRoute
+} from '@playwright/test';
 import { findSolution } from '../src/lib/rules/board.ts';
 
 // What a player does, shared by all tests
@@ -30,6 +36,32 @@ export const board = (page: Page) =>
 	page
 		.locator('[data-cell]')
 		.evaluateAll((cells) => cells.map((cell) => cell.textContent!.replace(/\s+/g, '')).join('|'));
+
+/** Paints these colours over each other, and says what comes out as [red, green, blue] */
+const mix = (page: Page, colours: string[]) =>
+	page.evaluate((colours) => {
+		const canvas = document.createElement('canvas').getContext('2d')!;
+		for (const colour of colours) {
+			canvas.fillStyle = colour;
+			canvas.fillRect(0, 0, 1, 1);
+		}
+		return [...canvas.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+	}, colours);
+/** The colour behind an element */
+export const background = async (locator: Locator) =>
+	mix(
+		locator.page(),
+		await locator.evaluate((element) => {
+			const colours: string[] = [];
+			for (let e: Element | null = element; e; e = e.parentElement) {
+				colours.unshift(getComputedStyle(e).backgroundColor);
+			}
+			return colours;
+		})
+	);
+/** The colour that a phone gives to its own bar above an installed game */
+export const barColour = async (page: Page) =>
+	mix(page, [(await page.locator('meta[name="theme-color"]').getAttribute('content'))!]);
 
 /** Clicks what is at that place right now. Playwright's own click waits until nothing moves. */
 export async function clickNow(page: Page, selector: string) {

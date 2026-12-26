@@ -25,7 +25,16 @@ import {
 	type Shown,
 	startMatch
 } from '../match';
-import { cells, heading, holdConnection, newPage, press, signIn, watchMovement } from '../player';
+import {
+	barColour,
+	cells,
+	heading,
+	holdConnection,
+	newPage,
+	press,
+	signIn,
+	watchMovement
+} from '../player';
 
 const colourOf = (page: Page, cell: number) =>
 	cells(page)
@@ -265,7 +274,9 @@ test('Secret Pencil Marks are free, stay secret and are saved', async ({ browser
 
 	// It is not the Turn of Ben
 	await cells(ben.page).nth(cell).click();
+	const usual = await barColour(ben.page);
 	await marksKey(ben.page).click();
+	await expect.poll(() => barColour(ben.page)).not.toEqual(usual);
 	await key(ben.page, first).click();
 	await key(ben.page, second).click();
 	await expect(marks(ben.page)).toHaveText([String(first), String(second)]);
@@ -275,6 +286,7 @@ test('Secret Pencil Marks are free, stay secret and are saved', async ({ browser
 	// Going to another page saves them, and they are on every device of this player
 	await press(ben.page, 'Back to your Matches');
 	await expect(heading(ben.page)).toHaveText('Matches');
+	expect(await barColour(ben.page)).toEqual(usual);
 	const other = await newPage(browser);
 	await signIn(other, ben.name);
 	await other.goto(path);

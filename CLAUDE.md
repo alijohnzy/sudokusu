@@ -275,6 +275,9 @@ There are ten routes for the game, all with `ssr = false`. Everything they show 
 
 **Colours**: `dark:` follows the `dark` class on `<html>`, not the device. `src/lib/theme.svelte.ts` decides, and a small script in `src/app.html` sets the class before the first paint.
 
+- The bar of the phone above an installed game has the colour of the page, through `<meta name="theme-color">`. The page is green while a player makes Pencil Marks, so a page like that calls `theme.showMarking`.
+- **`manifest.json` has no `theme_color`.** Chrome on Android would paint the bar below the game with it, in light and in dark mode, and nothing on the page can change that. Without it, that bar is light or dark like the device. Drawing the page behind that bar (`viewport-fit=cover`) was still off in Chrome for installed apps in December 2026.
+
 ## Configuration
 
 - `src/env.ts` lists the settings of the site. All are optional.

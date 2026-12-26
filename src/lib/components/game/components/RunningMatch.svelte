@@ -6,6 +6,7 @@ A Match after its start: the players, the board that they share, and the keys.
 	import { untrack } from 'svelte';
 	import { CONTACT, reportTo } from '#lib/contact.ts';
 	import { isQuick, KINDS, matchName, type MatchSettings } from '#lib/rules/matchSettings.ts';
+	import { theme } from '#lib/theme.svelte.ts';
 	import type { LiveBoard, LiveMatch, ShownMatch } from '../ts/match.svelte.ts';
 	import { MatchGame } from '../ts/matchGame.svelte.ts';
 	import { handleKeyboardInput } from '../utils/keyboardControls';
@@ -58,6 +59,7 @@ A Match after its start: the players, the board that they share, and the keys.
 	});
 	$effect(() => game.tips.keepUp(menu !== 'closed'));
 	$effect(game.tips.open);
+	$effect(() => theme.showMarking(game.isMarking));
 	// Nobody touches the screen while seven others play, and a phone that sleeps misses the Turn
 	$effect(() => {
 		if (isPlaying && isQuick(settings)) return keepScreenOn();
