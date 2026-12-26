@@ -16,8 +16,8 @@ What the next Match is like. Everything is chosen already, and a line opens its 
 		type MatchKind,
 		type MatchSettings
 	} from '#lib/rules/matchSettings.ts';
-	import { SYMBOL_SETS } from '#lib/rules/symbols.ts';
 	import { NewMatch } from '../ts/match.svelte.ts';
+	import { chosenSymbols, OFFERED_SETS } from '../utils/chosenSymbols.svelte.ts';
 	import { hintsName, livesName, marksName, symbolsName, timeName } from '../utils/matchWords.ts';
 	import { moveTime } from '../utils/motion';
 	import { change, open, travel } from '../utils/travel';
@@ -103,7 +103,7 @@ What the next Match is like. Everything is chosen already, and a line opens its 
 			{
 				label: 'Symbols',
 				value: symbolsName(symbols),
-				choices: [null, ...SYMBOL_SETS].map((symbols) => ({
+				choices: [null, ...OFFERED_SETS.filter(chosenSymbols.isUnlocked)].map((symbols) => ({
 					name: symbolsName(symbols),
 					symbols,
 					change: { symbols }

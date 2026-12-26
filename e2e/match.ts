@@ -26,7 +26,7 @@ export const current = (page: Page, name = '') =>
 /** The final ranking, and who won */
 export const ranking = (page: Page) => page.getByRole('region', { name: 'Final ranking' });
 export const headline = (page: Page) => ranking(page).getByRole('heading');
-/** What just happened. The other status at the end of a Match has the finished quests. */
+/** What just happened. The other status at the end of a Match has what a player has reached. */
 export const news = (page: Page) =>
 	page.getByRole('main').getByRole('status').and(page.locator('p'));
 export const key = (page: Page, number: number) => page.locator(`[data-numpad="${number}"]`);
@@ -48,6 +48,8 @@ interface Start {
 	page?: Page;
 	/** Or only these tips */
 	hasTips?: boolean | string[];
+	/** Somebody who is signed in already, and creates the Match */
+	as?: Player;
 	/** Whether the test wants to move the clocks of the players on */
 	hasClocks?: boolean;
 	/** What the Creator chooses, by the name of the line */
@@ -57,14 +59,14 @@ interface Start {
 /** Starts a Match. The players come back in the order of the first Round. */
 export async function startMatch(
 	browser: Browser,
-	{ count = 2, page, hasTips = false, hasClocks = false, ...choices }: Start = {}
+	{ count = 2, page, as, hasTips = false, hasClocks = false, ...choices }: Start = {}
 ) {
 	const players = await Promise.all(
 		Array.from({ length: count }, async (_, i) => {
-			const own = (i === 0 && page) || (await newPage(browser));
+			const own = (i === 0 && (as?.page ?? page)) || (await newPage(browser));
 			if (hasTips !== true) await knowsTips(own, hasTips || []);
 			if (hasClocks) await own.clock.install();
-			return newPlayer(browser, own);
+			return i === 0 && as ? as : newPlayer(browser, own);
 		})
 	);
 	const [creator, ...others] = players;

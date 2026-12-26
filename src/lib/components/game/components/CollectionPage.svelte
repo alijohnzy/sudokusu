@@ -4,9 +4,9 @@ Every letter and picture that a board can show, with how often the player has pl
 have never seen are under the fog, and nothing here says which ones they are.
 -->
 <script lang="ts">
-	import { signsOf, SYMBOL_SETS, SYMBOLS, type SymbolSet } from '#lib/rules/symbols.ts';
+	import { playerLevelFor, signsOf, SYMBOLS, type SymbolSet } from '#lib/rules/symbols.ts';
 	import { getPlayer } from '../ts';
-	import { chosenSymbols } from '../utils/chosenSymbols.svelte.ts';
+	import { chosenSymbols, OFFERED_SETS } from '../utils/chosenSymbols.svelte.ts';
 	import { travel } from '../utils/travel';
 	import CollectionList from './CollectionList.svelte';
 	import Logo from './Logo.svelte';
@@ -18,7 +18,7 @@ have never seen are under the fog, and nothing here says which ones they are.
 		signsOf(set).filter((sign) => collection[sign] !== undefined).length;
 
 	let chosen: SymbolSet = $state(
-		chosenSymbols.current ?? SYMBOL_SETS.find((set) => foundIn(set)) ?? SYMBOL_SETS[0]
+		chosenSymbols.current ?? OFFERED_SETS.find((set) => foundIn(set)) ?? OFFERED_SETS[0]
 	);
 
 	const card = 'border border-gray-300 bg-white dark:border-gray-700 dark:bg-gray-800';
@@ -38,7 +38,7 @@ have never seen are under the fog, and nothing here says which ones they are.
 		</p>
 
 		<div class="mt-6 grid grid-cols-3 gap-2">
-			{#each SYMBOL_SETS as set (set)}
+			{#each OFFERED_SETS as set (set)}
 				{@const isChosen = set === chosen}
 				<button
 					class={[
@@ -54,12 +54,22 @@ have never seen are under the fog, and nothing here says which ones they are.
 					<span
 						class="block text-xs tabular-nums {isChosen ? '' : 'text-gray-600 dark:text-gray-400'}"
 					>
-						{foundIn(set)} of {signsOf(set).length}
+						{#if foundIn(set) || chosenSymbols.isUnlocked(set)}
+							{foundIn(set)} of {signsOf(set).length}
+						{:else}
+							Player Level {playerLevelFor(set)}
+						{/if}
 					</span>
 				</button>
 			{/each}
 		</div>
 
+		{#if !chosenSymbols.isUnlocked(chosen)}
+			<p class="mt-6 text-left text-sm">
+				<b>You can begin games with these from Player Level {playerLevelFor(chosen)}.</b>
+				Boards that a friend sends you already lift the fog.
+			</p>
+		{/if}
 		{#key chosen}
 			<CollectionList set={chosen} {collection} />
 		{/key}

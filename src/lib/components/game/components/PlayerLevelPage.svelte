@@ -15,6 +15,7 @@ The Player Level: how far it is to the next one, and what gives XP.
 	import PlayerBadge, { BADGE_COLOURS } from './PlayerBadge.svelte';
 	import ProgressBar from './ProgressBar.svelte';
 	import QuestList from './QuestList.svelte';
+	import UnlockList from './UnlockList.svelte';
 
 	/** More Mistakes than this make no difference */
 	const MANY_MISTAKES = 99;
@@ -70,6 +71,8 @@ The Player Level: how far it is to the next one, and what gives XP.
 		</section>
 
 		<section class="{card} mt-2 p-4" aria-labelledby="quests"><QuestList {account} /></section>
+
+		<section class="{card} mt-2 p-4" aria-labelledby="pictures"><UnlockList /></section>
 
 		<section class="{card} mt-2 p-4" aria-labelledby="streak">
 			<h2 id="streak" class="font-bold">{days ? `${days}-day streak` : 'Streak'}</h2>

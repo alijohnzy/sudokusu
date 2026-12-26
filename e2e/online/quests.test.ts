@@ -11,6 +11,7 @@ import {
 	newPlayer,
 	ownRow,
 	press,
+	progressNews as news,
 	signUp,
 	solutionOf,
 	solve,
@@ -33,7 +34,6 @@ const card = (page: Page) => page.getByRole('button', { name: /^Player Level/ })
 const quests = (page: Page) => page.getByRole('region', { name: 'Quests of this week' });
 const row = (page: Page, text: string) =>
 	quests(page).getByRole('listitem').filter({ hasText: text });
-const news = (page: Page) => page.getByRole('status', { name: 'Finished quests' });
 const almostFinish = (page: Page, name: string, done: string[] = []) =>
 	askBackend(page, 'testPlayers:almostFinishQuests', { name, done });
 

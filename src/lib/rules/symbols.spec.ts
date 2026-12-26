@@ -17,6 +17,8 @@ import {
 	statisticsKey,
 	SYMBOL_SETS,
 	SYMBOLS,
+	unlockedBetween,
+	playerLevelFor,
 	type Symbols
 } from './symbols.ts';
 
@@ -36,7 +38,11 @@ describe('Symbols', () => {
 			'korean: g, n, d, m, b, s, h, a, o',
 			'shapes: ring, triangle, plus, heart, bolt, square, star, moon, hourglass',
 			'christmas: tree, candy cane, gift, snowflake, star, stocking, candle, bauble, gingerbread',
-			'halloween: pumpkin, bat, hat, candy, moon, spider, ghost, cat, skull'
+			'halloween: pumpkin, bat, hat, candy, moon, spider, ghost, cat, skull',
+			'animals: rabbit, pig, frog, elephant, chick, snail, bee, turtle, butterfly',
+			'food: apple, banana, cherries, carrot, pizza, ice cream, egg, watermelon, burger',
+			'space: rocket, planet, moon, sun, star, ufo, alien, astronaut, telescope',
+			'sea: fish, whale, octopus, crab, shell, starfish, anchor, seahorse, jellyfish'
 		]);
 	});
 
@@ -56,7 +62,15 @@ describe('Symbols', () => {
 	});
 
 	it('begin the pictures with the nine of before, because the Collection counts them there', () => {
-		for (const set of ['shapes', 'christmas', 'halloween'] as const)
+		for (const set of [
+			'shapes',
+			'christmas',
+			'halloween',
+			'animals',
+			'food',
+			'space',
+			'sea'
+		] as const)
 			expect(SYMBOLS[set].alphabet.slice(0, 9)).toEqual(SYMBOLS[set].signs);
 		expect(SYMBOLS.shapes.alphabet.slice(9).join(', ')).toBe(
 			'diamond, drop, cloud, sun, crown, key, arrow, clover, leaf, fish, mushroom'
@@ -67,6 +81,31 @@ describe('Symbols', () => {
 		expect(SYMBOLS.halloween.alphabet.slice(9).join(', ')).toBe(
 			'broom, cauldron, web, owl, eye, bone, coffin, grave, potion, mummy, candy corn'
 		);
+		expect(SYMBOLS.animals.alphabet.slice(9).join(', ')).toBe(
+			'fox, cat, dog, bear, lion, mouse, snake, ladybird, sheep, panda, hedgehog'
+		);
+		expect(SYMBOLS.food.alphabet.slice(9).join(', ')).toBe(
+			'strawberry, grapes, pear, lemon, doughnut, cupcake, cheese, corn, bread, avocado, pineapple'
+		);
+		expect(SYMBOLS.space.alphabet.slice(9).join(', ')).toBe(
+			'comet, earth, satellite, galaxy, asteroid, constellation, dish, rover, robot, flag, capsule'
+		);
+		expect(SYMBOLS.sea.alphabet.slice(9).join(', ')).toBe(
+			'dolphin, shark, boat, lighthouse, lifebuoy, wheel, submarine, coral, bottle, island, treasure'
+		);
+	});
+
+	it('are there for everyone, except for the pictures that come with a Player Level', () => {
+		const needed = SYMBOL_SETS.filter(playerLevelFor).map((set) => [set, playerLevelFor(set)]);
+		expect(needed).toEqual([
+			['animals', 3],
+			['food', 6],
+			['space', 10],
+			['sea', 15]
+		]);
+		expect(unlockedBetween(2, 3)).toEqual(['animals']);
+		expect(unlockedBetween(3, 5)).toEqual([]);
+		expect(unlockedBetween(5, 10)).toEqual(['food', 'space']);
 	});
 
 	it('have nine different names each, and a word that no board can be', () => {
@@ -219,7 +258,7 @@ describe('the letters and pictures one by one', () => {
 		expect(signsOf('japanese').slice(-2)).toEqual(['japanese-i', 'japanese-j']);
 		expect(names(signsOf('korean')).slice(0, 3)).toEqual(['g', 'n', 'd']);
 		expect(names(signsOf('christmas'))).toEqual([...SYMBOLS.christmas.alphabet]);
-		expect(SIGNS).toHaveLength(24 + 46 + 24 + 3 * 20);
+		expect(SIGNS).toHaveLength(24 + 46 + 24 + 7 * 20);
 		expect(new Set(SIGNS).size).toBe(SIGNS.length);
 	});
 

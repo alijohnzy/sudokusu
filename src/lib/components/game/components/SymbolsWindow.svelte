@@ -1,14 +1,18 @@
 <!--
 @component
-Every set of Symbols with nine of its signs. Picking one changes new games only.
+Every set of Symbols with nine of its signs. Picking one changes new games only. Those that the player has
+not unlocked lead to the page of the Player Level.
 -->
 <script lang="ts">
-	import { SYMBOL_SETS, SYMBOLS } from '#lib/rules/symbols.ts';
-	import { chosenSymbols } from '../utils/chosenSymbols.svelte.ts';
+	import { playerLevelFor, SYMBOLS } from '#lib/rules/symbols.ts';
+	import { chosenSymbols, OFFERED_SETS } from '../utils/chosenSymbols.svelte.ts';
+	import { travel } from '../utils/travel';
 	import Dialog from './Dialog.svelte';
 	import Sign from './Sign.svelte';
 
 	let { onClose }: { onClose: () => void } = $props();
+
+	const locked = $derived(OFFERED_SETS.filter((set) => !chosenSymbols.isUnlocked(set)));
 </script>
 
 <Dialog label="Symbols">
@@ -18,7 +22,7 @@ Every set of Symbols with nine of its signs. Picking one changes new games only.
 		Smaller boards use fewer, and 2×2 always has numbers.
 	</p>
 	<div class="mt-4 grid gap-2">
-		{#each [null, ...SYMBOL_SETS] as symbols (symbols)}
+		{#each [null, ...OFFERED_SETS.filter(chosenSymbols.isUnlocked)] as symbols (symbols)}
 			{@const isChosen = symbols === chosenSymbols.current}
 			<button
 				class="rounded-xl border bg-white px-3 py-1.5 text-left dark:bg-gray-900 {isChosen
@@ -33,6 +37,17 @@ Every set of Symbols with nine of its signs. Picking one changes new games only.
 					class="mt-0.5 grid grid-cols-9 place-items-center text-xl leading-7 font-bold [--sign-size:1.5rem]"
 				>
 					{#each { length: 9 }, i (i)}<span><Sign number={i + 1} {symbols} /></span>{/each}
+				</span>
+			</button>
+		{/each}
+		{#each locked as set (set)}
+			<button
+				class="flex justify-between gap-2 rounded-xl border border-dashed border-gray-400 px-3 py-2.5 text-sm dark:border-gray-600"
+				onclick={() => travel('/player-level')}
+			>
+				<span>{SYMBOLS[set].name}</span>
+				<span class="text-gray-600 dark:text-gray-400">
+					at Player Level {playerLevelFor(set)} <span aria-hidden="true">›</span>
 				</span>
 			</button>
 		{/each}

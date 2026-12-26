@@ -10,7 +10,7 @@ A small sudoku game for the browser. It works offline and can be installed on yo
 - Greek, Japanese or Korean letters, shapes and holiday pictures in place of the numbers, and a Collection of the ones you have learned
 - Share a board with a friend and compare your stars and time
 - Four new boards every day, also without a connection, with Leaderboards, a Monthly Ranking and a Player Level that grows with them
-- Three quests every week, for even more XP
+- Three quests every week for more XP, and pictures of animals, food, space and the sea that a higher Player Level unlocks
 - Matches: take turns on one board with 1 to 7 others, at once or over several days. Your phone can tell you when it is your turn, and you can watch a Match again afterwards
 - No account needed to play alone: your game is saved on your device. Sign in to have it on all of them
 

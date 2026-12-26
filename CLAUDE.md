@@ -84,6 +84,8 @@ There are twelve routes for the game, all with `ssr = false`. Everything they sh
 - Pictures have colours of their own, with others for dark mode, and letters have the colour of the text. A wrong one is red, with the line behind it. In a Match, a corner of the cell has the colour of the player who entered the picture (`isColourful`).
 - They are part of the address (`/classic/9x9/greek/<board>`), so the same board in other Symbols is another Level with its own Leaderboard. Statistics have an entry of their own too, such as `greek-9` (`STATISTICS_KEYS`).
 - The start page remembers the choice for new games (`utils/chosenSymbols.svelte.ts`). A new game from the finish screen or after a reset keeps the Symbols of the old one. 2×2 always has numbers.
+- **Some pictures need a Player Level** (`playerLevel` of a set, `playerLevelFor`, `UnlockList.svelte`). `chosenSymbols.isUnlocked` says whether a player can begin games and Matches with them. Everything else works without: links, Matches of others and the Collection. Only the game looks at it, not the backend, because these pictures make nobody faster. Never ask for one where everyone had a set before. A site without a backend does not offer them (`OFFERED_SETS`).
+- Newer sets have a file of their own in `symbols/`. A picture has to be clear as a Pencil Mark, in dark mode and in one colour, where everything `isCut` is a hole. Parts that overlap in one path have to go around in the same direction, or there is a hole too.
 - `rules/holidays.ts` says when the start page suggests a set, by the date of the device, and which Daily Levels have its pictures. For a new holiday, add a set, its drawings and an entry there.
 
 **The Collection** (`CollectionPage.svelte`, `CollectionList.svelte`, `e2e/collection.test.ts`) has every letter and picture that was on the screen in a game or a Match, with how often the player placed it.
@@ -92,7 +94,7 @@ There are twelve routes for the game, all with `ssr = false`. Everything they sh
 - What a Combo opens, a Mistake and a Replay do not count.
 - A Match counts on the device where the player enters the number (`onPlaced`), and the account gets it when they leave its page.
 - The list is in the order of how often the player placed them, with the unknown ones at the end, so their place says nothing about them either.
-- The page never says which ones are still missing, not even to a screen reader. The fog is one small picture that does not move.
+- The page never says which ones are still missing, not even to a screen reader. The fog (`Fog.svelte`) is one small picture that does not move.
 
 **The game owns the clock**, and it runs exactly while `game.isPaused` is false. Only `resume()`, `pause()` and `togglePause()` change that.
 
@@ -121,7 +123,7 @@ There are twelve routes for the game, all with `ssr = false`. Everything they sh
 **Persistence** is in the browser only:
 
 - IndexedDB `sudokusuDB` (`ts/indexedDB.ts`): the game is stored under key `gameState` and the statistics under key `statistics`, both in the `gameState` store. Its time is in `timeState`, together with the playing time of all games. Started Levels are under `started:<path>`, with their time, and Results under `result:<path>`. What the device knows about the account is under `account`, and the boards of Daily Levels are under `board:<path>`, with their Symbols under `symbols:<path>`. `changeSaved` changes everything except Levels in one step. The `statsState` store is unused. One connection stays open, and every save commits at once: a save made while the page closes is lost if it has to open the database first. For the same reason, save what belongs together with one call of `save`, because a closing page may lose the second one. Values go through `JSON.stringify`, so the `guess` sets are converted to arrays on save and rebuilt as `SvelteSet` in `load`. A new object store needs a higher `DB_VERSION`, and then older versions of the game cannot open the database any more.
-- `localStorage`: `gamemode-size`, `tutorial-completed`, `whats-new`, `effects` when the player turned them off, `symbols`, `symbols-tried` (the season in which the player last took a suggestion), `match-settings` and `match-colour` with what the player chose for the last Match, `has-matches` once the backend has said that there are Matches, `match-tips` with the tips that this device has shown, `collection-shown` with the letters and pictures that have come out of the fog here, `collection-view` with how the player likes that list, `notifications` with the address of this device while they are on, `no-notifications` once the player does not want to be asked again, and `theme` only when the player picked other colours than the device. `sudoku-dark-mode` from older versions means nothing, because the button never worked then.
+- `localStorage`: `gamemode-size`, `tutorial-completed`, `whats-new`, `effects` when the player turned them off, `symbols`, `symbols-tried` (the season in which the player last took a suggestion), `pictures-tried` (the highest Player Level whose pictures they have picked), `match-settings` and `match-colour` with what the player chose for the last Match, `has-matches` once the backend has said that there are Matches, `match-tips` with the tips that this device has shown, `collection-shown` with the letters and pictures that have come out of the fog here, `collection-view` with how the player likes that list, `notifications` with the address of this device while they are on, `no-notifications` once the player does not want to be asked again, and `theme` only when the player picked other colours than the device. `sudoku-dark-mode` from older versions means nothing, because the button never worked then.
 
 **Service worker** (`src/service-worker/index.ts`) makes the game open without a connection after one visit.
 
@@ -220,12 +222,12 @@ There are twelve routes for the game, all with `ssr = false`. Everything they sh
 - The answer to a saved Result says what it `earned`, for the finish screen. The device keeps the XP in `localStorage` like the Nickname.
 - `PlayerBadge.svelte` shows the Player Level next to a Nickname, wherever the backend sends one. Hidden players have none. A running Match does not show it, because its names are short of room.
 
-**Quests** (`src/lib/rules/quests.ts`, `src/convex/quests.ts`, `ts/quests.svelte.ts`, `QuestList.svelte`, `QuestNews.svelte`) are new every Monday, by UTC. `questsOf` finds them from the week alone, so they are stored nowhere.
+**Quests** (`src/lib/rules/quests.ts`, `src/convex/quests.ts`, `ts/progress.svelte.ts`, `QuestList.svelte`) are new every Monday, by UTC. `questsOf` finds them from the week alone, so they are stored nowhere.
 
 - **Changing the lists in `quests.ts` changes the running week too**, and the id of a Quest stays the same forever, because the backend remembers which ones a player has finished.
 - `checkQuests` gives the XP. It has to run after everything that can count is saved: a Daily Level, new statistics, and the end of a Match that a player has seen. A Quest that is done stays done.
 - What a player did on Daily Levels comes from the Results. Everything else is counted in the table `quests`, with one row for each player that starts again every week. The game says these counts itself, so nothing but Quests may depend on them.
-- `player.quests` is live while a player is signed in. `news` has what was finished and not shown yet, for the finish screens.
+- `player.progress` is live while a player is signed in. Its `news` has what the player has finished or unlocked and not been told yet. `ProgressNews.svelte` shows it over the end of a game, where nothing may move for it.
 
 **Matches** (`src/lib/rules/match.ts`) follow [the spec](https://github.com/alijohnzy/sudokusu/issues/78), which opened them in three parts.
 

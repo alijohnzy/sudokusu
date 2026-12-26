@@ -20,11 +20,11 @@ The way from the start page to the Player Level. It always has the same height.
 		onOpen: () => void;
 	} = $props();
 
-	const { quests } = getPlayer();
-	const done = $derived(quests.now?.main.filter(({ isDone }) => isDone).length);
+	const { progress } = getPlayer();
+	const done = $derived(progress.quests?.main.filter(({ isDone }) => isDone).length);
 	const now = $derived(account.xp === undefined ? null : playerLevel(account.xp));
 	// Whoever is here sees it
-	$effect(() => quests.forgetNews);
+	$effect(() => progress.forgetNews);
 </script>
 
 <button

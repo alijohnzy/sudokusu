@@ -126,6 +126,92 @@ export const SYMBOLS = {
 			['candy', 'bone'],
 			['potion', 'candy corn']
 		]
+	},
+	animals: {
+		name: 'Animals',
+		text: 'animals',
+		playerLevel: 3,
+		signs: ['rabbit', 'pig', 'frog', 'elephant', 'chick', 'snail', 'bee', 'turtle', 'butterfly'],
+		// prettier-ignore
+		alphabet: [
+			'rabbit', 'pig', 'frog', 'elephant', 'chick', 'snail', 'bee', 'turtle', 'butterfly', 'fox',
+			'cat', 'dog', 'bear', 'lion', 'mouse', 'snake', 'ladybird', 'sheep', 'panda', 'hedgehog'
+		],
+		twins: [
+			['bear', 'panda', 'mouse', 'dog'],
+			['cat', 'fox'],
+			['lion', 'sheep']
+		]
+	},
+	food: {
+		name: 'Food',
+		text: 'food',
+		playerLevel: 6,
+		signs: [
+			'apple',
+			'banana',
+			'cherries',
+			'carrot',
+			'pizza',
+			'ice cream',
+			'egg',
+			'watermelon',
+			'burger'
+		],
+		// prettier-ignore
+		alphabet: [
+			'apple', 'banana', 'cherries', 'carrot', 'pizza', 'ice cream', 'egg', 'watermelon', 'burger', 'strawberry',
+			'grapes', 'pear', 'lemon', 'doughnut', 'cupcake', 'cheese', 'corn', 'bread', 'avocado', 'pineapple'
+		],
+		twins: [
+			['pear', 'avocado'],
+			['strawberry', 'pineapple'],
+			['egg', 'doughnut'],
+			['apple', 'lemon']
+		]
+	},
+	space: {
+		name: 'Space',
+		text: 'pictures of space',
+		playerLevel: 10,
+		signs: ['rocket', 'planet', 'moon', 'sun', 'star', 'ufo', 'alien', 'astronaut', 'telescope'],
+		// prettier-ignore
+		alphabet: [
+			'rocket', 'planet', 'moon', 'sun', 'star', 'ufo', 'alien', 'astronaut', 'telescope', 'comet',
+			'earth', 'satellite', 'galaxy', 'asteroid', 'constellation', 'dish', 'rover', 'robot', 'flag', 'capsule'
+		],
+		twins: [
+			['earth', 'asteroid', 'moon'],
+			['planet', 'galaxy'],
+			['alien', 'astronaut', 'robot']
+		]
+	},
+	sea: {
+		name: 'Sea',
+		text: 'pictures of the sea',
+		playerLevel: 15,
+		signs: [
+			'fish',
+			'whale',
+			'octopus',
+			'crab',
+			'shell',
+			'starfish',
+			'anchor',
+			'seahorse',
+			'jellyfish'
+		],
+		// prettier-ignore
+		alphabet: [
+			'fish', 'whale', 'octopus', 'crab', 'shell', 'starfish', 'anchor', 'seahorse', 'jellyfish', 'dolphin',
+			'shark', 'boat', 'lighthouse', 'lifebuoy', 'wheel', 'submarine', 'coral', 'bottle', 'island', 'treasure'
+		],
+		twins: [
+			['octopus', 'jellyfish'],
+			['whale', 'dolphin'],
+			['lifebuoy', 'wheel'],
+			['boat', 'shark']
+		]
 	}
 } as const satisfies Record<string, SetOfSymbols>;
 
@@ -137,6 +223,8 @@ interface SetOfSymbols {
 	signs: readonly string[];
 	alphabet: readonly string[];
 	twins: readonly (readonly string[])[];
+	/** The one that a player needs to begin games with these. Missing when everyone can. */
+	playerLevel?: number;
 }
 
 export type SymbolSet = keyof typeof SYMBOLS;
@@ -151,6 +239,17 @@ export type Symbols = SymbolSet | `${SymbolSet}-${string}`;
 export const DIGITS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 
 export const SYMBOL_SETS = Object.keys(SYMBOLS) as SymbolSet[];
+
+/** The Player Level that somebody needs to begin games with this set, or null when everyone can */
+export const playerLevelFor = (set: SymbolSet): number | null =>
+	(SYMBOLS[set] as SetOfSymbols).playerLevel ?? null;
+
+/** Those that somebody gets when they reach a new Player Level */
+export const unlockedBetween = (before: number, now: number): SymbolSet[] =>
+	SYMBOL_SETS.filter((set) => {
+		const needed = playerLevelFor(set) ?? 0;
+		return needed > before && needed <= now;
+	});
 
 export const isSymbolSet = (word: unknown): word is SymbolSet =>
 	typeof word === 'string' && Object.hasOwn(SYMBOLS, word);

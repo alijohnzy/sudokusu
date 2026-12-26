@@ -6,14 +6,14 @@ The quests of this week, for the page of the Player Level.
 	import type { Account } from '#lib/account.svelte.ts';
 	import { ALL_QUESTS_XP, lastDayOfWeek, QUEST_XP } from '#lib/rules/quests.ts';
 	import { getPlayer } from '../ts';
-	import type { ShownQuest } from '../ts/quests.svelte.ts';
+	import type { ShownQuest } from '../ts/progress.svelte.ts';
 	import { timeLeft } from '../utils/day.svelte.ts';
 	import ProgressBar from './ProgressBar.svelte';
 
 	let { account }: { account: Account } = $props();
 
-	const { quests } = getPlayer();
-	const now = $derived(quests.now);
+	const { progress } = getPlayer();
+	const now = $derived(progress.quests);
 	const left = $derived(now && timeLeft(lastDayOfWeek(now.week)));
 
 	const quiet = 'text-sm text-gray-600 dark:text-gray-400';
