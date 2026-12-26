@@ -71,8 +71,8 @@ describe('an Invite', () => {
 		const { players } = await start('Ada', 'Ben');
 		const [ada, ben] = players;
 		const drawn = [];
-		for (let i = 0; i < 5; i++) {
-			const code = await invite(ada, { size: 6, symbols: 'japanese', letters: '012345' });
+		for (const symbols of ['japanese', 'japanese', 'japanese', 'christmas', 'christmas']) {
+			const code = await invite(ada, { size: 6, symbols, letters: '012345' });
 			await enter(ben, code);
 			const { settings } = await look(ada, code);
 			expect(areSettings(settings)).toBe(true);
@@ -82,12 +82,11 @@ describe('an Invite', () => {
 		}
 		expect(new Set(drawn).size).toBeGreaterThan(1);
 
-		const pictures = await invite(ada, { symbols: 'christmas' });
-		expect((await look(ada, pictures)).settings).not.toHaveProperty('letters');
+		expect((await look(ada, await invite(ada))).settings).not.toHaveProperty('letters');
 		for (const broken of [
 			{ symbols: 'japanese-012345678' },
 			{ symbols: 'japanese', letters: '0123' },
-			{ symbols: 'christmas', letters: '012345678' }
+			{ symbols: 'christmas', letters: '01234567K' }
 		])
 			await expect(create(ada, broken)).rejects.toThrow('BROKEN');
 	});

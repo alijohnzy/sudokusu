@@ -25,7 +25,7 @@ test.beforeEach(({ page }) => knowsTutorial(page));
 test('letters stay hidden until they have been on a board', async ({ page }) => {
 	await page.goto('/');
 	await press(page, 'Statistics');
-	await expect(page.getByRole('dialog')).toContainText('0 of 121 letters and pictures found');
+	await expect(page.getByRole('dialog')).toContainText('0 of 154 letters and pictures found');
 	await press(page, 'Close');
 	await openCollection(page, 'Korean');
 	await expect(hiddenIn(page)).toHaveCount(24);
@@ -98,7 +98,7 @@ test('a bar is full once the player knows the letter, and pictures have one too'
 	await press(page, 'Christmas');
 	await expect(foundIn(page)).toHaveText([/candy cane.*40×/]);
 	await expect(page.getByText('learned')).toHaveCount(0);
-	await expect(hiddenIn(page)).toHaveCount(8);
+	await expect(hiddenIn(page)).toHaveCount(19);
 });
 
 test('the player decides on the order, and whether the unknown ones are there', async ({

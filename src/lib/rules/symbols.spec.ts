@@ -55,9 +55,25 @@ describe('Symbols', () => {
 		);
 	});
 
+	it('begin the pictures with the nine of before, because the Collection counts them there', () => {
+		for (const set of ['shapes', 'christmas', 'halloween'] as const)
+			expect(SYMBOLS[set].alphabet.slice(0, 9)).toEqual(SYMBOLS[set].signs);
+		expect(SYMBOLS.shapes.alphabet.slice(9).join(', ')).toBe(
+			'diamond, drop, cloud, sun, crown, key, arrow, clover, leaf, fish, mushroom'
+		);
+		expect(SYMBOLS.christmas.alphabet.slice(9).join(', ')).toBe(
+			'bell, snowman, reindeer, santa hat, mitten, holly, wreath, light, cup, penguin, house'
+		);
+		expect(SYMBOLS.halloween.alphabet.slice(9).join(', ')).toBe(
+			'broom, cauldron, web, owl, eye, bone, coffin, grave, potion, mummy, candy corn'
+		);
+	});
+
 	it('have nine different names each, and a word that no board can be', () => {
-		for (const [word, { signs }] of Object.entries(SYMBOLS)) {
+		for (const [word, { signs, alphabet, twins }] of Object.entries(SYMBOLS)) {
 			expect(new Set(signs).size).toBe(9);
+			expect(new Set(alphabet).size).toBe(alphabet.length);
+			for (const name of [...signs, ...twins.flat()]) expect(alphabet).toContain(name);
 			// A board starts with the number of its version
 			expect(word).toMatch(/^[a-z]+$/);
 		}
@@ -97,7 +113,7 @@ describe('Symbols', () => {
 
 describe('drawn letters', () => {
 	it('are others in every game, as many as the board needs, in the order of the alphabet', () => {
-		for (const set of ['greek', 'japanese', 'korean'] as const)
+		for (const set of SYMBOL_SETS)
 			for (const size of [4, 6, 8, 9] as const) {
 				const games = Array.from({ length: 300 }, () => drawSymbols(set, size)!);
 				expect(new Set(games).size).toBeGreaterThan(200);
@@ -135,12 +151,13 @@ describe('drawn letters', () => {
 				['j', 'ch']
 			])
 				expect(twins.every((name) => korean.includes(name))).toBe(false);
+			const shapes = namesOn(drawSymbols('shapes', 9)!, 9);
+			expect(shapes.includes('diamond') && shapes.includes('drop')).toBe(false);
 		}
 	});
 
-	it('are only there for alphabets', () => {
+	it('are not there for numbers', () => {
 		expect(drawSymbols(null, 9)).toBeNull();
-		expect(drawSymbols('christmas', 9)).toBe('christmas');
 	});
 
 	it('are part of the address, and everyone reads the same ones from it', () => {
@@ -162,7 +179,7 @@ describe('drawn letters', () => {
 			'japanese-0A!j',
 			'japanese-0AXj-0AXj',
 			'greek-0AXj',
-			'christmas-0123',
+			'christmas-012K',
 			'klingon-0123',
 			'-0123'
 		]) {
@@ -190,7 +207,7 @@ describe('drawn letters', () => {
 		expect(readingOf('greek-0123', 1)).toBe('alpha');
 		// The ones that every game had before
 		expect(readingOf('greek', 1)).toBe('gamma');
-		expect([readingOf('christmas', 1), readingOf(null, 1)]).toEqual([null, null]);
+		expect([readingOf('christmas-012J', 1), readingOf(null, 1)]).toEqual([null, null]);
 	});
 });
 
@@ -201,13 +218,15 @@ describe('the letters and pictures one by one', () => {
 		expect(signsOf('greek')).toHaveLength(24);
 		expect(signsOf('japanese').slice(-2)).toEqual(['japanese-i', 'japanese-j']);
 		expect(names(signsOf('korean')).slice(0, 3)).toEqual(['g', 'n', 'd']);
-		expect(names(signsOf('christmas'))).toEqual([...SYMBOLS.christmas.signs]);
-		expect(SIGNS).toHaveLength(24 + 46 + 24 + 3 * 9);
+		expect(names(signsOf('christmas'))).toEqual([...SYMBOLS.christmas.alphabet]);
+		expect(SIGNS).toHaveLength(24 + 46 + 24 + 3 * 20);
 		expect(new Set(SIGNS).size).toBe(SIGNS.length);
 	});
 
 	it('are the same ones on every board', () => {
 		expect(signOf('japanese-0AXj', 3)).toBe('japanese-X');
+		expect(signOf('christmas-03FJ', 3)).toBe('christmas-F');
+		// A holiday
 		expect(signOf('christmas', 3)).toBe('christmas-2');
 		// A board from before letters were drawn
 		expect(signOf('greek', 1)).toBe('greek-2');
