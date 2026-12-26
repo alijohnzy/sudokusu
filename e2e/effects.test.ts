@@ -71,6 +71,19 @@ test('it snows behind the menus and every board in winter', async ({ page }) => 
 	await expect(heap(page, 'board')).toBeAttached();
 });
 
+test('snow lies in front of the bar of a page, and below its small text', async ({ page }) => {
+	await openOn(page, '2026-12-01');
+	await page.goto(LINK);
+	const bar = start(page).locator('xpath=ancestor::*[contains(@class, "sticky")]');
+	const snow = bar.locator('[data-heap="screen"]');
+	const text = bar.getByText('Your first finish is the one that counts.');
+	const [top, { y, height }] = await Promise.all([
+		snow.evaluate((snow) => snow.getBoundingClientRect().top),
+		text.evaluate((text) => text.getBoundingClientRect().toJSON())
+	]);
+	expect(y + height).toBeLessThanOrEqual(top);
+});
+
 test('leaves fall behind Halloween pictures in winter too', async ({ page }) => {
 	await openOn(page, '2026-12-01');
 	const snowflake = await flakes(page).first().innerHTML();

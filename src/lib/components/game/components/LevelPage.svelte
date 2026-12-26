@@ -16,6 +16,7 @@ was started before opens on its paused board.
 	import { dayName, timeLeft } from '../utils/day.svelte.ts';
 	import { formatTime } from '../utils/formatTime';
 	import { change, travel } from '../utils/travel';
+	import BottomBar from './BottomBar.svelte';
 	import Leaderboard from './Leaderboard.svelte';
 	import Logo from './Logo.svelte';
 	import MenuWeather from './MenuWeather.svelte';
@@ -62,11 +63,11 @@ was started before opens on its paused board.
 	<Sudoku {level} />
 {:else}
 	<div
-		class="isolate min-h-screen bg-yellow-50 p-4 dark:bg-gray-900 dark:text-white"
+		class="isolate flex min-h-dvh flex-col bg-yellow-50 p-4 dark:bg-gray-900 dark:text-white"
 		style:view-transition-name="game"
 	>
 		<MenuWeather />
-		<main class="mx-auto flex min-h-[calc(100svh-2rem)] max-w-xl flex-col text-center">
+		<main class="mx-auto flex w-full max-w-xl flex-col text-center">
 			<Logo />
 			<h1 class="mt-8 text-3xl font-bold">{size}×{size} {daily ? 'Daily Level' : 'Level'}</h1>
 			<p class="mt-2 text-gray-600 dark:text-gray-400">
@@ -115,22 +116,19 @@ was started before opens on its paused board.
 			{#if account}
 				<div class="mt-4"><Leaderboard {path} {account} /></div>
 			{/if}
-
-			<div
-				class="sticky bottom-0 z-20 -mx-4 mt-auto -mb-4 bg-linear-to-t from-yellow-50 from-80% p-4 pt-8 dark:from-gray-900"
-			>
-				<button
-					class="{wide} bg-blue-600 text-lg font-bold text-white hover:bg-blue-700"
-					onclick={start}
-				>
-					{result ? 'Replay' : isOver ? 'Play for fun' : 'Start'}
-				</button>
-				<p class="mt-2 text-sm text-gray-600 dark:text-gray-400">
-					{result || isOver
-						? 'Just for fun. The Leaderboard and your statistics stay as they are.'
-						: 'Your first finish is the one that counts. You can pause, but not start over.'}
-				</p>
-			</div>
 		</main>
+		<BottomBar endsWithText>
+			<button
+				class="{wide} bg-blue-600 text-lg font-bold text-white hover:bg-blue-700"
+				onclick={start}
+			>
+				{result ? 'Replay' : isOver ? 'Play for fun' : 'Start'}
+			</button>
+			<p class="mt-2 text-sm text-gray-600 dark:text-gray-400">
+				{result || isOver
+					? 'Just for fun. The Leaderboard and your statistics stay as they are.'
+					: 'Your first finish is the one that counts. You can pause, but not start over.'}
+			</p>
+		</BottomBar>
 	</div>
 {/if}

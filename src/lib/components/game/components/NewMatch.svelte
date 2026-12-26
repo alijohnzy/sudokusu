@@ -22,6 +22,7 @@ What the next Match is like. Everything is chosen already, and a line opens its 
 	import { moveTime } from '../utils/motion';
 	import { change, open, travel } from '../utils/travel';
 	import { Wish } from '../utils/wish.svelte.ts';
+	import BottomBar from './BottomBar.svelte';
 	import MenuWeather from './MenuWeather.svelte';
 	import Problem from './Problem.svelte';
 	import Sign from './Sign.svelte';
@@ -127,11 +128,11 @@ What the next Match is like. Everything is chosen already, and a line opens its 
 </script>
 
 <div
-	class="isolate min-h-screen bg-yellow-50 p-4 pb-0 dark:bg-gray-900 dark:text-white"
+	class="isolate flex min-h-dvh flex-col bg-yellow-50 p-4 dark:bg-gray-900 dark:text-white"
 	style:view-transition-name="game"
 >
 	<MenuWeather />
-	<main class="mx-auto flex min-h-[calc(100dvh-1rem)] max-w-xl flex-col">
+	<main class="mx-auto flex w-full max-w-xl flex-col">
 		<div class="flex items-center">
 			<button
 				class="-ml-2 size-11 text-2xl"
@@ -202,23 +203,20 @@ What the next Match is like. Everything is chosen already, and a line opens its 
 				? 'Everyone has to be there from the start.'
 				: 'Everyone plays when they have time. It is as quick as you are.'}
 		</p>
-
-		<div
-			class="sticky bottom-0 -mx-4 mt-auto bg-linear-to-t from-yellow-50 from-80% p-4 pt-8 text-center dark:from-gray-900"
-		>
-			<Problem text={match.problem} />
-			<button
-				class="mt-2 w-full rounded-lg bg-blue-600 px-6 py-3 text-lg font-bold text-white hover:bg-blue-700 disabled:opacity-60"
-				disabled={match.isBusy}
-				onclick={() => {
-					match.saveSettings();
-					wish.make();
-				}}
-			>
-				Create
-			</button>
-		</div>
 	</main>
+	<BottomBar>
+		<Problem text={match.problem} />
+		<button
+			class="mt-2 w-full rounded-lg bg-blue-600 px-6 py-3 text-lg font-bold text-white hover:bg-blue-700 disabled:opacity-60"
+			disabled={match.isBusy}
+			onclick={() => {
+				match.saveSettings();
+				wish.make();
+			}}
+		>
+			Create
+		</button>
+	</BottomBar>
 </div>
 
 <WishWindow {wish} />
