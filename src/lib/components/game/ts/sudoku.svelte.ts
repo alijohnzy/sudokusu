@@ -6,6 +6,7 @@ import type { Level, LevelPath } from '#lib/rules/level.ts';
 import { cutToTenths } from '#lib/rules/result.ts';
 import {
 	drawSymbols,
+	isSymbols,
 	joinSymbols,
 	splitSymbols,
 	type Symbols,
@@ -400,7 +401,9 @@ export class SudokuGame {
 	load(saved: SavedGame, timeElapsed: number): boolean {
 		try {
 			this.size = saved.size as Size | 0;
-			this.symbols = joinSymbols(saved);
+			// A newer version of the game may know more of them
+			const symbols = joinSymbols(saved);
+			this.symbols = isSymbols(symbols, this.size) ? symbols : null;
 			for (const [, cell] of saved.sudoku) {
 				this.addCell({
 					x: cell.x,

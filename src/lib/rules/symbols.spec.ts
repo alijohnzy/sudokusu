@@ -27,6 +27,7 @@ describe('Symbols', () => {
 		expect(names).toEqual([
 			'greek: Gamma, Delta, Theta, Xi, Pi, Sigma, Phi, Psi, Omega',
 			'japanese: a, i, ke, ko, te, he, mu, ya, yo',
+			'korean: g, n, d, m, b, s, h, a, o',
 			'shapes: ring, triangle, plus, heart, bolt, square, star, moon, hourglass',
 			'christmas: tree, candy cane, gift, snowflake, star, stocking, candle, bauble, gingerbread',
 			'halloween: pumpkin, bat, hat, candy, moon, spider, ghost, cat, skull'
@@ -39,6 +40,12 @@ describe('Symbols', () => {
 		);
 		expect(SYMBOLS.japanese.alphabet.join(' ')).toBe(
 			'a i u e o ka ki ku ke ko sa shi su se so ta chi tsu te to na ni nu ne no ha hi fu he ho ma mi mu me mo ya yu yo ra ri ru re ro wa wo n'
+		);
+	});
+
+	it('have a Korean alphabet with the consonants first', () => {
+		expect(SYMBOLS.korean.alphabet.join(' ')).toBe(
+			'g n d r m b s ng j ch k t p h a ya eo yeo o yo u yu eu i'
 		);
 	});
 
@@ -87,7 +94,7 @@ describe('drawn letters', () => {
 		Array.from({ length: size }, (_, i) => nameOf(symbols, i + 1));
 
 	it('are others in every game, as many as the board needs, in the order of the alphabet', () => {
-		for (const set of ['greek', 'japanese'] as const)
+		for (const set of ['greek', 'japanese', 'korean'] as const)
 			for (const size of [4, 6, 8, 9] as const) {
 				const games = Array.from({ length: 300 }, () => drawSymbols(set, size)!);
 				expect(new Set(games).size).toBeGreaterThan(200);
@@ -116,6 +123,15 @@ describe('drawn letters', () => {
 				expect(twins.filter((name) => letters.includes(name)).length).toBeLessThan(2);
 			const greek = namesOn(drawSymbols('greek', 9)!, 9);
 			expect(greek.includes('Theta') && greek.includes('Omicron')).toBe(false);
+			// One of them looks like two others, which look different from each other
+			const korean = namesOn(drawSymbols('korean', 9)!, 9);
+			for (const twins of [
+				['r', 't'],
+				['i', 'a'],
+				['i', 'eo'],
+				['j', 'ch']
+			])
+				expect(twins.every((name) => korean.includes(name))).toBe(false);
 		}
 	});
 
