@@ -22,7 +22,7 @@ The snow or the leaves on a board, or at the bottom of the screen. Nothing lies 
 	} = $props();
 
 	/** How long it takes at the bottom of the screen until everything lies there, in seconds */
-	const TIME = 120;
+	const TIME = 600;
 
 	const id = $props.id();
 	const isOnBoard = $derived(onBoard !== undefined);

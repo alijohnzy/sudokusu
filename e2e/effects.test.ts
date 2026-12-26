@@ -140,9 +140,9 @@ test('snow builds up at the bottom for as long as it falls, on every page', asyn
 	await openOn(page, '2026-12-24');
 	const nothing = await hidden(page, 'screen');
 	expect(nothing).toBeGreaterThan(30);
-	await expect.poll(() => hidden(page, 'screen')).toBeLessThan(nothing - 0.5);
+	await expect.poll(() => hidden(page, 'screen')).toBeLessThan(nothing - 0.1);
 
-	await page.clock.fastForward(60_000);
+	await page.clock.fastForward(300_000);
 	await startGame(page);
 	await expect.poll(() => isFalling(page)).toBe(true);
 	const half = await hidden(page, 'screen');
@@ -158,7 +158,7 @@ test('snow builds up at the bottom for as long as it falls, on every page', asyn
 
 test('nothing lies there when a player comes back to the game', async ({ page }) => {
 	await openOn(page, '2026-12-24');
-	await page.clock.fastForward(60_000);
+	await page.clock.fastForward(300_000);
 	await startGame(page);
 	await expect.poll(() => hidden(page, 'screen')).toBeLessThan(20);
 	await hideTab(page);
