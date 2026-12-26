@@ -170,7 +170,9 @@ test('nobody joins who has changed their mind', async ({ page, browser, baseURL 
 	// Cancelling at Google
 	await join(page).click();
 	await press(page, 'Sign in with Google');
-	await expect.poll(() => page.evaluate(() => sessionStorage.getItem('wish'))).toBeNull();
+	// The page may just be loading, and then nobody can ask it anything
+	const wish = () => page.evaluate(() => sessionStorage.getItem('wish')).catch(() => 'loading');
+	await expect.poll(wish).toBeNull();
 	await expect(join(page)).toBeVisible();
 	await expect(page.getByRole('dialog')).toBeHidden();
 
