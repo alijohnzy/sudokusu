@@ -14,7 +14,8 @@ Every set of Symbols with all of its signs. Picking one changes new games only.
 <Dialog label="Symbols">
 	<h2 class="text-xl font-bold">Symbols</h2>
 	<p class="mt-2 text-sm text-gray-600 dark:text-gray-400">
-		They take the place of 1 to 9. Smaller boards use the first ones, and 2×2 always has numbers.
+		They take the place of 1 to 9. Greek and Japanese have other letters in every game, and the keys
+		say how to read them. Smaller boards use fewer, and 2×2 always has numbers.
 	</p>
 	<div class="mt-4 grid gap-2">
 		{#each [null, ...SYMBOL_SETS] as symbols (symbols)}

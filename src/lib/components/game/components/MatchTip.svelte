@@ -4,7 +4,7 @@ One rule of the Match, in the moment in which it matters for the first time. It 
 and is two lines high at most, so nothing moves. A tap leads to all rules.
 -->
 <script lang="ts">
-	import { SYMBOLS } from '#lib/rules/symbols.ts';
+	import { readingOf, setOf, SYMBOLS } from '#lib/rules/symbols.ts';
 	import type { MatchGame } from '../ts/matchGame.svelte.ts';
 	import type { TipName } from '../ts/tips.svelte.ts';
 
@@ -45,8 +45,11 @@ and is two lines high at most, so nothing moves. A tap leads to all rules.
 		<b>Mistake.</b> It costs 1 point{hasLives ? ' and a Life' : ''}. The number stays crossed out,
 		so nobody tries it again.
 	{:else if name === 'symbols' && settings.symbols}
-		<b class="inline-block first-letter:uppercase">{SYMBOLS[settings.symbols].text}.</b> There are
-		{now.size} of them, like 1 to {now.size}. The keys show them all.
+		<b class="inline-block first-letter:uppercase">{SYMBOLS[setOf(settings.symbols)].text}.</b>
+		There are
+		{now.size} of them, like 1 to {now.size}. The keys show them all{readingOf(settings.symbols, 1)
+			? ', and how to read them'
+			: ''}.
 	{:else if name === 'order'}
 		<b>Turns.</b> Whoever has the frame plays.
 		{game.stillIn > 2 ? 'Every Round has a new order.' : 'The two of you take turns.'}

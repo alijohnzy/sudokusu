@@ -1,5 +1,5 @@
 import { findSolution, SIZES, type Cells, type Size } from './board.ts';
-import { isSymbolSet, type SymbolSet } from './symbols.ts';
+import { DIGITS, isSymbols, type Symbols } from './symbols.ts';
 
 /**
  * The address of a Level. A shared Level has its whole board in there, so the same board is always the
@@ -12,7 +12,7 @@ export interface Level {
 	path: LevelPath;
 	size: Size;
 	/** Null for numbers */
-	symbols: SymbolSet | null;
+	symbols: Symbols | null;
 	givens: Cells;
 	solution: Cells;
 }
@@ -22,7 +22,6 @@ export const LEVEL_SIZES = SIZES.filter((size) => size !== 2);
 
 // Links never expire. To change how a board is written, add a new version next to this one.
 const VERSION = '1';
-const DIGITS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 const BASE = BigInt(DIGITS.length);
 
 /** All cells together are one large number, with a digit from 0 to `size` for each cell. */
@@ -35,7 +34,7 @@ function lengthFor(size: Size): number {
 	return length;
 }
 
-export function levelPath(size: Size, givens: Cells, symbols: SymbolSet | null = null): LevelPath {
+export function levelPath(size: Size, givens: Cells, symbols: Symbols | null = null): LevelPath {
 	let rest = givens.reduce((sum, value) => sum * BigInt(size + 1) + BigInt(value), 0n);
 	let board = '';
 	for (let i = lengthFor(size); i > 0; i--) {
@@ -67,11 +66,11 @@ function readGivens(size: Size, board: string): Cells | null {
 export function readLevel(
 	sizeText: string,
 	board: string,
-	symbols: SymbolSet | null = null
+	symbols: Symbols | null = null
 ): Level | 'broken' | 'unfair' {
 	const size = LEVEL_SIZES.find((size) => sizeText === `${size}x${size}`);
 	const givens = size && readGivens(size, board);
-	if (!givens) return 'broken';
+	if (!givens || (symbols && !isSymbols(symbols, size))) return 'broken';
 
 	const filled = givens.filter(Boolean).length / givens.length;
 	const solution = filled >= 0.3 && filled <= 0.7 && findSolution(size, givens);
@@ -82,7 +81,7 @@ export function readLevel(
 /** The shared Level at this address, or null when there is none */
 export function levelAt(path: string): Level | null {
 	const [, mode, size = '', ...rest] = path.split('/');
-	const symbols = rest.length > 1 && isSymbolSet(rest[0]) ? rest[0] : null;
+	const symbols = rest.length > 1 && isSymbols(rest[0]) ? rest[0] : null;
 	const level = mode === 'classic' && readLevel(size, rest.at(-1)!, symbols);
 	return level && typeof level === 'object' && level.path === path ? level : null;
 }

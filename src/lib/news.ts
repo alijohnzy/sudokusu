@@ -96,6 +96,12 @@ const RELEASES = [
 			'Snow and leaves',
 			'It snows in December and January, and on Christmas boards at any time. Halloween boards get leaves. You can turn it off when you pause a game.'
 		]
+	],
+	[
+		[
+			'Learn Greek and Japanese letters',
+			'Every game now picks other letters from the whole alphabet, and the keys say how to read them. Choose them under "Symbols".'
+		]
 	]
 ];
 

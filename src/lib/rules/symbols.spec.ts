@@ -1,12 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { levelAt, levelPath, readLevel } from './level.ts';
 import {
+	drawSymbols,
 	inSymbols,
+	isSymbols,
 	isSymbolSet,
+	joinSymbols,
 	nameOf,
+	readingOf,
+	setOf,
+	splitSymbols,
 	STATISTICS_KEYS,
 	statisticsKey,
-	SYMBOLS
+	SYMBOLS,
+	type Symbols
 } from './symbols.ts';
 
 const LINK = '/classic/4x4/10439xb0';
@@ -24,6 +31,15 @@ describe('Symbols', () => {
 			'christmas: tree, candy cane, gift, snowflake, star, stocking, candle, bauble, gingerbread',
 			'halloween: pumpkin, bat, hat, candy, moon, spider, ghost, cat, skull'
 		]);
+	});
+
+	it('never change the order of an alphabet either, because links hold the places in it', () => {
+		expect(SYMBOLS.greek.alphabet.join(' ')).toBe(
+			'Alpha Beta Gamma Delta Epsilon Zeta Eta Theta Iota Kappa Lambda Mu Nu Xi Omicron Pi Rho Sigma Tau Upsilon Phi Chi Psi Omega'
+		);
+		expect(SYMBOLS.japanese.alphabet.join(' ')).toBe(
+			'a i u e o ka ki ku ke ko sa shi su se so ta chi tsu te to na ni nu ne no ha hi fu he ho ma mi mu me mo ya yu yo ra ri ru re ro wa wo n'
+		);
 	});
 
 	it('have nine different names each, and a word that no board can be', () => {
@@ -63,5 +79,98 @@ describe('Symbols', () => {
 		expect(STATISTICS_KEYS).toContain('greek-9');
 		expect(STATISTICS_KEYS).toContain('2');
 		expect([inSymbols('greek'), inSymbols(null)]).toEqual([' with Greek letters', '']);
+	});
+});
+
+describe('drawn letters', () => {
+	const namesOn = (symbols: Symbols, size: number) =>
+		Array.from({ length: size }, (_, i) => nameOf(symbols, i + 1));
+
+	it('are others in every game, as many as the board needs, in the order of the alphabet', () => {
+		for (const set of ['greek', 'japanese'] as const)
+			for (const size of [4, 6, 8, 9] as const) {
+				const games = Array.from({ length: 300 }, () => drawSymbols(set, size)!);
+				expect(new Set(games).size).toBeGreaterThan(200);
+				const alphabet: readonly string[] = SYMBOLS[set].alphabet;
+				for (const symbols of games) {
+					expect(isSymbols(symbols, size), symbols).toBe(true);
+					expect(setOf(symbols)).toBe(set);
+					const places = namesOn(symbols, size).map((name) => alphabet.indexOf(name));
+					expect(places).toEqual([...new Set(places)].sort((a, b) => a - b));
+					expect(places).not.toContain(-1);
+				}
+				// Every letter has its turn
+				expect(new Set(games.flatMap((game) => namesOn(game, size))).size).toBe(alphabet.length);
+			}
+	});
+
+	it('are never two that look almost the same', () => {
+		for (let i = 0; i < 500; i++) {
+			const letters = namesOn(drawSymbols('japanese', 9)!, 9);
+			for (const twins of [
+				['nu', 'me'],
+				['ru', 'ro'],
+				['ne', 're', 'wa'],
+				['ha', 'ho']
+			])
+				expect(twins.filter((name) => letters.includes(name)).length).toBeLessThan(2);
+			const greek = namesOn(drawSymbols('greek', 9)!, 9);
+			expect(greek.includes('Theta') && greek.includes('Omicron')).toBe(false);
+		}
+	});
+
+	it('are only there for alphabets', () => {
+		expect(drawSymbols(null, 9)).toBeNull();
+		expect(drawSymbols('christmas', 9)).toBe('christmas');
+	});
+
+	it('are part of the address, and everyone reads the same ones from it', () => {
+		const symbols = 'japanese-0AXj';
+		const path = levelPath(4, givens, symbols);
+		expect(path).toBe('/classic/4x4/japanese-0AXj/10439xb0');
+		expect(levelAt(path)).toMatchObject({ path, symbols, givens });
+		expect(namesOn(symbols, 4)).toEqual(['a', 'sa', 'me', 'n']);
+	});
+
+	it('are refused when nobody could have drawn them', () => {
+		for (const word of [
+			'japanese-',
+			'japanese-0AX',
+			'japanese-0AXjk',
+			'japanese-00AX',
+			'japanese-A0Xj',
+			'japanese-0AXk',
+			'japanese-0A!j',
+			'japanese-0AXj-0AXj',
+			'greek-0AXj',
+			'christmas-0123',
+			'klingon-0123',
+			'-0123'
+		]) {
+			expect(isSymbols(word, 4), word).toBe(false);
+			expect(levelAt(`/classic/4x4/${word}/10439xb0`), word).toBeNull();
+		}
+	});
+
+	it('have the names and the statistics of their set', () => {
+		expect(inSymbols('greek-0123')).toBe(' with Greek letters');
+		expect(statisticsKey(4, 'greek-0123')).toBe('greek-4');
+		expect([setOf('greek-0123'), setOf('greek'), setOf(null)]).toEqual(['greek', 'greek', null]);
+	});
+
+	it('are saved apart from their set', () => {
+		expect(splitSymbols('greek-0123')).toEqual({ symbols: 'greek', letters: '0123' });
+		expect(splitSymbols('greek')).toEqual({ symbols: 'greek' });
+		expect(joinSymbols({ symbols: 'greek', letters: '0123' })).toBe('greek-0123');
+		expect(joinSymbols({ symbols: 'greek' })).toBe('greek');
+		expect(joinSymbols({})).toBeNull();
+	});
+
+	it('say how to read them, and pictures do not', () => {
+		expect(readingOf('japanese-0AXj', 3)).toBe('me');
+		expect(readingOf('greek-0123', 1)).toBe('alpha');
+		// The ones that every game had before
+		expect(readingOf('greek', 1)).toBe('gamma');
+		expect([readingOf('christmas', 1), readingOf(null, 1)]).toEqual([null, null]);
 	});
 });

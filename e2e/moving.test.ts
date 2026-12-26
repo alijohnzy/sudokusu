@@ -230,9 +230,15 @@ test('a game with Symbols arrives, and nothing that the game does not know', asy
 	await expect(unfinishedGame(page)).toBeHidden();
 
 	await page.goto('about:blank');
-	await page.goto(linkWith(game));
+	await page.goto(linkWith({ ...game, letters: '3210' }));
+	await expect(startPage(page)).toBeVisible();
+	await expect(unfinishedGame(page)).toBeHidden();
+
+	await page.goto('about:blank');
+	await page.goto(linkWith({ ...game, letters: '0123' }));
 	await expect(unfinishedGame(page)).toHaveAccessibleName(/^Your 4×4 game with Greek letters/);
 	await unfinishedGame(page).click();
+	await expect(page.getByRole('button', { name: 'Alpha' })).toBeVisible();
 	await emptyCells(page).click();
 	await page.keyboard.press('1');
 	await expect(finishScreen(page)).toBeVisible();

@@ -10,6 +10,7 @@ import {
 	makeCode,
 	MOST_AT_ONCE
 } from '../lib/rules/matchSettings.ts';
+import { drawSymbols, splitSymbols, type SymbolSet } from '../lib/rules/symbols.ts';
 import { internal } from './_generated/api';
 import type { Doc, Id } from './_generated/dataModel';
 import {
@@ -598,9 +599,11 @@ async function makeMatch(
 ): Promise<Doc<'matches'>> {
 	let code = makeCode();
 	while (await isTaken(ctx, code)) code = makeCode();
+	// Other letters every time, also when they play again
+	const symbols = drawSymbols(settings.symbols as SymbolSet | null, settings.size);
 	const match = await ctx.db.insert('matches', {
 		code,
-		settings,
+		settings: { ...settings, letters: undefined, ...(symbols && splitSymbols(symbols)) },
 		rules: RULES,
 		state: 'invite',
 		until: Date.now() + INVITE,

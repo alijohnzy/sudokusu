@@ -83,6 +83,8 @@ export interface SavedGame {
 	size: number;
 	/** Missing for numbers */
 	symbols?: SymbolSet;
+	/** The ones that this board has drawn. Missing for pictures, and in games from before December 26, 2026. */
+	letters?: string;
 	autoPause: number;
 	sudoku: [number, Omit<SudokuCell, 'guess'> & { guess: number[] }][];
 	remainingNumbers: [number, number][];

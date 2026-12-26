@@ -1,6 +1,6 @@
 import type { MatchSettings } from '#lib/rules/matchSettings.ts';
 import { listOf, type Named } from '#lib/rules/names.ts';
-import { SYMBOLS } from '#lib/rules/symbols.ts';
+import { setOf, SYMBOLS } from '#lib/rules/symbols.ts';
 
 export { listOf, nameOf } from '#lib/rules/names.ts';
 
@@ -71,7 +71,7 @@ export const marksName = (hasOpenMarks: boolean) => (hasOpenMarks ? 'Open' : 'Se
 export const hintsName = (hasHints = false) => (hasHints ? 'On' : 'Off');
 
 export const symbolsName = (symbols: MatchSettings['symbols']) =>
-	symbols ? SYMBOLS[symbols].name : 'Numbers';
+	symbols ? SYMBOLS[setOf(symbols)].name : 'Numbers';
 
 /** All settings that are not in the name of the Match */
 export const factsOf = ({

@@ -1,7 +1,7 @@
 import { readDaily } from '#lib/rules/daily.ts';
 import type { LevelPath } from '#lib/rules/level.ts';
 import { matchName, type MatchPath, type MatchSettings } from '#lib/rules/matchSettings.ts';
-import { inSymbols, isSymbolSet } from '#lib/rules/symbols.ts';
+import { inSymbols, isSymbols } from '#lib/rules/symbols.ts';
 import { dayName } from './day.svelte.ts';
 
 /** How long "Link copied" stays, in milliseconds */
@@ -30,7 +30,7 @@ export function shareLevel(path: LevelPath): Promise<void> {
 	const [, , size, symbols] = path.split('/');
 	const text = daily
 		? `SudokuSu: the ${daily.size}×${daily.size} Level of ${dayName(daily.day)}. Can you beat me?`
-		: `SudokuSu: a ${size.replace('x', '×')} Level${inSymbols(isSymbolSet(symbols) ? symbols : null)}. Same board for everyone. Can you beat it?`;
+		: `SudokuSu: a ${size.replace('x', '×')} Level${inSymbols(isSymbols(symbols) ? symbols : null)}. Same board for everyone. Can you beat it?`;
 	return share(path, text);
 }
 

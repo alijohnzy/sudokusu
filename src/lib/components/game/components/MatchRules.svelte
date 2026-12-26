@@ -4,7 +4,7 @@
 -->
 <script lang="ts">
 	import { KINDS, matchName, type MatchSettings } from '#lib/rules/matchSettings.ts';
-	import { SYMBOLS } from '#lib/rules/symbols.ts';
+	import { readingOf, setOf, SYMBOLS } from '#lib/rules/symbols.ts';
 	import { isColourful } from '../symbols/drawings.ts';
 	import { timeName } from '../utils/matchWords.ts';
 	import RulePicture, { type Rule } from './RulePicture.svelte';
@@ -63,8 +63,8 @@
 		if (symbols)
 			all.push({
 				rule: 'symbols',
-				name: SYMBOLS[symbols].text,
-				text: `${size} of them stand for 1 to ${size}. The keys show them all.${isColourful(symbols) ? ' A corner has the colour of the player who entered the picture.' : ''}`
+				name: SYMBOLS[setOf(symbols)].text,
+				text: `${size} of them stand for 1 to ${size}. The keys show them all${readingOf(symbols, 1) ? ', and how to read them' : ''}.${isColourful(symbols) ? ' A corner has the colour of the player who entered the picture.' : ''}`
 			});
 		all.push({
 			rule: 'time',

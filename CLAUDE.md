@@ -74,7 +74,10 @@ There are ten routes for the game, all with `ssr = false`. Everything they show 
 **Symbols** (`rules/symbols.ts`, `symbols/drawings.ts`, `e2e/symbols.test.ts`) take the place of the numbers on the screen. Everything else goes on with 1 to 9: the board, the keys, links and saved games.
 
 - `game.symbols` is the word of a set, or null for numbers. Where something is saved or sent without one, it means numbers.
-- **The word of a set and the order of its signs never change**, because links hold them. The drawings may.
+- **Greek and Japanese draw other letters for every new board** (`drawSymbols`). The word then has their places in the `alphabet` too, such as `greek-0369`, and `setOf` says which set it is. `twins` look almost the same, so a board never has two of them. Boards from before 26 December 2026 have only the word, and show the nine `signs`.
+- Saved games and the settings of a Match have the `letters` apart from the set (`splitSymbols`, `joinSymbols`), because older versions of the game read them too. The backend draws them for a Match.
+- **The word of a set, the order of its signs and the order of its alphabet never change**, because links hold them. New letters go at the end. The drawings may change.
+- The keys say how to read a letter (`readingOf`).
 - `Sign.svelte` shows a number or its picture. Use it wherever a number of the board is on the screen, with `nameOf` for screen readers, because the pictures say nothing to them.
 - Pictures have colours of their own, with others for dark mode, and letters have the colour of the text. A wrong one is red, with the line behind it. In a Match, a corner of the cell has the colour of the player who entered the picture (`isColourful`).
 - They are part of the address (`/classic/9x9/greek/<board>`), so the same board in other Symbols is another Level with its own Leaderboard. Statistics have an entry of their own too, such as `greek-9` (`STATISTICS_KEYS`).

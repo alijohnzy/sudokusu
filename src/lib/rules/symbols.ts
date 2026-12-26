@@ -1,20 +1,48 @@
-import { SIZES, type Size } from './board.ts';
+import { shuffle, SIZES, type Size } from './board.ts';
 
 /**
  * What a board can show in place of the numbers. Links and saved games hold the word and the board as
  * numbers, so never remove a set, and never change its word or the order of its signs. The signs are
  * for screen readers, `text` is for sentences, and the pictures are in symbols/drawings.ts.
+ *
+ * A set with an `alphabet` draws other letters from it for every game. Links hold their places in it, so
+ * new letters go at the end. Its signs are the ones that every game had before, and an example.
+ * `twins` look almost the same, so a board has only one of them.
  */
 export const SYMBOLS = {
 	greek: {
 		name: 'Greek',
 		text: 'Greek letters',
-		signs: ['Gamma', 'Delta', 'Theta', 'Xi', 'Pi', 'Sigma', 'Phi', 'Psi', 'Omega']
+		signs: ['Gamma', 'Delta', 'Theta', 'Xi', 'Pi', 'Sigma', 'Phi', 'Psi', 'Omega'],
+		// prettier-ignore
+		alphabet: [
+			'Alpha', 'Beta', 'Gamma', 'Delta', 'Epsilon', 'Zeta', 'Eta', 'Theta', 'Iota', 'Kappa', 'Lambda', 'Mu',
+			'Nu', 'Xi', 'Omicron', 'Pi', 'Rho', 'Sigma', 'Tau', 'Upsilon', 'Phi', 'Chi', 'Psi', 'Omega'
+		],
+		twins: [
+			['Alpha', 'Delta', 'Lambda'],
+			['Theta', 'Omicron']
+		]
 	},
 	japanese: {
 		name: 'Japanese',
 		text: 'Japanese letters',
-		signs: ['a', 'i', 'ke', 'ko', 'te', 'he', 'mu', 'ya', 'yo']
+		signs: ['a', 'i', 'ke', 'ko', 'te', 'he', 'mu', 'ya', 'yo'],
+		// prettier-ignore
+		alphabet: [
+			'a', 'i', 'u', 'e', 'o', 'ka', 'ki', 'ku', 'ke', 'ko', 'sa', 'shi', 'su', 'se', 'so',
+			'ta', 'chi', 'tsu', 'te', 'to', 'na', 'ni', 'nu', 'ne', 'no', 'ha', 'hi', 'fu', 'he', 'ho',
+			'ma', 'mi', 'mu', 'me', 'mo', 'ya', 'yu', 'yo', 'ra', 'ri', 'ru', 're', 'ro', 'wa', 'wo', 'n'
+		],
+		twins: [
+			['a', 'o'],
+			['i', 'ri'],
+			['ki', 'sa', 'chi', 'ra'],
+			['ke', 'ha', 'ho'],
+			['nu', 'me', 'no'],
+			['ne', 're', 'wa'],
+			['ru', 'ro']
+		]
 	},
 	shapes: {
 		name: 'Shapes',
@@ -41,26 +69,107 @@ export const SYMBOLS = {
 		text: 'Halloween pictures',
 		signs: ['pumpkin', 'bat', 'hat', 'candy', 'moon', 'spider', 'ghost', 'cat', 'skull']
 	}
-} as const satisfies Record<string, { name: string; text: string; signs: readonly string[] }>;
+} as const satisfies Record<string, SetOfSymbols>;
+
+interface SetOfSymbols {
+	name: string;
+	text: string;
+	signs: readonly string[];
+	alphabet?: readonly string[];
+	twins?: readonly (readonly string[])[];
+}
 
 export type SymbolSet = keyof typeof SYMBOLS;
+
+/**
+ * What one board shows: a set, or a set with the letters that this board has drawn, such as
+ * greek-0369. Each stands for a place in the alphabet, and they are in its order.
+ */
+export type Symbols = SymbolSet | `${SymbolSet}-${string}`;
+
+/** What links count with */
+export const DIGITS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 
 export const SYMBOL_SETS = Object.keys(SYMBOLS) as SymbolSet[];
 
 export const isSymbolSet = (word: unknown): word is SymbolSet =>
 	typeof word === 'string' && Object.hasOwn(SYMBOLS, word);
 
+/**
+ * What is saved for a board. The letters are apart from the set, because older versions of the game
+ * read it too. They show the signs of the set.
+ */
+interface SavedSymbols {
+	/** Missing or null for numbers */
+	symbols?: SymbolSet | null;
+	letters?: string;
+}
+
+export const joinSymbols = ({ symbols, letters }: SavedSymbols): Symbols | null =>
+	symbols && letters ? `${symbols}-${letters}` : (symbols ?? null);
+
+export function splitSymbols(symbols: Symbols): { symbols: SymbolSet; letters?: string } {
+	const [set, letters] = symbols.split('-') as [SymbolSet, string?];
+	return { symbols: set, ...(letters && { letters }) };
+}
+
+export function setOf(symbols: Symbols): SymbolSet;
+export function setOf(symbols: Symbols | null): SymbolSet | null;
+export function setOf(symbols: Symbols | null) {
+	return symbols && splitSymbols(symbols).symbols;
+}
+
+/** Whether a board can show this. With a `size`, the drawn letters have to be as many. */
+export function isSymbols(word: unknown, size?: number): word is Symbols {
+	if (typeof word !== 'string') return false;
+	const [set, letters, ...rest] = word.split('-');
+	if (!isSymbolSet(set) || rest.length) return false;
+	if (letters === undefined) return true;
+
+	const { alphabet = [] }: SetOfSymbols = SYMBOLS[set];
+	const places = [...letters].map((digit) => DIGITS.indexOf(digit));
+	return (
+		letters.length > 0 &&
+		letters.length === (size ?? letters.length) &&
+		places.every((place, i) => place > (places[i - 1] ?? -1) && place < alphabet.length)
+	);
+}
+
+/** What a new board shows: other letters each time when the set has an alphabet */
+export function drawSymbols(set: SymbolSet | null, size: Size): Symbols | null {
+	const { alphabet, twins = [] }: Partial<SetOfSymbols> = set ? SYMBOLS[set] : {};
+	if (!alphabet) return set;
+
+	const drawn: string[] = [];
+	for (const letter of shuffle([...alphabet])) {
+		const others = twins.find((group) => group.includes(letter)) ?? [];
+		if (drawn.length < size && !others.some((other) => drawn.includes(other))) drawn.push(letter);
+	}
+	return `${set!}-${[...alphabet.keys()]
+		.filter((place) => drawn.includes(alphabet[place]))
+		.map((place) => DIGITS[place])
+		.join('')}`;
+}
+
 /** What a screen reader says. Null stands for numbers. */
-export const nameOf = (symbols: SymbolSet | null, number: number): string =>
-	symbols ? SYMBOLS[symbols].signs[number - 1] : String(number);
+export function nameOf(symbols: Symbols | null, number: number): string {
+	if (!symbols) return String(number);
+	const { symbols: set, letters } = splitSymbols(symbols);
+	const { signs, alphabet }: SetOfSymbols = SYMBOLS[set];
+	return letters ? alphabet![DIGITS.indexOf(letters[number - 1])] : signs[number - 1];
+}
+
+/** How to read a letter, for players who do not know it. Null for everything else. */
+export const readingOf = (symbols: Symbols | null, number: number): string | null =>
+	symbols && 'alphabet' in SYMBOLS[setOf(symbols)] ? nameOf(symbols, number).toLowerCase() : null;
 
 /** For the end of a sentence about a board, such as " with Greek letters" */
-export const inSymbols = (symbols: SymbolSet | null) =>
-	symbols ? ` with ${SYMBOLS[symbols].text}` : '';
+export const inSymbols = (symbols: Symbols | null) =>
+	symbols ? ` with ${SYMBOLS[setOf(symbols)].text}` : '';
 
 /** Where the statistics of these games are. Numbers have only the Size, as always. */
-export const statisticsKey = (size: Size, symbols: SymbolSet | null) =>
-	symbols ? `${symbols}-${size}` : `${size}`;
+export const statisticsKey = (size: Size, symbols: Symbols | null) =>
+	symbols ? `${setOf(symbols)}-${size}` : `${size}`;
 
 /** All there are, in the order in which they are saved */
 export const STATISTICS_KEYS = [null, ...SYMBOL_SETS].flatMap((symbols) =>

@@ -22,6 +22,11 @@ const suggestion = (page: Page) => page.getByRole('button', { name: /^Try [A-Z]/
 /** The pictures of the board. Pencil Marks have some too. */
 const pictures = (page: Page) => cells(page).locator('.number svg');
 
+const keys = (page: Page) => page.locator('[data-numpad]');
+/** What the keys stand for */
+const names = (page: Page) =>
+	keys(page).evaluateAll((all) => all.map((key) => key.getAttribute('aria-label')!));
+
 async function choose(page: Page, name: string) {
 	await row(page).click();
 	await symbolsWindow(page).getByRole('button', { name }).click();
@@ -46,23 +51,66 @@ test('new games have the Symbols that the player picked', async ({ page }) => {
 	await startGame(page);
 	const givens = 16 - (await emptyCells(page).count());
 	await expect(pictures(page)).toHaveCount(givens);
-	const names = /^Row \d, column \d: (Gamma|Delta|Theta|Xi)$/;
-	await expect(page.getByRole('gridcell', { name: names })).toHaveCount(givens);
-	await expect(page.getByRole('button', { name: 'Xi', exact: true })).toHaveText('4');
+	const letters = await names(page);
+	const onBoard = new RegExp(`^Row \\d, column \\d: (${letters.join('|')})$`);
+	await expect(page.getByRole('gridcell', { name: onBoard })).toHaveCount(givens);
+	// How to read it, and its key on a computer
+	await expect(keys(page).nth(3)).toHaveText(`(${letters[3].toLowerCase()}) 4`);
 
 	await page.reload();
 	await paused(page).getByRole('button', { name: 'Resume' }).click();
 	await expect(pictures(page)).toHaveCount(givens);
+	expect(await names(page)).toEqual(letters);
 
 	// The keys are the same as with numbers
 	await finishGame(page);
 	await press(page, 'Play Again');
 	await expect(emptyCells(page)).not.toHaveCount(0);
 	await expect(pictures(page)).toHaveCount(16 - (await emptyCells(page).count()));
+	expect(await names(page)).not.toEqual(letters);
 
 	await page.goBack();
 	await expect(unfinishedGame(page)).toHaveAccessibleName(/^Your 4×4 game with Greek letters/);
 	await expect(row(page)).toContainText('Greek');
+});
+
+test('everyone gets the letters that a shared board has drawn', async ({
+	page,
+	browser,
+	browserName
+}) => {
+	if (browserName === 'chromium')
+		await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+	await page.goto('/');
+	await choose(page, 'Japanese');
+	await startGame(page);
+	const letters = await names(page);
+	await press(page, 'Pause');
+	await paused(page).getByRole('button', { name: 'Share this board' }).click();
+	await expect(page).toHaveURL(/\/classic\/4x4\/japanese-\w{4}\/\w+$/);
+
+	const friend = await (await browser.newContext()).newPage();
+	await friend.goto(page.url());
+	await expect(friend.getByText('It has Japanese letters in place of numbers.')).toBeVisible();
+	await startLevel(friend);
+	expect(await names(friend)).toEqual(letters);
+	await finishGame(friend);
+	await press(friend, 'Replay');
+	await expect(cells(friend)).toHaveCount(16);
+	expect(await names(friend)).toEqual(letters);
+});
+
+test('a link from before keeps its letters, and pictures say nothing about how to read them', async ({
+	page
+}) => {
+	await page.goto(LINK.replace('4x4/', '4x4/greek/'));
+	await startLevel(page);
+	expect(await names(page)).toEqual(['Gamma', 'Delta', 'Theta', 'Xi']);
+	await expect(keys(page)).toHaveText(['(gamma) 1', '(delta) 2', '(theta) 3', '(xi) 4']);
+
+	await page.goto(LINK.replace('4x4/', '4x4/christmas/'));
+	await startLevel(page);
+	await expect(keys(page)).toHaveText(['1', '2', '3', '4']);
 });
 
 test('a Symbol can be a Pencil Mark, and a wrong one is crossed out', async ({ page }) => {

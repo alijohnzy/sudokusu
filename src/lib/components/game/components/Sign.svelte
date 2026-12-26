@@ -4,7 +4,7 @@ One number, or the Symbol that stands for it. A Symbol is as wide as the text ar
 `--sign-size` says. The pictures say nothing to a screen reader, so the name has to be next to it.
 -->
 <script lang="ts">
-	import { nameOf, type SymbolSet } from '#lib/rules/symbols.ts';
+	import { nameOf, setOf, type Symbols } from '#lib/rules/symbols.ts';
 	import { DRAWINGS, type Shape } from '../symbols/drawings.ts';
 
 	let {
@@ -13,14 +13,14 @@ One number, or the Symbol that stands for it. A Symbol is as wide as the text ar
 		isPlain = false
 	}: {
 		number: number;
-		symbols: SymbolSet | null;
+		symbols: Symbols | null;
 		/** In the colour of the text, as letters always are */
 		isPlain?: boolean;
 	} = $props();
 
 	const holes = $props.id();
 	const shapes = $derived(
-		symbols && (DRAWINGS[symbols] as Record<string, Shape[]>)[nameOf(symbols, number)]
+		symbols && (DRAWINGS[setOf(symbols)] as Record<string, Shape[]>)[nameOf(symbols, number)]
 	);
 </script>
 

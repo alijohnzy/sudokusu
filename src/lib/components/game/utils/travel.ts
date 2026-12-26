@@ -4,7 +4,7 @@ import { goto, preloadData } from '$app/navigation';
 import { resolve } from '$app/paths';
 import type { LevelPath } from '#lib/rules/level.ts';
 import type { MatchPath } from '#lib/rules/matchSettings.ts';
-import type { SymbolSet } from '#lib/rules/symbols.ts';
+import type { Symbols } from '#lib/rules/symbols.ts';
 
 export type GamePath = '/play' | LevelPath;
 export type PagePath = '/' | '/ranking' | '/match' | GamePath | MatchPath;
@@ -34,7 +34,7 @@ function address(path: PagePath) {
 		return resolve(path);
 	if (mode === 'match') return resolve('/match/[code]', { code: first });
 	if (mode === 'daily') return resolve('/daily/[day]/[size]', { day: first, size: rest[0] });
-	const symbols = rest.length > 1 ? (rest[0] as SymbolSet) : undefined;
+	const symbols = rest.length > 1 ? (rest[0] as Symbols) : undefined;
 	return resolve('/classic/[size]/[[symbols=symbols]]/[board]', {
 		size: first,
 		symbols,
