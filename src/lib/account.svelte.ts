@@ -129,8 +129,10 @@ export class Account {
 	setNickname = (nickname: string | null) =>
 		this.#tryAsPlayer(async (http, api) => {
 			const problem = await http.mutation(api.players.setNickname, { nickname });
-			if (problem) this.problem = NICKNAME_PROBLEMS[problem];
-			else this.#update(nickname && tidyNickname(nickname), false);
+			if (problem) return void (this.problem = NICKNAME_PROBLEMS[problem]);
+			const tidy = nickname && tidyNickname(nickname);
+			await this.#hearsOf(tidy);
+			this.#update(tidy, false);
 		});
 
 	/** Deletes everything of this player from the backend, and signs out all their devices. */
@@ -218,6 +220,27 @@ export class Account {
 			await this.#call((http, api) => {
 				http.setAuth(token);
 				return action(http, api);
+			});
+		});
+	}
+
+	/**
+	 * Waits until the live connection knows the new Nickname too. A question before that would get an
+	 * answer from before, such as no place on a Leaderboard.
+	 */
+	#hearsOf(nickname: string | null): Promise<void> {
+		const { connection } = this;
+		if (!connection) return Promise.resolve();
+		return new Promise((resolve) => {
+			const done = () => {
+				clearTimeout(timer);
+				stop();
+				resolve();
+			};
+			// Without a connection it finds out later, and then everything is asked again
+			const timer = setTimeout(done, 1000);
+			const stop = connection.client.onUpdate(connection.api.players.me, {}, (me) => {
+				if (me?.nickname === nickname) done();
 			});
 		});
 	}
