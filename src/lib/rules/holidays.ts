@@ -46,6 +46,12 @@ export function seasonOn(day: string): Season | null {
 /** When it snows behind the menus and every board */
 export const isSnowTime = (day: string) => ['12', '01'].includes(day.slice(5, 7));
 
+/** When the logo and the icon of the game wear the hat of Santa Claus */
+export function isHatTime(day: string): boolean {
+	const date = day.slice(5);
+	return date >= '12-01' || date <= '01-15';
+}
+
 /** What a Daily Level shows in place of numbers, or null */
 export function dailySymbols(day: string, size: Size): SymbolSet | null {
 	if (size !== DAILY_SIZE) return null;

@@ -1,35 +1,5 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { cells, emptyCells, knowsTutorial, LINK, startGame, startLevel } from './player';
-
-async function expectHighlighted(page: Page, target: Locator) {
-	const highlight = page.locator('[data-highlight]');
-	// The highlight animates to its target, so wait for it to settle
-	await expect(async () => {
-		const [actual, expected] = [await highlight.boundingBox(), await target.boundingBox()];
-		for (const key of ['x', 'y', 'width', 'height'] as const) {
-			expect(actual![key]).toBeCloseTo(expected![key], 0);
-		}
-	}).toPass({ timeout: 3000 });
-}
-
-test('tutorial highlights an empty cell, the number pad and the guess button', async ({ page }) => {
-	await page.goto('/');
-	await startGame(page);
-	const next = page.getByRole('button', { name: 'Next' });
-
-	await next.click();
-	await next.click();
-	await expect(page.getByRole('heading', { name: 'Select a Cell' })).toBeVisible();
-	await expectHighlighted(page, emptyCells(page).first());
-
-	await next.click();
-	await expect(page.getByRole('heading', { name: 'Enter Numbers' })).toBeVisible();
-	await expectHighlighted(page, page.locator('[data-area="number-pad"]'));
-
-	await next.click();
-	await expect(page.getByRole('heading', { name: 'Taking Notes' })).toBeVisible();
-	await expectHighlighted(page, page.locator('[data-tutorial="guess-mode"]'));
-});
 
 test('clicking a cell focuses the grid and keeps keyboard input working', async ({ page }) => {
 	await knowsTutorial(page);
@@ -50,7 +20,7 @@ test('the number pad offers only what fits in the row, column and box', async ({
 	await page.goto(LINK);
 	await startLevel(page);
 	const key = (number: number) => page.locator(`[data-numpad="${number}"]`);
-	const guessMode = page.locator('[data-tutorial="guess-mode"]');
+	const guessMode = page.getByRole('button', { name: 'Pencil Marks' });
 	const offered = () =>
 		page
 			.locator('[data-numpad]:enabled')
@@ -97,7 +67,7 @@ test.describe('with a finger', () => {
 		await knowsTutorial(page);
 		await page.goto(LINK);
 		await startLevel(page);
-		const pencil = page.locator('[data-tutorial="guess-mode"]');
+		const pencil = page.getByRole('button', { name: 'Pencil Marks' });
 		const cell = (await page.locator('[data-cell="1-1"]').boundingBox())!;
 		const border = cell.x + cell.width;
 		const tap = (x: number) => page.touchscreen.tap(x, cell.y + cell.height / 2);

@@ -11,6 +11,7 @@
 		highlightedNumber,
 		isNumberDisabled,
 		left,
+		isSmall = false,
 		onNumberSelect,
 		onToggleGuess
 	}: {
@@ -21,6 +22,8 @@
 		isNumberDisabled: (number: number) => boolean;
 		/** How many of each are still to place. With them, the keys are lower. */
 		left?: (number: number) => number;
+		/** Keys without room for the letters of a keyboard */
+		isSmall?: boolean;
 		/** 0 erases */
 		onNumberSelect: (number: number) => void;
 		/** Without it, there is no key for Pencil Marks. */
@@ -31,7 +34,6 @@
 </script>
 
 <div
-	data-area="number-pad"
 	class="mx-auto mt-4 grid max-w-[500px] grid-cols-5 gap-2 {left
 		? 'short:mt-2.5 short:gap-y-1.5'
 		: ''}"
@@ -87,7 +89,7 @@
 			{:else}
 				<div class="flex h-4 flex-col items-center justify-start">
 					<span class="mb-1 leading-none">{number}</span>
-					{#if !isMobile && letter}
+					{#if !isMobile && !isSmall && letter}
 						<span class="text-sm leading-none opacity-50">{letter}</span>
 					{/if}
 				</div>
@@ -100,7 +102,7 @@
 	>
 		<div class="flex flex-col items-center justify-start {left ? '' : 'h-4'}">
 			<span class="mb-1 leading-none">⌫</span>
-			{#if !isMobile}
+			{#if !isMobile && !isSmall}
 				<span class="text-sm leading-none opacity-50">D</span>
 			{/if}
 		</div>
@@ -112,7 +114,6 @@
 				: 'border-gray-300 bg-white hover:bg-gray-100 dark:border-gray-600 dark:bg-gray-800 dark:text-white dark:hover:bg-gray-700'}"
 			aria-label="Pencil Marks"
 			aria-pressed={isGuess}
-			data-tutorial="guess-mode"
 			onclick={onToggleGuess}
 		>
 			<span class="grid justify-items-center gap-1">

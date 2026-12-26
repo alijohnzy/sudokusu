@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addDays } from './daily.ts';
-import { dailySymbols, isSnowTime, seasonOn } from './holidays.ts';
+import { dailySymbols, isHatTime, isSnowTime, seasonOn } from './holidays.ts';
 
 /** Every day of two years, with the turn of a year in the middle */
 const days = Array.from({ length: 730 }, (_, i) => addDays('2026-07-01', i));
@@ -34,6 +34,17 @@ it('snows in December and January', () => {
 		'2027-01-31',
 		'2027-12-01',
 		'2028-01-31'
+	]);
+});
+
+it('has a hat on the logo from December until the middle of January', () => {
+	const hats = days.filter(isHatTime);
+	expect(hats).toHaveLength(2 * (31 + 15));
+	expect([hats[0], hats[45], hats[46], hats[91]]).toEqual([
+		'2026-12-01',
+		'2027-01-15',
+		'2027-12-01',
+		'2028-01-15'
 	]);
 });
 

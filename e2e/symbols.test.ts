@@ -223,7 +223,8 @@ test('everyone plays a shared board in its Symbols', async ({ page, context, bro
 	await choose(page, 'Greek');
 	await page.goto(LINK.replace('4x4/', '4x4/christmas/'));
 	await expect(page.getByText('It has Christmas pictures in place of numbers.')).toBeVisible();
-	await expect(page.getByRole('main').locator('svg')).toHaveCount(4);
+	// In December the logo wears one too
+	await expect(page.getByRole('main').locator('svg:not([data-hat] *)')).toHaveCount(4);
 	await startLevel(page);
 	await expect(page.getByRole('gridcell', { name: 'Row 1, column 3: gift' })).toBeVisible();
 	await solve(page);

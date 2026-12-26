@@ -36,15 +36,9 @@ async function playAtOldAddress(context: BrowserContext, play: (page: Page) => P
 	await context.unroute(`${NEW}/**`, outOfReach);
 }
 
-async function start(page: Page, size: number) {
-	const isFirstGame = await page.evaluate(() => !localStorage.getItem('tutorial-completed'));
-	await startGame(page, size);
-	if (isFirstGame) await page.getByRole('button', { name: 'Skip' }).click();
-}
-
 /** Plays until something is saved that is worth moving. */
 async function startAndPause(page: Page, size: number) {
-	await start(page, size);
+	await startGame(page, size);
 	await expect(page.getByText('Time: 0:01')).toBeVisible();
 	await page.getByRole('button', { name: 'Pause', exact: true }).click();
 }
@@ -55,7 +49,7 @@ async function goHome(page: Page) {
 }
 
 async function winGame(page: Page) {
-	await start(page, 2);
+	await startGame(page, 2);
 	await finishGame(page);
 	await expect(finishScreen(page)).toBeVisible();
 	await goHome(page);
@@ -85,7 +79,7 @@ test('a player of the old address arrives at the new one with everything', async
 	let before = '';
 	await playAtOldAddress(context, async (page) => {
 		await winGame(page);
-		await start(page, 6);
+		await startGame(page, 6);
 		const cell = emptyCells(page).first();
 		await cell.click();
 		await page.keyboard.press('c');
@@ -280,7 +274,7 @@ test('an installed game shows how to move', async ({ context, page }) => {
 
 	await movedWindow(page).getByRole('button', { name: 'Not now' }).click();
 	await expect(movedWindow(page)).toBeHidden();
-	await start(page, 4);
+	await startGame(page, 4);
 	await expect(page).toHaveURL(`${OLD}/play`);
 
 	// Levels do not move along, so nobody can start one here

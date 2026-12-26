@@ -40,20 +40,21 @@ The board of the game that the page chose, with everything around it. `level` is
 	/** Runs while the board celebrates, before the finish screen opens */
 	let celebration = $state.raw<ReturnType<typeof setTimeout>>();
 	let glow = $state.raw<Glow | null>(null);
-	// Not on a Level, where reading it would cost time that counts
-	let showTutorial = $state(
-		!game.path && !game.timeElapsed && localStorage.getItem('tutorial-completed') !== 'true'
-	);
+	// Not on a Level, where nobody wants to read first
+	const isFirstGame =
+		!game.path && !game.timeElapsed && localStorage.getItem('tutorial-completed') !== 'true';
+	/** The tutorial, while the game waits: before the first one, or from the pause window */
+	let learning: 'first' | 'again' | null = $state(isFirstGame ? 'first' : null);
 
 	// Whoever picked a game on the start page wants to play. After reopening the game, going back with
 	// the browser or sharing the board, it waits.
-	if (navigating.type === 'goto' && navigating.from?.route.id === '/') game.resume();
+	if (navigating.type === 'goto' && navigating.from?.route.id === '/' && !isFirstGame)
+		game.resume();
 	onNavigate(() => game.pause());
 
 	function closeTutorial() {
-		showTutorial = false;
-		game.updateInteraction();
-		localStorage.setItem('tutorial-completed', 'true');
+		if (learning === 'first') game.resume();
+		learning = null;
 	}
 
 	let highlightedNumber: number | null = $state(null);
@@ -172,10 +173,6 @@ The board of the game that the page chose, with everything around it. `level` is
 		: 'bg-yellow-50 dark:bg-gray-900'}"
 	style:view-transition-name="game"
 >
-	{#if showTutorial && !game.isPaused}
-		<Tutorial onComplete={closeTutorial} onSkip={closeTutorial} />
-	{/if}
-
 	<Weather symbols={game.symbols} isStill={game.isPaused && !celebration} />
 	<GameHeader />
 
@@ -205,7 +202,7 @@ The board of the game that the page chose, with everything around it. `level` is
 			{selectedCell}
 			{highlightedNumber}
 			{glow}
-			hint={showTutorial ? null : game.hint}
+			hint={game.hint}
 			onKeydown={handleKeydown}
 			onCellClick={handleCellClick}
 			onToggleGuess={toggleGuessMode}
@@ -213,14 +210,14 @@ The board of the game that the page chose, with everything around it. `level` is
 	</div>
 
 	<!-- Pause Overlay -->
-	{#if game.isPaused && !isWon}
+	{#if learning}
+		<Tutorial onClose={closeTutorial} />
+	{:else if game.isPaused && !isWon}
 		<PauseModal
 			onReset={level ? undefined : () => handleNewGame(size)}
 			onHome={() => travel('/')}
 			onResume={() => game.resume()}
-			onEnableTutorial={() => {
-				showTutorial = true;
-			}}
+			onLearn={() => (learning = 'again')}
 		/>
 	{/if}
 

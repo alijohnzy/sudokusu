@@ -12,13 +12,14 @@
 		onResume,
 		onReset,
 		onHome,
-		onEnableTutorial
+		onLearn
 	}: {
 		onResume: () => void;
 		/** Not on a Level, because nobody can start over there */
 		onReset?: () => void;
 		onHome: () => void;
-		onEnableTutorial: () => void;
+		/** Opens the tutorial in place of this window */
+		onLearn: () => void;
 	} = $props();
 
 	const player = getPlayer();
@@ -92,10 +93,7 @@
 			</button>
 			<button
 				class="rounded-full bg-purple-600 px-3 py-1 text-sm text-white hover:bg-purple-700"
-				onclick={() => {
-					onEnableTutorial();
-					onResume();
-				}}
+				onclick={onLearn}
 			>
 				Show Tutorial
 			</button>

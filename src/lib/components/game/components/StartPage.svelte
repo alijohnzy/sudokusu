@@ -38,6 +38,7 @@ and the first three of the Monthly Ranking.
 	import Stars from './Stars.svelte';
 	import StatisticView from './StatisticView.svelte';
 	import SymbolsWindow from './SymbolsWindow.svelte';
+	import Tutorial from './Tutorial.svelte';
 	import WhatsNew from './WhatsNew.svelte';
 
 	const player = getPlayer();
@@ -88,6 +89,7 @@ and the first three of the Monthly Ranking.
 	let news = $state.raw(isOldAddress ? [] : unreadNews());
 	let showStatistics = $state(false);
 	let showSymbols = $state(false);
+	let isLearning = $state(false);
 	let showAccount = $state(false);
 	let statisticsOf = $state<Size | null>(null);
 	let isNothingToPaste = $state(false);
@@ -282,9 +284,10 @@ and the first three of the Monthly Ranking.
 
 	<!-- These pages come without the game, so the browser has to open them itself -->
 	<footer
-		class="mt-8 flex justify-center gap-6 text-sm text-gray-600 dark:text-gray-400"
+		class="mt-8 flex flex-wrap justify-center gap-x-4 text-sm text-gray-600 dark:text-gray-400"
 		data-sveltekit-reload
 	>
+		<button class="p-2 underline" onclick={() => (isLearning = true)}>How to play</button>
 		<a class="p-2 underline" href={resolve('/about')}>About</a>
 		<a class="p-2 underline" href={resolve('/privacy')}>Privacy</a>
 		{#if effects.isSnowTime}
@@ -307,6 +310,8 @@ and the first three of the Monthly Ranking.
 	<WhatsNew {news} onClose={() => (news = [])} />
 {:else if account && (showAccount || account.isNew || account.problem)}
 	<AccountWindow {account} onClose={() => (showAccount = false)} />
+{:else if isLearning}
+	<Tutorial onClose={() => (isLearning = false)} />
 {:else if showSymbols}
 	<SymbolsWindow onClose={() => (showSymbols = false)} />
 {:else if showStatistics}

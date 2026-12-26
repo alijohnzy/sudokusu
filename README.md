@@ -4,7 +4,7 @@ A small sudoku game for the browser. It works offline and can be installed on yo
 
 **Play it at [sudokusu.app](https://sudokusu.app)**
 
-- Boards from 2×2 to 9×9, with a tutorial for beginners
+- Boards from 2×2 to 9×9, with short lessons for beginners to try out
 - Pencil marks, statistics and dark mode
 - Hints when you are stuck: a cell where only one number fits blinks after 10 seconds
 - Greek, Japanese or Korean letters, shapes and holiday pictures in place of the numbers, and a Collection of the ones you have learned

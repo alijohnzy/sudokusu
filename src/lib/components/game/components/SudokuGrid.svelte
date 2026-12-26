@@ -72,6 +72,8 @@ The board of any game. It shows the cells that it gets and knows no rules.
 	}
 
 	const cellID = ({ x, y }: Position) => size * (y - 1) + x;
+	/** The tutorial is over another board */
+	const uid = $props.id();
 
 	/** The longest time between the two taps of a double tap, in milliseconds */
 	const DOUBLE_TAP = 400;
@@ -133,7 +135,7 @@ The board of any game. It shows the cells that it gets and knows no rules.
 <div
 	role="grid"
 	aria-label="Board"
-	aria-activedescendant={selected ? `cell-${cellID(selected)}` : undefined}
+	aria-activedescendant={selected ? `${uid}-${cellID(selected)}` : undefined}
 	tabindex="0"
 	class="relative mx-auto grid max-w-[500px] rounded-md border {isGuess
 		? 'border-green-500 dark:border-green-600'
@@ -151,7 +153,7 @@ The board of any game. It shows the cells that it gets and knows no rules.
 				<button
 					role="gridcell"
 					tabindex="-1"
-					id="cell-{cellID(cell)}"
+					id="{uid}-{cellID(cell)}"
 					data-cell={`${cell.x}-${cell.y}`}
 					data-empty={cell.val === 0 || match?.isPrepared || undefined}
 					aria-label={getLabel(cell)}
