@@ -102,6 +102,12 @@ const RELEASES = [
 			'Learn Greek and Japanese letters',
 			'Every game now picks other letters from the whole alphabet, and the keys say how to read them. Choose them under "Symbols".'
 		]
+	],
+	[
+		[
+			'Korean letters',
+			'You can now learn these too: all 14 consonants and 10 vowels of Hangul. Choose Korean under "Symbols".'
+		]
 	]
 ];
 

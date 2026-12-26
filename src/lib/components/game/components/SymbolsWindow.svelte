@@ -14,14 +14,14 @@ Every set of Symbols with all of its signs. Picking one changes new games only.
 <Dialog label="Symbols">
 	<h2 class="text-xl font-bold">Symbols</h2>
 	<p class="mt-2 text-sm text-gray-600 dark:text-gray-400">
-		They take the place of 1 to 9. Greek and Japanese have other letters in every game, and the keys
-		say how to read them. Smaller boards use fewer, and 2×2 always has numbers.
+		They take the place of 1 to 9. Letters change in every game, and the keys say how to read them.
+		Smaller boards use fewer, and 2×2 always has numbers.
 	</p>
 	<div class="mt-4 grid gap-2">
 		{#each [null, ...SYMBOL_SETS] as symbols (symbols)}
 			{@const isChosen = symbols === chosenSymbols.current}
 			<button
-				class="rounded-xl border bg-white px-3 py-2 text-left dark:bg-gray-900 {isChosen
+				class="rounded-xl border bg-white px-3 py-1.5 text-left dark:bg-gray-900 {isChosen
 					? 'border-blue-600 ring-2 ring-blue-600 dark:border-blue-400 dark:ring-blue-400'
 					: 'border-gray-300 dark:border-gray-700'}"
 				aria-label={symbols ? SYMBOLS[symbols].name : 'Numbers'}
@@ -30,7 +30,7 @@ Every set of Symbols with all of its signs. Picking one changes new games only.
 			>
 				<span class="text-sm">{symbols ? SYMBOLS[symbols].name : 'Numbers'}</span>
 				<span
-					class="mt-1 grid grid-cols-9 place-items-center text-xl leading-7 font-bold [--sign-size:1.5rem]"
+					class="mt-0.5 grid grid-cols-9 place-items-center text-xl leading-7 font-bold [--sign-size:1.5rem]"
 				>
 					{#each { length: 9 }, i (i)}<span><Sign number={i + 1} {symbols} /></span>{/each}
 				</span>

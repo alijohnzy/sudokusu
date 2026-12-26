@@ -44,7 +44,7 @@ test('new games have the Symbols that the player picked', async ({ page }) => {
 		'aria-pressed',
 		'true'
 	);
-	await expect(symbolsWindow(page).locator('svg')).toHaveCount(5 * 9);
+	await expect(symbolsWindow(page).locator('svg')).toHaveCount(6 * 9);
 	await press(page, 'Done');
 	await choose(page, 'Greek');
 
@@ -98,6 +98,37 @@ test('everyone gets the letters that a shared board has drawn', async ({
 	await press(friend, 'Replay');
 	await expect(cells(friend)).toHaveCount(16);
 	expect(await names(friend)).toEqual(letters);
+});
+
+test('a saved game with Symbols that only a newer version knows opens in numbers', async ({
+	page
+}) => {
+	await page.goto('/');
+	await choose(page, 'Korean');
+	await startGame(page);
+	await expect(pictures(page)).not.toHaveCount(0);
+	expect(await names(page)).toHaveLength(4);
+	await press(page, 'Pause');
+	await page.goto('about:blank');
+	await page.goto('/about');
+	await page.evaluate(
+		() =>
+			new Promise<void>((resolve) => {
+				const open = indexedDB.open('sudokusuDB');
+				open.onsuccess = () => {
+					const store = open.result.transaction('gameState', 'readwrite').objectStore('gameState');
+					const get = store.get('gameState');
+					get.onsuccess = () => {
+						const put = store.put({ ...get.result, symbols: 'klingon' }, 'gameState');
+						put.onsuccess = () => (open.result.close(), resolve());
+					};
+				};
+			})
+	);
+	await page.goto('/');
+	await unfinishedGame(page).click();
+	await expect(cells(page)).toHaveCount(16);
+	await expect(pictures(page)).toHaveCount(0);
 });
 
 test('a link from before keeps its letters, and pictures say nothing about how to read them', async ({

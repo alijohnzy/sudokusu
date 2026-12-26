@@ -44,6 +44,26 @@ export const SYMBOLS = {
 			['ru', 'ro']
 		]
 	},
+	korean: {
+		name: 'Korean',
+		text: 'Korean letters',
+		signs: ['g', 'n', 'd', 'm', 'b', 's', 'h', 'a', 'o'],
+		// prettier-ignore
+		alphabet: [
+			'g', 'n', 'd', 'r', 'm', 'b', 's', 'ng', 'j', 'ch', 'k', 't', 'p', 'h',
+			'a', 'ya', 'eo', 'yeo', 'o', 'yo', 'u', 'yu', 'eu', 'i'
+		],
+		twins: [
+			['g', 'k'],
+			['d', 'r', 't'],
+			['m', 'ng'],
+			['s', 'j', 'ch'],
+			['a', 'ya', 'i'],
+			['eo', 'yeo', 'i'],
+			['o', 'yo'],
+			['u', 'yu']
+		]
+	},
 	shapes: {
 		name: 'Shapes',
 		text: 'shapes',
@@ -142,7 +162,7 @@ export function drawSymbols(set: SymbolSet | null, size: Size): Symbols | null {
 
 	const drawn: string[] = [];
 	for (const letter of shuffle([...alphabet])) {
-		const others = twins.find((group) => group.includes(letter)) ?? [];
+		const others = twins.filter((group) => group.includes(letter)).flat();
 		if (drawn.length < size && !others.some((other) => drawn.includes(other))) drawn.push(letter);
 	}
 	return `${set!}-${[...alphabet.keys()]

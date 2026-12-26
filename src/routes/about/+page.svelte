@@ -22,8 +22,8 @@
 		<li>Stuck? Do nothing for 10 seconds, and a cell where only one number fits will blink.</li>
 		<li>Finish without a mistake to earn all four stars.</li>
 		<li>
-			You can play with Symbols in place of the numbers: Greek or Japanese letters, shapes, or
-			holiday pictures. Every game has other letters, and the keys say how to read them.
+			You can play with Symbols in place of the numbers: Greek, Japanese or Korean letters, shapes,
+			or holiday pictures. Every game has other letters, and the keys say how to read them.
 		</li>
 		<li>The clock stops when you leave, and your game waits for you.</li>
 	</ul>
