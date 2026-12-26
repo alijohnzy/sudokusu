@@ -20,19 +20,22 @@ when the player may already be tapping a button, so nothing moves for it and tap
 	$effect(() => quests.forgetNews);
 </script>
 
-<div
-	class="pointer-events-none fixed inset-x-4 top-2 z-[60] mx-auto max-w-md space-y-1"
-	role="status"
-	aria-label="Finished quests"
->
-	{#each quests.news as { text, xp } (text)}
-		<p
-			class="flex items-center gap-2 rounded-lg bg-green-700 px-3 py-2 text-left text-sm text-white shadow-lg"
-			transition:drop
-		>
-			<span aria-hidden="true">✓</span>
-			<span class="flex-1">{text}</span>
-			<b class="whitespace-nowrap">+{xp} XP</b>
-		</p>
-	{/each}
-</div>
+<!-- Is there before anything is finished, because otherwise screen readers stay silent -->
+{#if quests.now}
+	<div
+		class="pointer-events-none fixed inset-x-4 top-2 z-[60] mx-auto max-w-md space-y-1"
+		role="status"
+		aria-label="Finished quests"
+	>
+		{#each quests.news as { text, xp } (text)}
+			<p
+				class="flex items-center gap-2 rounded-lg bg-green-700 px-3 py-2 text-left text-sm text-white shadow-lg"
+				transition:drop
+			>
+				<span aria-hidden="true">✓</span>
+				<span class="flex-1">{text}</span>
+				<b class="whitespace-nowrap">+{xp} XP</b>
+			</p>
+		{/each}
+	</div>
+{/if}
