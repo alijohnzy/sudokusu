@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { startPage } from './player';
+import { LINK, startPage } from './player';
 
 for (const { day, hasHat } of [
 	{ day: '2026-12-26', hasHat: true },
@@ -14,6 +14,18 @@ for (const { day, hasHat } of [
 		await expect(page.locator('[data-hat]')).toHaveCount(hasHat ? 1 : 0);
 	});
 }
+
+test('the hat sits on the first two letters on every page', async ({ page }) => {
+	await page.clock.install({ time: '2026-12-26T12:00:00' });
+	// At the left of one page, and in the middle of the other
+	for (const path of ['/', LINK]) {
+		await page.goto(path);
+		const hat = (await page.locator('[data-hat]').boundingBox())!;
+		const letters = (await page.getByText('Su', { exact: true }).first().boundingBox())!;
+		const middle = ({ x, width }: typeof hat) => x + width / 2;
+		expect(Math.abs(middle(hat) - middle(letters)), path).toBeLessThan(5);
+	}
+});
 
 test('every icon that the installed game names is there', async ({ page }) => {
 	const answer = await page.request.get('/manifest.json');
