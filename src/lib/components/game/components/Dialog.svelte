@@ -9,7 +9,16 @@ Its transitions must not be global. They would keep the old page alive after goi
 	import { fade } from 'svelte/transition';
 	import { fadeTime, rise } from '../utils/motion';
 
-	let { label, children }: { label: string; children: Snippet } = $props();
+	let {
+		label,
+		growsDown = false,
+		children
+	}: {
+		label: string;
+		/** For a window where more arrives at its end: what is above stays where it is */
+		growsDown?: boolean;
+		children: Snippet;
+	} = $props();
 
 	let height = $state(0);
 </script>
@@ -18,7 +27,11 @@ Its transitions must not be global. They would keep the old page alive after goi
 	transition:fade={{ duration: fadeTime(200) }}
 	class="fixed inset-0 z-50 overflow-y-auto bg-black/50 dark:bg-black/70"
 >
-	<div class="grid min-h-full place-content-center p-4">
+	<div
+		class="grid min-h-full justify-center p-4 {growsDown
+			? 'content-start sm:pt-8'
+			: 'content-center'}"
+	>
 		<div
 			role="dialog"
 			aria-modal="true"

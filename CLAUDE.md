@@ -295,6 +295,7 @@ There are twelve routes for the game, all with `ssr = false`. Everything they sh
 
 - **It never costs a player time.** The clock runs from the first visible number, taps reach the board while a window closes, and the first tap or key skips the numbers still appearing and the celebration after a win.
 - **Devices set to reduce motion get quick fades only.** Styles that move something go inside `@media (prefers-reduced-motion: no-preference)` or `motion-safe:`. Svelte transitions use `utils/motion.ts`. `e2e/motion.test.ts` fails when anything moves anyway.
+- **On the finish screen, no button moves after it has appeared.** What the backend answers comes below the buttons, or into a place that is already there (`EarnedXp.svelte`). A window that gets longer keeps its top edge with `growsDown`.
 - Every window over the game is a `Dialog.svelte`. Its transitions must not be `|global`: the old page would stay alive until they end. The shared speeds `--pop` and `--glide` are in `src/app.css`.
 - When the clock stops, numbers disappear at once and are never faded out.
 
