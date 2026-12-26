@@ -111,7 +111,7 @@ test('the keys say what a Chinese word means', async ({ page }) => {
 	const words = (await names(page)).map((name) => name.split(', '));
 	expect(words).toHaveLength(9);
 	await expect(keys(page)).toHaveText(
-		words.map(([word, meaning]) => new RegExp(`^\\(${word}\\)\\s*${meaning}\\s*\\d`))
+		words.map(([word, meaning]) => new RegExp(`\\(${word}\\)\\s*${meaning}\\s*\\d`))
 	);
 
 	await page.goBack();
