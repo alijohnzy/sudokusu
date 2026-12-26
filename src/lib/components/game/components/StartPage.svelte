@@ -26,6 +26,7 @@ and the first three of the Monthly Ranking.
 	import { moveTime } from '../utils/motion';
 	import { travel, type GamePath, type PagePath } from '../utils/travel';
 	import AccountWindow from './AccountWindow.svelte';
+	import BottomBar from './BottomBar.svelte';
 	import DailyLevels from './DailyLevels.svelte';
 	import Dialog from './Dialog.svelte';
 	import Logo from './Logo.svelte';
@@ -326,15 +327,17 @@ and the first three of the Monthly Ranking.
 				<span aria-hidden="true">›</span>
 			</button>
 		</StatisticView>
-		<button
-			class="mt-6 w-full rounded-lg bg-blue-600 px-6 py-3 text-white hover:bg-blue-700"
-			onclick={() => {
-				showStatistics = false;
-				statisticsOf = null;
-			}}
-		>
-			Close
-		</button>
+		<BottomBar isInWindow>
+			<button
+				class="w-full rounded-lg bg-blue-600 px-6 py-3 text-white hover:bg-blue-700"
+				onclick={() => {
+					showStatistics = false;
+					statisticsOf = null;
+				}}
+			>
+				Close
+			</button>
+		</BottomBar>
 	</Dialog>
 {/if}
 

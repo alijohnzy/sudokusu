@@ -7,6 +7,7 @@
 	import { readingOf, setOf, SYMBOLS } from '#lib/rules/symbols.ts';
 	import { isColourful } from '../symbols/drawings.ts';
 	import { timeName } from '../utils/matchWords.ts';
+	import BottomBar from './BottomBar.svelte';
 	import RulePicture, { type Rule } from './RulePicture.svelte';
 
 	let { settings, onClose }: { settings: MatchSettings; onClose: () => void } = $props();
@@ -92,13 +93,11 @@
 	{/each}
 </ul>
 
-<div
-	class="sticky bottom-0 -mx-6 -mb-6 bg-linear-to-t from-yellow-50 from-70% p-6 pt-8 dark:from-gray-800"
->
+<BottomBar isInWindow>
 	<button
 		class="w-full rounded-lg bg-blue-600 px-6 py-3 font-bold text-white hover:bg-blue-700"
 		onclick={onClose}
 	>
 		Close
 	</button>
-</div>
+</BottomBar>

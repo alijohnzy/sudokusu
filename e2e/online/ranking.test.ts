@@ -61,6 +61,7 @@ test('a Daily Level earns Points, and the ranking shows them with what they come
 		new RegExp(`^\\d+ ${nickname}\\s+1\\s+3 Points\\s*1 game, 100% won, 1-day streak\\s*$`)
 	);
 	await expect(month(page)).toContainText(/Ends in (\d+ days|([0-4]?\d h )?\d+ min)/);
+	await expect(page.getByRole('button', { name: 'Home' })).toBeInViewport({ ratio: 1 });
 	await press(page, 'Home');
 	await expect(card(page)).toBeVisible();
 });

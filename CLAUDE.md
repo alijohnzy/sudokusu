@@ -297,6 +297,7 @@ There are twelve routes for the game, all with `ssr = false`. Everything they sh
 - **Devices set to reduce motion get quick fades only.** Styles that move something go inside `@media (prefers-reduced-motion: no-preference)` or `motion-safe:`. Svelte transitions use `utils/motion.ts`. `e2e/motion.test.ts` fails when anything moves anyway.
 - **On the page of a Level and on the finish screen, no button moves after it has appeared.** What the backend answers comes below the buttons, or into a place that is already there (`EarnedXp.svelte`). A window that gets longer keeps its top edge with `growsDown`.
 - Every window over the game is a `Dialog.svelte`. Its transitions must not be `|global`: the old page would stay alive until they end. The shared speeds `--pop` and `--glide` are in `src/app.css`.
+- A page or window that can get longer than the screen has its main button in a `BottomBar.svelte`, so that nobody has to scroll for it.
 - When the clock stops, numbers disappear at once and are never faded out.
 
 **Effects** (`Weather.svelte`, `Heap.svelte`, `Avalanche.svelte`, `utils/weather.ts`, `e2e/effects.test.ts`) are the snow in December and January, the snow behind Christmas boards at any time, and the leaves behind Halloween boards. In a Match nothing lies on the board, because the news is right above it.

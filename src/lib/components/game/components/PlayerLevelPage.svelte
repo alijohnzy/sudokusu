@@ -9,6 +9,7 @@ The Player Level: how far it is to the next one, and what gives XP.
 	import { playerLevel, streakXp, xpFor } from '#lib/rules/xp.ts';
 	import { getPlayer } from '../ts';
 	import { travel } from '../utils/travel';
+	import BottomBar from './BottomBar.svelte';
 	import JoinList from './JoinList.svelte';
 	import Logo from './Logo.svelte';
 	import MenuWeather from './MenuWeather.svelte';
@@ -44,11 +45,11 @@ The Player Level: how far it is to the next one, and what gives XP.
 </script>
 
 <div
-	class="isolate min-h-screen bg-yellow-50 p-4 dark:bg-gray-900 dark:text-white"
+	class="isolate flex min-h-dvh flex-col bg-yellow-50 p-4 dark:bg-gray-900 dark:text-white"
 	style:view-transition-name="game"
 >
 	<MenuWeather />
-	<main class="mx-auto max-w-xl text-center">
+	<main class="mx-auto w-full max-w-xl text-center">
 		<Logo />
 		<h1 class="mt-8 text-3xl font-bold">Player Level</h1>
 
@@ -127,9 +128,8 @@ The Player Level: how far it is to the next one, and what gives XP.
 			XP never goes away. Your own games only count for quests, because everyone gets the same Daily
 			Levels.
 		</p>
-
-		<button class="{card} mt-6 w-full px-6 py-3 !text-center" onclick={() => travel('/')}>
-			Home
-		</button>
 	</main>
+	<BottomBar>
+		<button class="{card} w-full px-6 py-3 !text-center" onclick={() => travel('/')}>Home</button>
+	</BottomBar>
 </div>

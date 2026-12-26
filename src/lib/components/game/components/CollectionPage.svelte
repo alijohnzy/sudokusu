@@ -8,6 +8,7 @@ have never seen are under the fog, and nothing here says which ones they are.
 	import { getPlayer } from '../ts';
 	import { chosenSymbols, OFFERED_SETS } from '../utils/chosenSymbols.svelte.ts';
 	import { travel } from '../utils/travel';
+	import BottomBar from './BottomBar.svelte';
 	import CollectionList from './CollectionList.svelte';
 	import Logo from './Logo.svelte';
 	import MenuWeather from './MenuWeather.svelte';
@@ -26,11 +27,11 @@ have never seen are under the fog, and nothing here says which ones they are.
 </script>
 
 <div
-	class="isolate min-h-screen bg-yellow-50 p-4 dark:bg-gray-900 dark:text-white"
+	class="isolate flex min-h-dvh flex-col bg-yellow-50 p-4 dark:bg-gray-900 dark:text-white"
 	style:view-transition-name="game"
 >
 	<MenuWeather />
-	<main class="mx-auto max-w-xl text-center">
+	<main class="mx-auto w-full max-w-xl text-center">
 		<Logo />
 		<h1 class="mt-8 text-3xl font-bold">Collection</h1>
 		<p class="mt-2 {quiet}">
@@ -73,9 +74,8 @@ have never seen are under the fog, and nothing here says which ones they are.
 		{#key chosen}
 			<CollectionList set={chosen} {collection} />
 		{/key}
-
-		<button class="{card} mt-6 w-full rounded-lg px-6 py-3" onclick={() => travel('/')}>
-			Home
-		</button>
 	</main>
+	<BottomBar>
+		<button class="{card} w-full rounded-lg px-6 py-3" onclick={() => travel('/')}>Home</button>
+	</BottomBar>
 </div>

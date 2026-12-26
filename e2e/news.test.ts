@@ -45,6 +45,25 @@ test('a player only reads what they have not read yet', async ({ page }) => {
 	await expect(news(page)).not.toContainText('Matches');
 });
 
+test('the button stays on the screen, however long the news are', async ({ page }) => {
+	await page.setViewportSize({ width: 360, height: 600 });
+	await visitedEarlierVersion(page);
+	await page.goto('/');
+	const button = news(page).getByRole('button', { name: 'Got it' });
+	const [first, last] = [news(page).locator('dt').first(), news(page).locator('dd').last()];
+	await expect(first).toBeInViewport();
+	await expect(button).toBeInViewport({ ratio: 1 });
+
+	await page.mouse.move(180, 200);
+	await page.mouse.wheel(0, 20_000);
+	await expect(first).not.toBeInViewport();
+	await expect(button).toBeInViewport({ ratio: 1 });
+	// Nothing ends up behind it
+	await expect(last).toBeInViewport({ ratio: 1 });
+	const bottom = (box: { y: number; height: number } | null) => box!.y + box!.height;
+	expect(bottom(await last.boundingBox())).toBeLessThan((await button.boundingBox())!.y);
+});
+
 test('someone new only sees the start page, also the next time', async ({ page }) => {
 	for (const path of ['/', '/']) {
 		await page.goto(path);
