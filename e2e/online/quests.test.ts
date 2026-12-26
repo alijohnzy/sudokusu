@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { dailyPath, dayOf } from '../../src/lib/rules/daily.ts';
 import { questsOf, weekOf } from '../../src/lib/rules/quests.ts';
-import { askBackend, headline, mistakeIn, play, readBoard, startMatch } from '../match';
+import { askBackend, mistakeIn, play, ranking, readBoard, startMatch } from '../match';
 import {
 	BACKEND,
 	finishGame,
@@ -133,7 +133,9 @@ test('a Match counts for its players once they have seen the end', async ({ page
 	const [ada, ben] = players;
 	const { cell, number } = mistakeIn(await readBoard(ada.page));
 	await play(ada.page, cell, number);
-	await expect(headline(ada.page)).toBeVisible();
+	// Says so once the end counts
+	await expect(ranking(ada.page)).toContainText('You were never ahead');
+	await expect(ranking(ben.page)).toContainText('You were ahead once');
 	const isDone = extra.goal === 1;
 	if (isDone) await expect(news(ada.page)).toContainText(extra.text);
 	await ben.page.goto('/player-level');
