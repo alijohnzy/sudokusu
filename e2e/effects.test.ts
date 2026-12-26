@@ -1,11 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
 	cells,
+	emptyCells,
 	finishGame,
 	finishScreen,
+	hideTab,
 	knowsTutorial,
 	paused,
 	press,
+	showTab,
 	startGame,
 	startPage,
 	watchMovement
@@ -20,7 +23,7 @@ const isFalling = (page: Page) =>
 /** How much of the snow is still out of sight, in pixels */
 const hidden = (page: Page, place: 'board' | 'screen') =>
 	heap(page, place)
-		.locator('svg')
+		.locator('> div')
 		.evaluate((snow) => new DOMMatrix(getComputedStyle(snow).transform).f);
 
 const openOn = async (page: Page, day: string) => {
@@ -72,22 +75,52 @@ test('nothing falls behind numbers in summer', async ({ page }) => {
 	await expect(page.locator('[data-weather], [data-heap]')).toHaveCount(0);
 });
 
-test('snow gathers while the board gets fuller, and stops with the clock', async ({ page }) => {
+test('snow builds up on a board from nothing, with every number of the player', async ({
+	page
+}) => {
 	await picks(page, 'christmas');
 	await page.goto('/');
 	await startGame(page);
+	const nothing = await hidden(page, 'board');
+	expect(nothing).toBeGreaterThan(15);
+	await emptyCells(page).first().click();
+	const left = await emptyCells(page).count();
+	for (const number of ['1', '2', '3', '4']) await page.keyboard.press(number);
+	// A wrong number adds nothing, and the last one stays when it is wrong
+	await expect(emptyCells(page)).toHaveCount(left - 1);
+	await expect.poll(() => hidden(page, 'board')).toBeLessThan(nothing - 1);
+	await finishGame(page);
+	await expect.poll(() => hidden(page, 'board')).toBe(0);
+});
+
+test('snow builds up at the bottom for as long as it falls, on every page', async ({ page }) => {
+	await openOn(page, '2026-12-24');
+	const nothing = await hidden(page, 'screen');
+	expect(nothing).toBeGreaterThan(30);
+	await expect.poll(() => hidden(page, 'screen')).toBeLessThan(nothing - 0.5);
+
+	await page.clock.fastForward(60_000);
+	await startGame(page);
 	await expect.poll(() => isFalling(page)).toBe(true);
-	expect(await hidden(page, 'board')).toBeGreaterThan(5);
-	expect(await hidden(page, 'screen')).toBeGreaterThan(10);
+	const half = await hidden(page, 'screen');
+	expect(half).toBeLessThan(20);
+	expect(half).toBeGreaterThan(5);
 
 	await press(page, 'Pause');
 	await expect.poll(() => isFalling(page)).toBe(false);
-	await paused(page).getByRole('button', { name: 'Resume' }).click();
-	await expect.poll(() => isFalling(page)).toBe(true);
+	const before = await hidden(page, 'screen');
+	await page.waitForTimeout(500);
+	expect(await hidden(page, 'screen')).toBeCloseTo(before, 1);
+});
 
-	await finishGame(page);
-	await expect.poll(() => hidden(page, 'board')).toBe(0);
-	await expect.poll(() => hidden(page, 'screen')).toBe(0);
+test('nothing lies there when a player comes back to the game', async ({ page }) => {
+	await openOn(page, '2026-12-24');
+	await page.clock.fastForward(60_000);
+	await startGame(page);
+	await expect.poll(() => hidden(page, 'screen')).toBeLessThan(20);
+	await hideTab(page);
+	await showTab(page);
+	await expect.poll(() => hidden(page, 'screen')).toBeGreaterThan(30);
 });
 
 test('a player can turn the effects off, on the start page and in a game', async ({ page }) => {

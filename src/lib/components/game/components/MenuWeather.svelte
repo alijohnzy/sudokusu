@@ -6,4 +6,4 @@ Snow behind a page without a board, in December and January.
 	import Weather from './Weather.svelte';
 </script>
 
-<Weather symbols={null} height={0.5} />
+<Weather symbols={null} />
