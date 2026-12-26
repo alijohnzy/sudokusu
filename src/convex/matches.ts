@@ -39,6 +39,7 @@ import {
 	stopTimer,
 	turnAfter
 } from './turns';
+import { playerLevelOf } from './xp';
 
 const SECOND = 1000;
 const DAY = 24 * 60 * 60 * SECOND;
@@ -75,6 +76,8 @@ const vNotOpen = v.union(
 const vPlayer = v.object({
 	/** Null for a hidden player, and for a deleted one */
 	nickname: v.union(v.string(), v.null()),
+	/** Their Player Level. Null without a Nickname. */
+	playerLevel: v.union(v.number(), v.null()),
 	isDeleted: v.boolean(),
 	colour: v.number(),
 	/** Only means something before the start of a quick Match */
@@ -559,7 +562,8 @@ export const showPlayers = (ctx: QueryCtx, { players }: Doc<'matches'>) =>
 	Promise.all(
 		players.map(async ({ player, colour, isHere }) => {
 			const known = player && (await ctx.db.get('players', player));
-			return { nickname: known?.nickname ?? null, isDeleted: !known, colour, isHere };
+			const nickname = known?.nickname ?? null;
+			return { nickname, playerLevel: playerLevelOf(known), isDeleted: !known, colour, isHere };
 		})
 	);
 

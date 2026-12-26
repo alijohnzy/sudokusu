@@ -253,8 +253,8 @@ test('after the end, everyone sees the ranking and can play again', async ({ pag
 	await expect(headline(third.page)).toHaveText(`${winner.nickname} won`);
 	const rows = ranking(third.page).getByRole('listitem');
 	await expect(rows.nth(0)).toContainText(winner.nickname);
-	await expect(rows.nth(1)).toContainText(`${second.nickname} No Lives left, Turn 2`);
-	await expect(rows.nth(2)).toContainText('You No Lives left, Turn 1');
+	await expect(rows.nth(1)).toContainText(`${second.nickname} 1 No Lives left, Turn 2`);
+	await expect(rows.nth(2)).toContainText('You 1 No Lives left, Turn 1');
 
 	await press(winner.page, 'Play again');
 	await expect(heading(winner.page)).toHaveText('Your Match');

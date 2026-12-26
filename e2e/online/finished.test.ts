@@ -58,7 +58,7 @@ test('two players see who is ahead more often, in a Match and on a page of its o
 	await press(ben.page, 'Played with');
 	await expect(heading(ben.page)).toHaveText('Played with');
 	await expect(ben.page.getByRole('main')).toContainText('1 Match, 1 won');
-	await expect(rows(ben.page)).toContainText(`${ada.nickname} Last Match today`);
+	await expect(rows(ben.page)).toContainText(`${ada.nickname} 1 Last Match today`);
 	await expect(rows(ben.page)).toContainText('You were ahead once, they never');
 
 	// The next Match shows it after a tap on the other one, but not on oneself

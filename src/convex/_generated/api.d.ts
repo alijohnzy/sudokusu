@@ -29,6 +29,7 @@ import type * as sync from "../sync.js";
 import type * as testPlayers from "../testPlayers.js";
 import type * as turns from "../turns.js";
 import type * as webPush from "../webPush.js";
+import type * as xp from "../xp.js";
 
 import type {
   ApiFromModules,
@@ -58,6 +59,7 @@ declare const fullApi: ApiFromModules<{
   testPlayers: typeof testPlayers;
   turns: typeof turns;
   webPush: typeof webPush;
+  xp: typeof xp;
 }>;
 
 /**

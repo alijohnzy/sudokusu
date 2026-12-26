@@ -21,6 +21,7 @@ import { forgetInMatches, leaveAll } from './matches';
 import { removeAllPoints } from './monthlyRanking';
 import { vStreak } from './schema';
 import { signedInPlayer } from './signedIn';
+import { readXp } from './xp';
 
 /** An account goes away when nobody has used it for this long */
 const KEPT_YEARS = 3;
@@ -42,7 +43,8 @@ export const createFromGoogle = internalMutation({
 	handler: (ctx) => addPlayer(ctx)
 });
 
-export const addPlayer = (ctx: MutationCtx) => ctx.db.insert('players', { lastVisit: thisMonth() });
+export const addPlayer = (ctx: MutationCtx) =>
+	ctx.db.insert('players', { lastVisit: thisMonth(), xp: 0 });
 
 const thisMonth = () => monthOf(dayOf(Date.now()));
 
@@ -53,6 +55,7 @@ export const me = query({
 		v.object({
 			nickname: v.optional(vNickname),
 			streak: v.optional(vStreak),
+			xp: v.number(),
 			/** On any device. Only then a page has to say what the player sees there. */
 			isNotified: v.boolean()
 		}),
@@ -63,7 +66,8 @@ export const me = query({
 		const player = id && (await ctx.db.get('players', id));
 		if (!player) return null;
 		const { nickname, streak } = player;
-		return { nickname, streak, isNotified: await isNotified(ctx, player._id) };
+		const xp = await readXp(ctx, player);
+		return { nickname, streak, xp, isNotified: await isNotified(ctx, player._id) };
 	}
 });
 

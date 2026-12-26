@@ -108,6 +108,8 @@ export interface Result {
 	isSent?: boolean;
 	/** Why this is not what the player played, see src/convex/sync.ts */
 	note?: 'KNOWN' | 'SAVED_PLACE' | 'TOO_FAST' | 'TOO_LATE' | 'BROKEN';
+	/** The XP that it gave. Missing when it did not count for a Daily Level, or on another device. */
+	earned?: { result: number; streak: number };
 }
 
 /** True when the account did not take the Result at all */

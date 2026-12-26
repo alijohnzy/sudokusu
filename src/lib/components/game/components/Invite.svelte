@@ -24,6 +24,7 @@ Creator can send the link and start, and everyone else waits.
 	import Face from './Face.svelte';
 	import Logo from './Logo.svelte';
 	import MatchRules from './MatchRules.svelte';
+	import PlayerBadge from './PlayerBadge.svelte';
 	import Problem from './Problem.svelte';
 	import TellMe from './TellMe.svelte';
 	import WishWindow from './WishWindow.svelte';
@@ -157,7 +158,10 @@ Creator can send the link and start, and everyone else waits.
 					<span class="grid transition-opacity {isAway(player, i) ? 'opacity-40' : ''}">
 						<Face {player} isMe={i === me} />
 					</span>
-					<span class="min-w-0 flex-1 truncate font-bold">{nameOf(player)}</span>
+					<span class="flex min-w-0 flex-1 items-center gap-1.5">
+						<b class="truncate">{nameOf(player)}</b>
+						<PlayerBadge level={player.playerLevel} />
+					</span>
 					{#if isAway(player, i)}
 						<span class="text-sm font-bold text-red-600 dark:text-red-400">Not here</span>
 					{:else if i === me}

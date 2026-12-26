@@ -49,14 +49,16 @@ test('a Daily Level earns Points, and the ranking shows them with what they come
 	await finishToday(page, { mistakes: 1 });
 	await expect(finishScreen(page)).toContainText('3 Points for the Monthly Ranking');
 	await press(page, 'Home');
-	await expect(ownRow(card(page))).toHaveText(new RegExp(`^\\d+ ${nickname}\\s+3 Points\\s*$`));
+	await expect(ownRow(card(page))).toHaveText(
+		new RegExp(`^\\d+ ${nickname}\\s+1\\s+3 Points\\s*$`)
+	);
 	await expect(card(page)).toContainText(/You are \d+(st|nd|rd|th) of \d+ players?\./);
 	expect(await card(page).getByRole('listitem').count()).toBeLessThanOrEqual(4);
 
 	await press(page, 'See all');
 	await expect(page).toHaveURL(/\/ranking$/);
 	await expect(ownRow(month(page))).toHaveText(
-		new RegExp(`^\\d+ ${nickname}\\s+3 Points\\s*1 game, 100% won, 1-day streak\\s*$`)
+		new RegExp(`^\\d+ ${nickname}\\s+1\\s+3 Points\\s*1 game, 100% won, 1-day streak\\s*$`)
 	);
 	await expect(month(page)).toContainText(/Ends in (\d+ days|([0-4]?\d h )?\d+ min)/);
 	await press(page, 'Home');
@@ -94,7 +96,7 @@ test('visitors can look, and what they played counts after signing in', async ({
 	await press(page, 'Sign in');
 	await page.getByLabel('Test player').fill(name);
 	await press(page, 'Test player');
-	await expect(ownRow(month(page))).toContainText(new RegExp(`${nickname}\\s+4 Points`));
+	await expect(ownRow(month(page))).toContainText(new RegExp(`${nickname}\\s+1\\s+4 Points`));
 	await expect(month(page)).not.toContainText('Sign in');
 });
 

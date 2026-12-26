@@ -54,7 +54,13 @@ test('Stars come first, then time, then Mistakes, and after that players share t
 		[6, 'Two Mistakes'],
 		[7, 'Many Mistakes']
 	]);
-	expect(rows[0]).toEqual({ place: 1, nickname: 'Perfect', time: 30.1, mistakes: 0 });
+	expect(rows[0]).toEqual({
+		place: 1,
+		nickname: 'Perfect',
+		playerLevel: 1,
+		time: 30.1,
+		mistakes: 0
+	});
 	expect(players).toBe(7);
 	expect(mine).toBeNull();
 });
@@ -80,7 +86,10 @@ test('hidden players are in no list and no number, and only they see their place
 	await ada.finish(20);
 	await hidden.finish(10);
 
-	const seen = { rows: [{ place: 1, nickname: 'Ada', time: 20, mistakes: 0 }], players: 1 };
+	const seen = {
+		rows: [{ place: 1, nickname: 'Ada', playerLevel: 1, time: 20, mistakes: 0 }],
+		players: 1
+	};
 	expect(await look(backend)).toEqual({ ...seen, mine: null });
 	expect(await undecided.query(api.leaderboards.list, { level: LEVEL })).toEqual({
 		...seen,
@@ -88,7 +97,7 @@ test('hidden players are in no list and no number, and only they see their place
 	});
 	expect(await hidden.look()).toEqual({
 		...seen,
-		mine: { place: 1, nickname: null, time: 10, mistakes: 0 }
+		mine: { place: 1, nickname: null, playerLevel: null, time: 10, mistakes: 0 }
 	});
 	expect((await ada.look()).mine).toEqual(seen.rows[0]);
 });
@@ -105,7 +114,7 @@ test('a Result that is not in the account sees where it would be', async () => {
 	expect(names(visitor)).toEqual(['Ada', 'Grace']);
 	// The account knows better than the device
 	const own = await ada.query(api.leaderboards.list, { level: LEVEL, mine });
-	expect(own.mine).toEqual({ place: 1, nickname: 'Ada', time: 20, mistakes: 0 });
+	expect(own.mine).toEqual({ place: 1, nickname: 'Ada', playerLevel: 1, time: 20, mistakes: 0 });
 });
 
 test('the list shows the first 50, and everyone their real place', async () => {

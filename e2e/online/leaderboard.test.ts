@@ -77,7 +77,7 @@ test('visitors see who is best before the board, and new Results arrive by thems
 
 	const perfect = await friend(browser, level);
 	await expect(rows(page)).toContainText([perfect.nickname, slow.nickname]);
-	await expect(rows(page).first().getByRole('img')).toHaveAccessibleName('4 of 4 Stars');
+	await expect(rows(page).first().getByRole('img').last()).toHaveAccessibleName('4 of 4 Stars');
 	await expect(leaderboard(page)).toContainText('2 players finished this Level.');
 	await expect(ownRow(page)).toHaveCount(0);
 	await expect(cells(page)).toHaveCount(0);

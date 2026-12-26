@@ -17,6 +17,7 @@ import { internalMutation, query, type MutationCtx, type QueryCtx } from './_gen
 import { findMyPlace, summarize } from './leaderboards';
 import { readSwitch } from './matchSwitch';
 import { readMonth, vMonth } from './monthlyRanking';
+import { countOldPlayers } from './xp';
 
 /** For how many days the boards are ready before they are needed */
 const AHEAD = 7;
@@ -158,6 +159,7 @@ export const keepUp = internalMutation({
 			}
 		}
 		await forgetStartedLevels(ctx, today);
+		if (await countOldPlayers(ctx)) await ctx.scheduler.runAfter(0, internal.daily.keepUp, {});
 		return null;
 	}
 });

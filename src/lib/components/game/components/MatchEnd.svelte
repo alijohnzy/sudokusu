@@ -13,6 +13,7 @@ The end of a Match: who won, the final ranking, and the way to the next one.
 	import Confetti from './Confetti.svelte';
 	import Face from './Face.svelte';
 	import PlayAgain from './PlayAgain.svelte';
+	import PlayerBadge from './PlayerBadge.svelte';
 	import WishWindow from './WishWindow.svelte';
 
 	let { game }: { game: MatchGame } = $props();
@@ -83,7 +84,10 @@ The end of a Match: who won, the final ranking, and the way to the next one.
 					<Face player={players[player]} isMe={player === me} size={28} />
 					<span class="min-w-0 flex-1 leading-tight">
 						<span class="sr-only">{ordinal(place)}:</span>
-						<span class="block truncate font-bold">{game.nameOf(player)}</span>
+						<span class="flex items-center gap-1.5">
+							<b class="truncate">{game.nameOf(player)}</b>
+							<PlayerBadge level={players[player].playerLevel} />
+						</span>
 						{#if standing.out}
 							<span class="block text-xs text-gray-600 dark:text-gray-400">
 								{describe(standing)}

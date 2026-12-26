@@ -10,6 +10,7 @@
 	import { formatTime } from '../utils/formatTime';
 	import { travel } from '../utils/travel';
 	import Dialog from './Dialog.svelte';
+	import EarnedXp from './EarnedXp.svelte';
 	import Leaderboard from './Leaderboard.svelte';
 	import ResultNote from './ResultNote.svelte';
 	import ShareButton from './ShareButton.svelte';
@@ -40,8 +41,8 @@
 	const result = isReplay && player.results.get(game.path!);
 	const daily = game.path && readDaily(game.path);
 	const next = daily && player.nextDaily;
+	const saved = $derived(player.results.get(game.path!));
 	const points = $derived.by(() => {
-		const saved = player.results.get(game.path!);
 		if (!daily || isReplay || !saved || !account?.isSignedIn || isRefused(saved.note)) return 0;
 		return saved.isSent || timeLeft(daily.day) ? pointsFor(daily.size, saved.mistakes) : 0;
 	});
@@ -105,6 +106,10 @@
 				</div>
 			</div>
 		</div>
+
+		{#if account && saved && points && (saved.earned || !saved.isSent)}
+			<EarnedXp {account} result={saved} />
+		{/if}
 
 		{#if game.path && !isReplay}<ResultNote path={game.path} />{/if}
 

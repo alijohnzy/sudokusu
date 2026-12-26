@@ -8,6 +8,7 @@ import { query, type QueryCtx } from './_generated/server';
 import { showPlayers, vListed } from './matches';
 import { readSwitch } from './matchSwitch';
 import { findMatch, findPlace, seatOf } from './turns';
+import { playerLevelOf } from './xp';
 
 const NOTHING = { page: [], isDone: true, continueCursor: '' };
 
@@ -48,6 +49,8 @@ export const playedWith = query({
 			v.object({
 				/** Null for a hidden player */
 				nickname: v.union(v.string(), v.null()),
+				/** Their Player Level. Null without a Nickname. */
+				playerLevel: v.union(v.number(), v.null()),
 				isDeleted: v.boolean(),
 				/** How often the player finished ahead of them, and behind */
 				ahead: v.number(),
@@ -72,7 +75,15 @@ export const playedWith = query({
 		const page = await Promise.all(
 			rows.page.map(async ({ opponent, ahead, behind, last }) => {
 				const other = await ctx.db.get('players', opponent);
-				return { nickname: other?.nickname ?? null, isDeleted: !other, ahead, behind, last };
+				const nickname = other?.nickname ?? null;
+				return {
+					nickname,
+					playerLevel: playerLevelOf(other),
+					isDeleted: !other,
+					ahead,
+					behind,
+					last
+				};
 			})
 		);
 		return { ...rows, page, played, won };

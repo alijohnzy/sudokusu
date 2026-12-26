@@ -65,6 +65,7 @@ test('Points are Stars times 1, 2, 3 or 4 for the four Sizes', async () => {
 			{
 				place: 1,
 				nickname: 'Ada',
+				playerLevel: 1,
 				points: 4 + 3 * 2 + 2 * 3 + 4,
 				games: 4,
 				// With at least three Stars
@@ -150,10 +151,18 @@ test('every month starts over, and the last one stays as it was', async () => {
 			players: 2,
 			// A streak goes on in the next month, so it says nothing about the last one
 			rows: [
-				{ place: 1, nickname: 'Ada', points: 16, games: 1, wins: 1, streak: null },
-				{ place: 2, nickname: 'Grace', points: 8, games: 2, wins: 2, streak: null }
+				{ place: 1, nickname: 'Ada', playerLevel: 1, points: 16, games: 1, wins: 1, streak: null },
+				{ place: 2, nickname: 'Grace', playerLevel: 1, points: 8, games: 2, wins: 2, streak: null }
 			],
-			mine: { place: 2, nickname: 'Grace', points: 8, games: 2, wins: 2, streak: null }
+			mine: {
+				place: 2,
+				nickname: 'Grace',
+				playerLevel: 1,
+				points: 8,
+				games: 2,
+				wins: 2,
+				streak: null
+			}
 		}
 	});
 

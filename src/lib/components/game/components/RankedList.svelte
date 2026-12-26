@@ -3,11 +3,15 @@
 Players in their order, with the row of the player who is looking marked. That one comes below the
 others when it is further down, and says so when nobody else can see it.
 -->
-<script lang="ts" generics="Row extends { place: number; nickname: string | null }">
+<script
+	lang="ts"
+	generics="Row extends { place: number; nickname: string | null; playerLevel: number | null }"
+>
 	import type { Snippet } from 'svelte';
 	import { flip } from 'svelte/animate';
 	import { cubicOut } from 'svelte/easing';
 	import { moveTime, rise } from '../utils/motion';
+	import PlayerBadge from './PlayerBadge.svelte';
 
 	let {
 		rows,
@@ -70,7 +74,10 @@ others when it is further down, and says so when nobody else can see it.
 			>
 				<span class="text-right">{isHidden ? `(${row.place})` : row.place}</span>
 				<span class="min-w-0">
-					<span class="block truncate">{row.nickname ?? 'You'}</span>
+					<span class="flex items-center gap-1.5">
+						<span class="truncate">{row.nickname ?? 'You'}</span>
+						<PlayerBadge level={row.playerLevel} />
+					</span>
 					{#if isHidden}
 						<span class="block text-xs font-normal">Only visible to you</span>
 					{/if}

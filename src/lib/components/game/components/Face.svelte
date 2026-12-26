@@ -12,7 +12,7 @@ square, so nobody needs the colours to find themselves. Says nothing to a screen
 		isMe = false,
 		size = 30
 	}: {
-		player: MatchPlayer;
+		player: Pick<MatchPlayer, 'nickname' | 'colour'>;
 		isMe?: boolean;
 		/** In pixels */
 		size?: number;
