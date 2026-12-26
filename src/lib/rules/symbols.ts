@@ -5,16 +5,17 @@ import { shuffle, SIZES, type Size } from './board.ts';
  * numbers, so never remove a set, and never change its word or the order of its signs. The signs are
  * for screen readers, `text` is for sentences, and the pictures are in symbols/drawings.ts.
  *
- * A set with an `alphabet` draws other letters from it for every game. Links hold their places in it, so
- * new letters go at the end. Its signs are the ones that every game had before, and an example.
- * The Collection counts each one under its place, so a set that gets an alphabet later has to begin
- * it with its signs.
- * `twins` look almost the same, so a board has only one of them.
+ * Every game draws its own from the `alphabet` of the set. Links hold their places in it, and the
+ * Collection counts each one under its place, so new ones go at the end. The nine signs are the ones that
+ * every game had before, that a holiday has, and an example.
+ * `twins` look almost the same, so a board has only one of them. Pictures lose their colours when they are
+ * a Mistake or a Pencil Mark in a Match, so there it is the shape that counts.
  */
 export const SYMBOLS = {
 	greek: {
 		name: 'Greek',
 		text: 'Greek letters',
+		areLetters: true,
 		signs: ['Gamma', 'Delta', 'Theta', 'Xi', 'Pi', 'Sigma', 'Phi', 'Psi', 'Omega'],
 		// prettier-ignore
 		alphabet: [
@@ -29,6 +30,7 @@ export const SYMBOLS = {
 	japanese: {
 		name: 'Japanese',
 		text: 'Japanese letters',
+		areLetters: true,
 		signs: ['a', 'i', 'ke', 'ko', 'te', 'he', 'mu', 'ya', 'yo'],
 		// prettier-ignore
 		alphabet: [
@@ -49,6 +51,7 @@ export const SYMBOLS = {
 	korean: {
 		name: 'Korean',
 		text: 'Korean letters',
+		areLetters: true,
 		signs: ['g', 'n', 'd', 'm', 'b', 's', 'h', 'a', 'o'],
 		// prettier-ignore
 		alphabet: [
@@ -69,7 +72,18 @@ export const SYMBOLS = {
 	shapes: {
 		name: 'Shapes',
 		text: 'shapes',
-		signs: ['ring', 'triangle', 'plus', 'heart', 'bolt', 'square', 'star', 'moon', 'hourglass']
+		signs: ['ring', 'triangle', 'plus', 'heart', 'bolt', 'square', 'star', 'moon', 'hourglass'],
+		// prettier-ignore
+		alphabet: [
+			'ring', 'triangle', 'plus', 'heart', 'bolt', 'square', 'star', 'moon', 'hourglass', 'diamond',
+			'drop', 'cloud', 'sun', 'crown', 'key', 'arrow', 'clover', 'leaf', 'fish', 'mushroom'
+		],
+		twins: [
+			['star', 'sun'],
+			['diamond', 'drop'],
+			['plus', 'clover'],
+			['cloud', 'clover']
+		]
 	},
 	christmas: {
 		name: 'Christmas',
@@ -84,27 +98,51 @@ export const SYMBOLS = {
 			'candle',
 			'bauble',
 			'gingerbread'
+		],
+		// prettier-ignore
+		alphabet: [
+			'tree', 'candy cane', 'gift', 'snowflake', 'star', 'stocking', 'candle', 'bauble', 'gingerbread', 'bell',
+			'snowman', 'reindeer', 'santa hat', 'mitten', 'holly', 'wreath', 'light', 'cup', 'penguin', 'house'
+		],
+		twins: [
+			['tree', 'bell'],
+			['stocking', 'mitten'],
+			['gift', 'house'],
+			['snowman', 'penguin']
 		]
 	},
 	halloween: {
 		name: 'Halloween',
 		text: 'Halloween pictures',
-		signs: ['pumpkin', 'bat', 'hat', 'candy', 'moon', 'spider', 'ghost', 'cat', 'skull']
+		signs: ['pumpkin', 'bat', 'hat', 'candy', 'moon', 'spider', 'ghost', 'cat', 'skull'],
+		// prettier-ignore
+		alphabet: [
+			'pumpkin', 'bat', 'hat', 'candy', 'moon', 'spider', 'ghost', 'cat', 'skull', 'broom',
+			'cauldron', 'web', 'owl', 'eye', 'bone', 'coffin', 'grave', 'potion', 'mummy', 'candy corn'
+		],
+		twins: [
+			['cat', 'owl'],
+			['ghost', 'grave'],
+			['candy', 'bone'],
+			['potion', 'candy corn']
+		]
 	}
 } as const satisfies Record<string, SetOfSymbols>;
 
 interface SetOfSymbols {
 	name: string;
 	text: string;
+	/** The keys say how to read them */
+	areLetters?: true;
 	signs: readonly string[];
-	alphabet?: readonly string[];
-	twins?: readonly (readonly string[])[];
+	alphabet: readonly string[];
+	twins: readonly (readonly string[])[];
 }
 
 export type SymbolSet = keyof typeof SYMBOLS;
 
 /**
- * What one board shows: a set, or a set with the letters that this board has drawn, such as
+ * What one board shows: a set, or a set with the letters or pictures that this board has drawn, such as
  * greek-0369. Each stands for a place in the alphabet, and they are in its order.
  */
 export type Symbols = SymbolSet | `${SymbolSet}-${string}`;
@@ -148,7 +186,7 @@ export function isSymbols(word: unknown, size?: number): word is Symbols {
 	if (!isSymbolSet(set) || rest.length) return false;
 	if (letters === undefined) return true;
 
-	const { alphabet = [] }: SetOfSymbols = SYMBOLS[set];
+	const { alphabet } = SYMBOLS[set];
 	const places = [...letters].map((digit) => DIGITS.indexOf(digit));
 	return (
 		letters.length > 0 &&
@@ -157,17 +195,17 @@ export function isSymbols(word: unknown, size?: number): word is Symbols {
 	);
 }
 
-/** What a new board shows: other letters each time when the set has an alphabet */
+/** What a new board shows: others each time */
 export function drawSymbols(set: SymbolSet | null, size: Size): Symbols | null {
-	const { alphabet, twins = [] }: Partial<SetOfSymbols> = set ? SYMBOLS[set] : {};
-	if (!alphabet) return set;
+	if (!set) return null;
+	const { alphabet, twins }: SetOfSymbols = SYMBOLS[set];
 
 	const drawn: string[] = [];
 	for (const letter of shuffle([...alphabet])) {
 		const others = twins.filter((group) => group.includes(letter)).flat();
 		if (drawn.length < size && !others.some((other) => drawn.includes(other))) drawn.push(letter);
 	}
-	return `${set!}-${[...alphabet.keys()]
+	return `${set}-${[...alphabet.keys()]
 		.filter((place) => drawn.includes(alphabet[place]))
 		.map((place) => DIGITS[place])
 		.join('')}`;
@@ -177,13 +215,13 @@ export function drawSymbols(set: SymbolSet | null, size: Size): Symbols | null {
 export function nameOf(symbols: Symbols | null, number: number): string {
 	if (!symbols) return String(number);
 	const { symbols: set, letters } = splitSymbols(symbols);
-	const { signs, alphabet = signs }: SetOfSymbols = SYMBOLS[set];
+	const { signs, alphabet }: SetOfSymbols = SYMBOLS[set];
 	return letters ? alphabet[DIGITS.indexOf(letters[number - 1])] : signs[number - 1];
 }
 
 /** How to read a letter, for players who do not know it. Null for everything else. */
 export const readingOf = (symbols: Symbols | null, number: number): string | null =>
-	symbols && 'alphabet' in SYMBOLS[setOf(symbols)] ? nameOf(symbols, number).toLowerCase() : null;
+	symbols && 'areLetters' in SYMBOLS[setOf(symbols)] ? nameOf(symbols, number).toLowerCase() : null;
 
 /** For the end of a sentence about a board, such as " with Greek letters" */
 export const inSymbols = (symbols: Symbols | null) =>
@@ -199,10 +237,8 @@ export const STATISTICS_KEYS = [null, ...SYMBOL_SETS].flatMap((symbols) =>
 );
 
 /** Every letter or picture of a set on its own, such as greek-3 */
-export const signsOf = (set: SymbolSet): Symbols[] => {
-	const { signs, alphabet = signs }: SetOfSymbols = SYMBOLS[set];
-	return alphabet.map((_, place) => `${set}-${DIGITS[place]}` as const);
-};
+export const signsOf = (set: SymbolSet): Symbols[] =>
+	SYMBOLS[set].alphabet.map((_, place) => `${set}-${DIGITS[place]}` as const);
 
 /** The one that stands for a number on a board */
 export function signOf(symbols: Symbols, number: number): Symbols {

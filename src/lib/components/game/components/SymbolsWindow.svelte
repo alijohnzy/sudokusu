@@ -1,6 +1,6 @@
 <!--
 @component
-Every set of Symbols with all of its signs. Picking one changes new games only.
+Every set of Symbols with nine of its signs. Picking one changes new games only.
 -->
 <script lang="ts">
 	import { SYMBOL_SETS, SYMBOLS } from '#lib/rules/symbols.ts';
@@ -14,7 +14,7 @@ Every set of Symbols with all of its signs. Picking one changes new games only.
 <Dialog label="Symbols">
 	<h2 class="text-xl font-bold">Symbols</h2>
 	<p class="mt-2 text-sm text-gray-600 dark:text-gray-400">
-		They take the place of 1 to 9. Letters change in every game, and the keys say how to read them.
+		They take the place of 1 to 9. Every game picks others, and the keys say how to read a letter.
 		Smaller boards use fewer, and 2×2 always has numbers.
 	</p>
 	<div class="mt-4 grid gap-2">

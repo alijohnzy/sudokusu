@@ -244,13 +244,13 @@ test('the Collection is kept for every letter and picture that exists', async ()
 	const ada = await signIn(startBackend(), 'Ada');
 	const save = (collection: Record<string, number>) =>
 		ada.save({ statistics: { ...statistics(1), collection } });
-	for (const key of ['greek', 'greek-z', 'klingon-0', 'greek-00', 'toString'])
+	for (const key of ['greek', 'greek-z', 'christmas-K', 'klingon-0', 'greek-00', 'toString'])
 		await expect(save({ 'greek-0': 1, [key]: 1 }), key).rejects.toThrow('BROKEN');
-	await save({ 'greek-0': 0, 'japanese-j': 12, 'christmas-8': 3 });
+	await save({ 'greek-0': 0, 'japanese-j': 12, 'christmas-J': 3 });
 	expect((await ada.changes()).statistics.phone.collection).toEqual({
 		'greek-0': 0,
 		'japanese-j': 12,
-		'christmas-8': 3
+		'christmas-J': 3
 	});
 	// A version from before there was one
 	await ada.save({ device: 'old phone', statistics: statistics(1) });

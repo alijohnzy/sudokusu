@@ -114,6 +114,12 @@ const RELEASES = [
 			'Your Collection',
 			'Letters and pictures come out of the fog once you have seen them on a board, and bars show how well you know them. It starts with your next game. Open it under "Statistics".'
 		]
+	],
+	[
+		[
+			'More pictures to find',
+			'There are now 20 shapes, 20 Christmas pictures and 20 for Halloween. Every game picks others, so look out for new ones for your Collection.'
+		]
 	]
 ];
 

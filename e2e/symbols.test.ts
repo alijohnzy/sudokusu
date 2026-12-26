@@ -215,9 +215,9 @@ test('everyone plays a shared board in its Symbols', async ({ page, context, bro
 	await startGame(page);
 	await press(page, 'Pause');
 	await paused(page).getByRole('button', { name: 'Share this board' }).click();
-	await expect(page).toHaveURL(/\/classic\/4x4\/christmas\/\w+$/);
+	await expect(page).toHaveURL(/\/classic\/4x4\/christmas-\w{4}\/\w+$/);
 
-	// A friend who has picked something else
+	// A friend who has picked something else, with a link from before there were more pictures
 	await page.goto('/');
 	await expect(startedLevels(page)).toHaveAccessibleName(/^4×4 Level with Christmas pictures/);
 	await choose(page, 'Greek');
