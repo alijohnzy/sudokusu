@@ -47,6 +47,7 @@ test('a Match takes two taps, and a friend is in with one link', async ({ page, 
 	await expect(heading(guest)).toHaveText('You are in');
 	await expect(guest.getByRole('status')).toContainText(`Waiting for ${ada} to start`);
 	await expect(players(page)).toHaveText([new RegExp(ada), new RegExp(friend)]);
+	await expect(players(page).last().getByRole('img', { name: 'Player Level 1' })).toBeVisible();
 
 	await press(page, 'Start with 2 players');
 	await expect(running(page)).toBeVisible();

@@ -6,6 +6,7 @@ import {
 	LINK,
 	ownRow,
 	press,
+	signInButton,
 	signUp,
 	solve,
 	startLevel
@@ -48,7 +49,7 @@ test('a returning player reads that there is more to do online', async ({ page }
 test('signing in says what an account is for', async ({ page }) => {
 	await knowsTutorial(page);
 	await page.goto('/');
-	await press(page, 'Sign in');
+	await signInButton(page).click();
 	const signIn = page.getByRole('dialog', { name: 'Sign in' });
 	await expect(signIn).toContainText('You can play alone without an account. Matches need one');
 });

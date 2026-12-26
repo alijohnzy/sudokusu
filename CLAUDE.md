@@ -44,12 +44,13 @@ Browser tests need `bunx playwright install chromium` once per Playwright versio
 
 ## Architecture
 
-There are eleven routes for the game, all with `ssr = false`. Everything they show lives in `src/lib/components/game/`, except the rules.
+There are twelve routes for the game, all with `ssr = false`. Everything they show lives in `src/lib/components/game/`, except the rules.
 
 - `/` renders `StartPage.svelte`.
 - `/play` renders `Sudoku.svelte` with the normal game, and goes to `/` when there is none.
 - `/classic/[size]/[[symbols]]/[board]` and `/daily/[day]/[size]` are Levels. They render `LevelPage.svelte`, and `Sudoku.svelte` once the Attempt is started.
 - `/ranking` renders `RankingPage.svelte`, and does not exist without a backend.
+- `/player-level` renders `PlayerLevelPage.svelte`, and does not exist without a backend.
 - `/collection` renders `CollectionPage.svelte`.
 - `/match` renders `MatchesPage.svelte`, `/match/new` renders `NewMatch.svelte`, and `/match/[code]` renders `MatchPage.svelte`. They do not exist without a backend, nor before the owner opens Matches.
 - `/match/finished` renders `FinishedMatches.svelte`, and `/match/players` renders `PlayedWith.svelte`. They only exist once the owner has opened the extras too.
@@ -210,6 +211,14 @@ There are eleven routes for the game, all with `ssr = false`. Everything they sh
 - Shared Levels never earn Points, because anyone could make endless boards and solve them signed out first.
 - A month is over when the boards of the next one open, so its ranking is final. The Streak only shows for this month, because it goes on.
 - It looks like a Leaderboard: both use `RankedList.svelte` for the rows and `JoinList.svelte` for the way onto the list.
+
+**The Player Level** (`PlayerLevelPage.svelte`, `src/convex/xp.ts`, `src/lib/rules/xp.ts`) grows with the XP that a signed-in player gets for Daily Levels, and for the first one of every day of a Streak.
+
+- `players.xp` is the only number that is saved. The Player Level is worked out from it, so another formula changes everyone's at once. It must never go down for a player.
+- `changeXp` runs in the same step as the Result comes or goes, and before that. The XP for a Streak stays when a Result is removed.
+- Players from before there was any XP have none saved. `keepUp` counts them from their Results, 20 at a time.
+- The answer to a saved Result says what it `earned`, for the finish screen. The device keeps the XP in `localStorage` like the Nickname.
+- `PlayerBadge.svelte` shows the Player Level next to a Nickname, wherever the backend sends one. Hidden players have none. A running Match does not show it, because its names are short of room.
 
 **Matches** (`src/lib/rules/match.ts`) follow [the spec](https://github.com/alijohnzy/sudokusu/issues/78), which opened them in three parts.
 

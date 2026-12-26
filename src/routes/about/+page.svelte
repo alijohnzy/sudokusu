@@ -37,6 +37,11 @@
 			at the same moment. You can play them without a connection too, but they only count when you
 			are online again before the day ends.
 		</p>
+		<p>
+			With an account, they also give XP for your Player Level: more for bigger boards, for fewer
+			mistakes, and for every day of your streak. Everyone sees your Player Level next to your
+			Nickname.
+		</p>
 	{/if}
 
 	<h2>Play with friends</h2>

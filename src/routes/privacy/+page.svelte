@@ -55,7 +55,7 @@ date at the end too. A site with a backend says more, see src/env.ts.
 		<ul>
 			<li>the number of your Google account, and when you signed in</li>
 			<li>your Nickname, or that you stay hidden</li>
-			<li>your results with time and mistakes, your Points and your streak</li>
+			<li>your results with time and mistakes, your Points, your streak and your XP</li>
 			<li>the Levels you have started, and what you entered</li>
 			<li>your statistics, Collection and playing time on each device, under a random number</li>
 			<li>the month in which you last opened the game</li>
@@ -80,14 +80,16 @@ date at the end too. A site with a backend says more, see src/env.ts.
 		<h2>What others can see</h2>
 		<p>
 			If you pick a Nickname, everyone can see it on the Leaderboards and in the Monthly Ranking,
-			with your times, mistakes, Points, streak and number of games. If you stay hidden, you are on
-			no list. You can hide your Nickname at any time, and then it is gone from the old lists too.
+			with your times, mistakes, Points, streak, number of games and Player Level. If you stay
+			hidden, you are on no list. You can hide your Nickname at any time, and then it is gone from
+			the old lists too.
 		</p>
 		<p>
-			<strong>Matches.</strong> Until a Match starts, anyone with its link sees the Nicknames of everyone
-			who joined, and who is waiting there. After that, only its players see the names, the numbers and
-			the Scores, and they can watch it again for 30 days after the end. Whoever finishes a Match with
-			you can always see how often each of you finished ahead of the other. No other player can.
+			<strong>Matches.</strong> Until a Match starts, anyone with its link sees the Nicknames and Player
+			Levels of everyone who joined, and who is waiting there. After that, only its players see the names,
+			the numbers and the Scores, and they can watch it again for 30 days after the end. Whoever finishes
+			a Match with you can always see how often each of you finished ahead of the other. No other player
+			can.
 		</p>
 
 		<h2 id="delete">Deleting your account</h2>

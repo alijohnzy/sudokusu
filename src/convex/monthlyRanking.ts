@@ -10,6 +10,7 @@ import { components } from './_generated/api';
 import type { DataModel, Doc, Id } from './_generated/dataModel';
 import { query, type MutationCtx, type QueryCtx } from './_generated/server';
 import type { vResult } from './schema';
+import { playerLevelOf } from './xp';
 
 /** How many players a list shows */
 const TOP = 50;
@@ -31,6 +32,8 @@ const vRow = v.object({
 	place: v.number(),
 	/** Null when nobody else can see this row */
 	nickname: v.union(v.string(), v.null()),
+	/** Their Player Level. Null when nobody else can see this row. */
+	playerLevel: v.union(v.number(), v.null()),
 	points: v.number(),
 	games: v.number(),
 	/** How many of the games have three or four Stars */
@@ -87,7 +90,8 @@ export async function readMonth(
 		const { points, games, wins } = total;
 		const isOver = month !== monthOf(today);
 		const streak = isOver ? null : currentDays(player?.streak ?? null, today);
-		return { place, nickname: player?.nickname ?? null, points, games, wins, streak };
+		const nickname = player?.nickname ?? null;
+		return { place, nickname, playerLevel: playerLevelOf(player), points, games, wins, streak };
 	};
 	const order = placesOf(best);
 	return {

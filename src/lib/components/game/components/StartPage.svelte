@@ -1,7 +1,7 @@
 <!--
 @component
-Where the game opens: the Levels of today, unfinished games, a new one for every Size, and the first three
-of the Monthly Ranking.
+Where the game opens: the Levels of today, the Player Level, unfinished games, a new one for every Size,
+and the first three of the Monthly Ranking.
 -->
 <script lang="ts">
 	import { resolve } from '$app/paths';
@@ -32,6 +32,7 @@ of the Monthly Ranking.
 	import MatchesCard from './MatchesCard.svelte';
 	import MonthlyRanking from './MonthlyRanking.svelte';
 	import MovedWindow from './MovedWindow.svelte';
+	import PlayerLevelCard from './PlayerLevelCard.svelte';
 	import Sign from './Sign.svelte';
 	import Stars from './Stars.svelte';
 	import StatisticView from './StatisticView.svelte';
@@ -154,6 +155,11 @@ of the Monthly Ranking.
 
 	{#if account}
 		<DailyLevels {account} {shared} onOpen={(path) => open(path, path)} />
+		<PlayerLevelCard
+			{account}
+			isShared={shared === '/player-level'}
+			onOpen={() => open('/player-level', '/player-level')}
+		/>
 	{/if}
 
 	{#if shown.unfinished.length}

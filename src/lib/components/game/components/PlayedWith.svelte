@@ -8,6 +8,7 @@ sees it.
 	import type { Account, Connection } from '#lib/account.svelte.ts';
 	import { countName, dateName, headToHeadName, nameOf } from '../utils/matchWords.ts';
 	import LookUpPage from './LookUpPage.svelte';
+	import PlayerBadge from './PlayerBadge.svelte';
 
 	/** How many it asks for at once */
 	const PART = 50;
@@ -54,7 +55,10 @@ sees it.
 			class="mt-2 flex items-center rounded-xl border border-gray-300 bg-white p-3 dark:border-gray-700 dark:bg-gray-800"
 		>
 			<span class="min-w-0 flex-1">
-				<b class="block wrap-anywhere">{nameOf(player)}</b>
+				<span class="flex items-center gap-1.5">
+					<b class="min-w-0 wrap-anywhere">{nameOf(player)}</b>
+					<PlayerBadge level={player.playerLevel} />
+				</span>
 				<span class={quiet}>Last Match {dateName(last)}</span>
 			</span>
 			<span class="sr-only">{headToHeadName(player, 'they')}</span>

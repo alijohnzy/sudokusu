@@ -289,7 +289,8 @@ export async function watchMovement(page: Page) {
 			for (const animation of document.getAnimations()) {
 				const frames = (animation.effect as KeyframeEffect).getKeyframes();
 				for (const property of frames.flatMap((frame) => Object.keys(frame))) {
-					if (/transform|scale|height|width|top|left/.test(property)) moving.add(property);
+					if (/transform|scale|translate|height|width|top|left/.test(property))
+						moving.add(property);
 				}
 			}
 			requestAnimationFrame(look);

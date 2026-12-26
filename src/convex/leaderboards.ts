@@ -9,6 +9,7 @@ import type { DataModel, Doc, Id } from './_generated/dataModel';
 import { internalMutation, query, type MutationCtx, type QueryCtx } from './_generated/server';
 import { changePoints, showPoints } from './monthlyRanking';
 import { vResult } from './schema';
+import { changeXp, playerLevelOf } from './xp';
 
 /** How many players a list shows */
 const TOP = 50;
@@ -32,6 +33,8 @@ const vRow = v.object({
 	/** Players with the same Stars, time and Mistakes share a place */
 	place: v.number(),
 	nickname: v.string(),
+	/** Their Player Level. Null in a row that nobody else can see. */
+	playerLevel: v.union(v.number(), v.null()),
 	time: v.number(),
 	mistakes: v.number()
 });
@@ -52,7 +55,7 @@ export const list = query({
 		mine: v.union(vMine, v.null())
 	}),
 	handler: async (ctx, { level, mine }) => {
-		const [best, players, own] = await Promise.all([
+		const [best, count, own] = await Promise.all([
 			ctx.db
 				.query('results')
 				.withIndex('by_level_isPublic_ranking', (q) => q.eq('level', level).eq('isPublic', true))
@@ -60,23 +63,26 @@ export const list = query({
 			places.count(ctx, { namespace: level }),
 			findMine(ctx, level)
 		]);
-		const nicknames = await Promise.all(best.map(({ player }) => findNickname(ctx, player)));
+		const players = await Promise.all(best.map(({ player }) => ctx.db.get('players', player)));
 
 		const rows: Infer<typeof vRow>[] = [];
 		const order = placesOf(best);
 		for (const [i, { time, mistakes }] of best.entries()) {
 			// Somebody who has just hidden is still here for a moment
-			const nickname = nicknames[i];
-			if (nickname) rows.push({ place: order[i], nickname, time, mistakes });
+			const nickname = players[i]?.nickname;
+			const playerLevel = playerLevelOf(players[i]);
+			if (nickname) rows.push({ place: order[i], nickname, playerLevel, time, mistakes });
 		}
 		const counts = own ?? mine;
+		const me = own && (await ctx.db.get('players', own.player));
 		return {
 			rows,
-			players,
+			players: count,
 			mine: counts
 				? {
 						place: await findPlace(ctx, level, ranking(counts)),
-						nickname: own && (await findNickname(ctx, own.player)),
+						nickname: me?.nickname ?? null,
+						playerLevel: playerLevelOf(me),
 						time: counts.time,
 						mistakes: counts.mistakes
 					}
@@ -141,6 +147,7 @@ export async function addResult(
 	ctx: MutationCtx,
 	result: Infer<typeof vResult> & { player: Id<'players'> }
 ): Promise<void> {
+	await changeXp(ctx, result, 'add');
 	const isPublic = (await findNickname(ctx, result.player)) !== null;
 	const row = { ...result, ranking: ranking(result), isPublic };
 	const id = await ctx.db.insert('results', row);
@@ -149,6 +156,7 @@ export async function addResult(
 }
 
 export async function removeResult(ctx: MutationCtx, result: Doc<'results'>): Promise<void> {
+	await changeXp(ctx, result, 'remove');
 	await ctx.db.delete('results', result._id);
 	if (result.isPublic) await places.delete(ctx, result);
 	await changePoints(ctx, result, 'remove', result.isPublic);

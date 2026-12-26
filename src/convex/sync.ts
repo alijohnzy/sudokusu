@@ -4,6 +4,7 @@ import { ConvexError, v, type Infer } from 'convex/values';
 import { continueStreak, dayOf, endOf, keptSince, readDaily } from '../lib/rules/daily.ts';
 import { cutToTenths, shortestTime } from '../lib/rules/result.ts';
 import { SIGNS, STATISTICS_KEYS } from '../lib/rules/symbols.ts';
+import { streakXp, xpFor } from '../lib/rules/xp.ts';
 import type { Id } from './_generated/dataModel';
 import { mutation, query, type MutationCtx, type QueryCtx } from './_generated/server';
 import { findLevel } from './daily';
@@ -11,6 +12,7 @@ import { addResult, findResult } from './leaderboards';
 import { limits } from './limits';
 import { vPlace, vResult, vStatistics } from './schema';
 import { signedInPlayer } from './signedIn';
+import { addXp } from './xp';
 
 type Result = Infer<typeof vResult>;
 type Place = Infer<typeof vPlace>;
@@ -27,7 +29,11 @@ const vNote = v.union(
 	v.literal('TOO_LATE'),
 	v.literal('BROKEN')
 );
-const vAnswer = vResult.extend({ note: v.optional(vNote) });
+const vAnswer = vResult.extend({
+	note: v.optional(vNote),
+	/** The XP for a Daily Level, and for the Streak when it is the first one of its day */
+	earned: v.optional(v.object({ result: v.number(), streak: v.number() }))
+});
 type Answer = Infer<typeof vAnswer>;
 
 /** How many Results a device gets at once */
@@ -178,17 +184,33 @@ async function saveResult(
 	const time = Math.max(result.time, cutToTenths(place?.time ?? 0));
 	const mistakes = Math.max(result.mistakes, place?.mistakes ?? 0);
 	await addResult(ctx, { player, level, time, mistakes });
-	if (board.day) await keepStreak(ctx, player, board.day);
 	const isHigher = time > result.time || mistakes > result.mistakes;
-	return { level, time, mistakes, ...(isHigher && { note: 'SAVED_PLACE' }) };
+	return {
+		level,
+		time,
+		mistakes,
+		...(isHigher && { note: 'SAVED_PLACE' }),
+		...(board.day && {
+			earned: {
+				result: xpFor(board.size, mistakes),
+				streak: await keepStreak(ctx, player, board.day)
+			}
+		})
+	};
 }
 
 /** Also true right after midnight, until the boards of the new day are open */
 const isYetToBegin = (level: string) => (readDaily(level)?.day ?? '') >= dayOf(Date.now());
 
-async function keepStreak(ctx: MutationCtx, player: Id<'players'>, day: string): Promise<void> {
+/** Returns the XP for it, which is 0 when this day already counts. */
+async function keepStreak(ctx: MutationCtx, player: Id<'players'>, day: string): Promise<number> {
 	const { streak } = (await ctx.db.get('players', player))!;
-	await ctx.db.patch('players', player, { streak: continueStreak(streak, day) });
+	if (streak?.last === day) return 0;
+	const longer = continueStreak(streak, day);
+	await ctx.db.patch('players', player, { streak: longer });
+	const xp = streakXp(longer.days);
+	await addXp(ctx, player, xp);
+	return xp;
 }
 
 /** Keeps the place with more playing time. */

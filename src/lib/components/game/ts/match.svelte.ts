@@ -9,6 +9,7 @@ import {
 	freeColour,
 	type MatchSettings
 } from '#lib/rules/matchSettings.ts';
+import { playerLevel } from '#lib/rules/xp.ts';
 import { learnTime, serverTime } from '#lib/serverTime.svelte.ts';
 import { Live } from '../utils/live.svelte.ts';
 import type { HeadToHead } from '../utils/matchWords.ts';
@@ -120,7 +121,14 @@ export class NewMatch extends Doing {
 			const { code, problem } = await client.mutation(api.matches.create, { settings, colour });
 			if (!code) return problem!;
 			const nickname = this.account.nickname ?? null;
-			const me = { nickname, isDeleted: false, colour: freeColour([], colour), isHere: true };
+			const { level } = playerLevel(this.account.xp ?? 0);
+			const me = {
+				nickname,
+				playerLevel: nickname ? level : null,
+				isDeleted: false,
+				colour: freeColour([], colour),
+				isHere: true
+			};
 			const answer = {
 				state: 'invite' as const,
 				isPaused: false,

@@ -102,7 +102,7 @@ test('without a backend nothing online shows', async ({ page }) => {
 	await expect(page.getByRole('button', { name: 'Sign in' })).toBeHidden();
 	await expect(page.getByText("Today's Levels")).toBeHidden();
 	await expect(page.getByText('Monthly Ranking')).toBeHidden();
-	for (const address of ['/daily/2026-12-24/4x4', '/ranking']) {
+	for (const address of ['/daily/2026-12-24/4x4', '/ranking', '/player-level']) {
 		await page.goto(address);
 		await expect(page.getByRole('heading', { name: 'This page does not exist' })).toBeVisible();
 	}

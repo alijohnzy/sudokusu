@@ -19,12 +19,7 @@ Says nothing to a screen reader, because the text next to it says the same.
 
 	const { symbols, size, hasOpenMarks } = $derived(settings);
 
-	const face = (nickname: string, colour: number) => ({
-		nickname,
-		colour,
-		isDeleted: false,
-		isHere: true
-	});
+	const face = (nickname: string, colour: number) => ({ nickname, colour });
 	const [ada, ben, me] = [face('Ada', 1), face('Ben', 0), face('You', 3)];
 	const own = 'var(--player-3)';
 

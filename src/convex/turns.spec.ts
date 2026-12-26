@@ -633,7 +633,7 @@ describe('the Matches page', () => {
 			settings: { ...FIRST_SETTINGS, size: 6 },
 			players: ['Ada', 'Ben', 'Cem'].map((nickname, colour) => ({
 				...{ nickname, colour },
-				...{ isDeleted: false, isHere: false }
+				...{ playerLevel: 1, isDeleted: false, isHere: false }
 			})),
 			me: first,
 			state: 'running',
@@ -771,7 +771,7 @@ describe('the Matches page', () => {
 		const { players, enter, board, watch, code } = await start(2, { kind: 'survival', lives: 1 });
 		const [ada, ben] = players;
 		await ada.mutation(api.players.setNickname, { nickname: null });
-		const hidden = { nickname: null, isDeleted: false, colour: 0 };
+		const hidden = { nickname: null, playerLevel: null, isDeleted: false, colour: 0 };
 		expect(await mine(ben)).toMatchObject({ players: [hidden, { nickname: 'Ben' }], me: 1 });
 		expect(await mine(ada)).toMatchObject({ players: [hidden, { nickname: 'Ben' }], me: 0 });
 		while (!(await board()).game.winners) await enter(false);

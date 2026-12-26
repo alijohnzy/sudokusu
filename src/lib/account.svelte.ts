@@ -14,6 +14,8 @@ import { learnTime } from './serverTime.svelte.ts';
 const AT_GOOGLE = 'at-google';
 /** The Nickname, for when there is no connection */
 const NICKNAME = 'nickname';
+/** The same for the XP */
+const XP = 'xp';
 
 const NICKNAME_PROBLEMS: Record<NicknameProblem, string> = {
 	LENGTH: 'Use 3 to 20 characters.',
@@ -38,6 +40,8 @@ export class Account {
 	nickname = $state(savedNickname());
 	/** Null before the first Daily Level, and undefined while it is not known */
 	streak: Streak | null | undefined = $state.raw();
+	/** Everything the player has earned, and undefined while it is not known */
+	xp: number | undefined = $state(savedXp());
 	/** Whether the player gets notifications on any device */
 	isNotified = $state(false);
 	/** True when the backend has just said that this player never chose a Nickname or to stay hidden */
@@ -77,6 +81,7 @@ export class Account {
 			if (this.isSignedOut) {
 				this.#update(undefined, false);
 				this.streak = undefined;
+				this.#updateXp(undefined);
 				this.isNotified = false;
 			}
 			this.#connect();
@@ -224,6 +229,12 @@ export class Account {
 		else localStorage.setItem(NICKNAME, JSON.stringify(nickname));
 	}
 
+	#updateXp(xp: number | undefined): void {
+		this.xp = xp;
+		if (xp === undefined) localStorage.removeItem(XP);
+		else localStorage.setItem(XP, String(xp));
+	}
+
 	/** One question to the backend, without staying connected */
 	async #call<Answer>(ask: (http: Http, api: Backend['api']) => Promise<Answer>): Promise<Answer> {
 		const { ConvexHttpClient, api } = await import('./backend.ts');
@@ -241,6 +252,7 @@ export class Account {
 				if (!me) return void this.#auth.signOut();
 				this.#update(me.nickname, me.nickname === undefined);
 				this.streak = me.streak ?? null;
+				this.#updateXp(me.xp);
 				this.isNotified = me.isNotified;
 			});
 			// Only Matches need the exact time, and every try is a call
@@ -269,6 +281,11 @@ export class Account {
 function savedNickname(): string | null | undefined {
 	const saved = localStorage.getItem(NICKNAME);
 	return saved ? JSON.parse(saved) : undefined;
+}
+
+function savedXp(): number | undefined {
+	const saved = localStorage.getItem(XP);
+	return saved ? Number(saved) : undefined;
 }
 
 type Backend = typeof import('./backend.ts');

@@ -120,7 +120,15 @@ const RELEASES = [
 			'More pictures to find',
 			'There are now 20 shapes, 20 Christmas pictures and 20 for Halloween. Every game picks others, so look out for new ones for your Collection.'
 		]
-	]
+	],
+	PUBLIC_CONVEX_URL
+		? [
+				[
+					'Player Level',
+					"Today's Levels now give XP, with more for every day of your streak. What you have played so far already counts, and everyone sees your Player Level next to your Nickname."
+				]
+			]
+		: []
 ];
 
 /** How many releases the player has read about */

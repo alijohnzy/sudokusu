@@ -82,6 +82,21 @@ export const setLastVisit = mutation({
 	}
 });
 
+/** As if this player had earned that much */
+export const setXp = mutation({
+	args: { name: v.string(), xp: v.number() },
+	returns: v.null(),
+	handler: async (ctx, { name, xp }) => {
+		if (env.TEST_PLAYERS !== 'yes') throw new ConvexError('NO_TEST_PLAYERS');
+		const known = await ctx.db
+			.query('testPlayers')
+			.withIndex('by_name', (q) => q.eq('name', name))
+			.unique();
+		await ctx.db.patch('players', known!.player, { xp });
+		return null;
+	}
+});
+
 /** What happens every night */
 export const removeUnused = mutation({
 	args: {},
