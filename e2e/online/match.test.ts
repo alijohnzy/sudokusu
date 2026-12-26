@@ -5,6 +5,7 @@ import {
 	askBackend,
 	certainIn,
 	comboIn,
+	current,
 	emptyIn,
 	enter,
 	extraMove,
@@ -40,7 +41,7 @@ test('players take turns, and everyone sees what the others enter', async ({ pag
 	const [first, second] = quietCells(shown);
 	await expect(news(ada.page)).toContainText('Your Turn.');
 	await expect(line(ada.page).first()).toHaveAccessibleName(/^You, plays now, 23 h left, Score 0/);
-	await expect(line(ben.page).first()).toHaveAccessibleName(
+	await expect(line(ben.page).last()).toHaveAccessibleName(
 		`${ada.nickname}, plays now, 23 h left, Score 0`
 	);
 	await expect(news(ben.page)).toContainText(`${ada.nickname} has until`);
@@ -109,7 +110,7 @@ test('a Mistake costs a point, and nobody can repeat it', async ({ browser }) =>
 	const { players } = await startMatch(browser, { Kind: 'Survival', Lives: '2 Lives' });
 	const [ada, ben] = players;
 	const { cell, number } = mistakeIn(await readBoard(ada.page));
-	await expect(line(ben.page).first()).toHaveAccessibleName(
+	await expect(line(ben.page).last()).toHaveAccessibleName(
 		`${ada.nickname}, plays now, 23 h left, Score 0, 2 Lives`
 	);
 	await play(ada.page, cell, number);
@@ -227,6 +228,8 @@ test('an Extra Move works with the keyboard alone', async ({ browser }) => {
 	const shown = await readBoard(page);
 	const [first, second] = quietCells(shown);
 	const picked = page.locator('[data-cell][aria-selected="true"]');
+	await expect(key(page, 5)).toContainText('Q');
+	await expect(key(page, 6)).toContainText('W');
 	const moveTo = async (cell: number, at: number) => {
 		const [across, down] = [(cell % 6) - (at % 6), Math.floor(cell / 6) - Math.floor(at / 6)];
 		for (let i = 0; i < Math.abs(across); i++)
@@ -419,7 +422,7 @@ test('two missed Turns in a row put a player out', async ({ browser }) => {
 	const [ada, ben] = players;
 	const endTurn = () => askBackend(ada.page, 'testPlayers:endTurnIn', { code, seconds: 3.5 });
 	await endTurn();
-	const time = line(ben.page).first();
+	const time = line(ben.page).last();
 	// The page shows the end 2 seconds early
 	await expect(time).toContainText('0:01');
 	await expect(time).toContainText('0:00');
@@ -453,7 +456,9 @@ test('leaving asks first and is final', async ({ page, browser }) => {
 	await press(ben.page, 'Leave the Match');
 	await ben.page.getByRole('dialog').getByRole('button', { name: 'Leave' }).click();
 	await expect(news(ada.page)).toContainText(`${ben.nickname} left the Match.`);
-	await expect(line(ada.page).last()).toHaveAccessibleName(`${ben.nickname}, Score 0, Left`);
+	await expect(line(ada.page).filter({ hasText: 'Left' })).toHaveAccessibleName(
+		`${ben.nickname}, Score 0, Left`
+	);
 	// Ben can still watch
 	await expect(enter(ben.page)).toHaveText('You are out, but you can watch');
 	const shown = await readBoard(ada.page);
@@ -487,6 +492,40 @@ test('a tap on a player shows only their numbers', async ({ browser }) => {
 	await expect(ben.page.locator('[data-cell].faint')).toHaveCount(35);
 	await theirs.click();
 	await expect(ben.page.locator('[data-cell].faint')).toHaveCount(0);
+});
+
+test('pictures keep their colours, and a corner has the one of the player', async ({ browser }) => {
+	const { players } = await startMatch(browser, { Size: '6×6', Symbols: 'Christmas' });
+	const [ada, ben] = players;
+	const signs = await key(ada.page, 1)
+		.locator('xpath=..')
+		.locator('[data-numpad]')
+		.evaluateAll((keys) => keys.map((key) => key.getAttribute('aria-label')!));
+	const colours = (page: Page, sign: string) =>
+		cells(page).evaluateAll(
+			(all, sign) =>
+				all
+					.filter((cell) => cell.ariaLabel!.includes(`: ${sign}`))
+					.map((cell) =>
+						[...cell.querySelectorAll('path')].map((path) => getComputedStyle(path).fill)
+					),
+			sign
+		);
+	const numbers = await cells(ada.page).evaluateAll(
+		(all, signs) => all.map((cell) => signs.indexOf(cell.ariaLabel!.split(': ')[1]) + 1),
+		signs
+	);
+	const solution = findSolution(6, numbers)!;
+	const cell = numbers.findIndex((number, i) => !number && numbers.includes(solution[i]));
+	await expect(ben.page.locator('.corner')).toHaveCount(0);
+
+	await cells(ada.page).nth(cell).click();
+	await key(ada.page, solution[cell]).click();
+	await enter(ada.page).click();
+	await expect(cells(ben.page).nth(cell).locator('.corner')).toBeVisible();
+	const all = await colours(ben.page, signs[solution[cell] - 1]);
+	expect(all.length).toBeGreaterThan(1);
+	for (const one of all) expect(one).toEqual(all[0]);
 });
 
 test('with Symbols, everything says and shows them', async ({ browser }) => {
@@ -547,7 +586,7 @@ test('without a connection a Match says so, and goes on afterwards', async ({ pa
 	await expect(enter(page)).toHaveText('Pick a cell');
 });
 
-test('8 players fit on a small phone', async ({ browser }) => {
+test('8 players fit on a small phone, and nobody moves', async ({ browser }) => {
 	test.slow();
 	const context = await browser.newContext({ viewport: { width: 360, height: 740 } });
 	const page = await context.newPage();
@@ -560,11 +599,21 @@ test('8 players fit on a small phone', async ({ browser }) => {
 	await expect(line(page)).toHaveCount(8);
 	const isWide = () => page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
 	expect(await isWide()).toBe(false);
+	const places = () =>
+		line(page).evaluateAll((all) =>
+			all.map((player) => {
+				const { x, y, width, height } = player.getBoundingClientRect();
+				return [x, y, width, height].map(Math.round);
+			})
+		);
+	const before = await places();
 	const shown = await readBoard(page);
 	const [first] = quietCells(shown);
 	await play(players[0].page, first, shown.solution[first]);
 	await expect(cells(page).nth(first)).not.toHaveAttribute('data-empty');
 	expect(await isWide()).toBe(false);
+	await expect(current(page, players[1].page === page ? 'You' : players[1].nickname)).toBeVisible();
+	expect(await places()).toEqual(before);
 	const [box, last] = await Promise.all([
 		page.locator('main').boundingBox(),
 		line(page).last().boundingBox()

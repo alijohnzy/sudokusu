@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
+	current,
 	enter,
 	goOn,
 	headline,
@@ -45,7 +46,8 @@ async function startWithoutAda(...[browser, page]: [Parameters<typeof startMatch
 	await press(page, 'Leave the Match');
 	await page.getByRole('dialog').getByRole('button', { name: 'Leave' }).click();
 	await expect(enter(page)).toHaveText('You are out, but you can watch');
-	for (const other of others) await expect(line(other.page).last()).toContainText('Left');
+	for (const other of others)
+		await expect(line(other.page).filter({ hasText: 'Left' })).toHaveCount(1);
 	return { others, path };
 }
 
@@ -284,7 +286,7 @@ test('the whole Match can be watched again', async ({ page, browser }) => {
 	await press(page, 'Watch the whole Match');
 	await expect(ranking(page)).toBeHidden();
 	await expect(earlierTurns(page).getByRole('heading')).toHaveText('Turn 1 of 2');
-	await expect(line(page).first()).toHaveAccessibleName(/plays now/);
+	await expect(current(page)).toHaveCount(1);
 	await expect(ranking(page)).toBeVisible();
 	await expect(line(page)).toHaveCount(players.length);
 

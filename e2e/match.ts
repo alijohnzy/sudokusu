@@ -16,8 +16,13 @@ import {
 
 // What players do in a running Match, shared by its tests
 
-/** The players in the order of their Turns, whoever plays first */
+/** The players. The one who is looking is always in front, and nobody ever moves. */
 export const line = (page: Page) => page.getByRole('list', { name: 'Players' }).getByRole('button');
+/** Whoever has the Turn, or only this player while they have it */
+export const current = (page: Page, name = '') =>
+	page
+		.getByRole('list', { name: 'Players' })
+		.getByRole('button', { name: new RegExp(`^${name}.*, plays now`) });
 /** The final ranking, and who won */
 export const ranking = (page: Page) => page.getByRole('region', { name: 'Final ranking' });
 export const headline = (page: Page) => ranking(page).getByRole('heading');
@@ -66,10 +71,14 @@ export async function startMatch(
 	await expect(invited(creator.page)).toHaveCount(count);
 	await press(creator.page, `Start with ${count} players`);
 	await Promise.all(players.map(({ page }) => expect(line(page)).toHaveCount(count)));
-	const names = await line(creator.page).evaluateAll((all) =>
-		all.map((player) => player.getAttribute('aria-label')!.split(',')[0])
+	const labels = await line(creator.page).evaluateAll((all) =>
+		all.map((player) => player.getAttribute('aria-label')!)
 	);
-	const inOrder = names.map((name) => players.find(({ nickname }) => nickname === name) ?? creator);
+	const turnsUntil = (label: string) =>
+		label.includes('plays now') ? 0 : Number(/plays in (\d+) Turns/.exec(label)?.[1] ?? 1);
+	const inOrder = labels
+		.sort((a, b) => turnsUntil(a) - turnsUntil(b))
+		.map((label) => players.find(({ nickname }) => label.startsWith(`${nickname},`)) ?? creator);
 	return { players: inOrder, path, code: path.split('/').at(-1)! };
 }
 
@@ -130,7 +139,7 @@ export async function goOn(players: Player[], turns = 1, isCorrect = true): Prom
 	const filled: number[] = [];
 	for (let turn = 0; turn < turns; turn++) {
 		const [{ page }] = players;
-		const name = await line(page).first().getAttribute('aria-label');
+		const name = await current(page).getAttribute('aria-label');
 		const next = players.find(({ nickname }) => name!.startsWith(nickname)) ?? players[0];
 		const shown = await readBoard(next.page);
 		const mistake = mistakeIn(shown);
@@ -138,9 +147,7 @@ export async function goOn(players: Player[], turns = 1, isCorrect = true): Prom
 		await play(next.page, cell, isCorrect ? shown.solution[cell] : mistake.number);
 		// Everyone sees it before the next one plays
 		for (const { page } of players)
-			await expect(line(page).first()).not.toHaveAccessibleName(
-				new RegExp(`^${page === next.page ? 'You' : next.nickname},`)
-			);
+			await expect(current(page, page === next.page ? 'You' : next.nickname)).toHaveCount(0);
 		filled.push(cell);
 	}
 	return filled;

@@ -76,7 +76,7 @@ There are ten routes for the game, all with `ssr = false`. Everything they show 
 - `game.symbols` is the word of a set, or null for numbers. Where something is saved or sent without one, it means numbers.
 - **The word of a set and the order of its signs never change**, because links hold them. The drawings may.
 - `Sign.svelte` shows a number or its picture. Use it wherever a number of the board is on the screen, with `nameOf` for screen readers, because the pictures say nothing to them.
-- Pictures have colours of their own, with others for dark mode, and letters have the colour of the text. A wrong one is red, with the line behind it.
+- Pictures have colours of their own, with others for dark mode, and letters have the colour of the text. A wrong one is red, with the line behind it. In a Match, a corner of the cell has the colour of the player who entered the picture (`isColourful`).
 - They are part of the address (`/classic/9x9/greek/<board>`), so the same board in other Symbols is another Level with its own Leaderboard. Statistics have an entry of their own too, such as `greek-9` (`STATISTICS_KEYS`).
 - The start page remembers the choice for new games (`utils/chosenSymbols.svelte.ts`). A new game from the finish screen or after a reset keeps the Symbols of the old one. 2×2 always has numbers.
 - `rules/holidays.ts` says when the start page suggests a set, by the date of the device, and which Daily Levels have its pictures. For a new holiday, add a set, its drawings and an entry there.
@@ -242,6 +242,7 @@ There are ten routes for the game, all with `ssr = false`. Everything they show 
 - **Times come from the server** (`src/lib/serverTime.svelte.ts`), because the clock of a device can be wrong. So everyone sees 3, 2, 1 at the same moment.
 - **A whole Turn fits on the screen**, also with the bars of a browser: the board of a Match gets smaller on a `short:` screen. Count the height again when something above or below the board changes.
 - The colours of the players are `--player-0` to `--player-7` in `src/app.css`. They differ in brightness too, for players who are colour-blind, and every player also has two letters (`Face.svelte`).
+- **Nobody moves in the list of players** (`MatchPlayers.svelte`). The one who is looking is in front, all places are equally wide, and whoever plays has the frame. The order of a Round is only in "next" and in what a screen reader says.
 - **Simulated players**: `bun scripts/play-matches.ts` plays many Matches at once against `bun run backend`, with lost connections and deleted accounts. Run it after every change to the backend of Matches.
 
 **Notifications** (`src/convex/notifications.ts`, `devices.ts` and `webPush.ts`, `src/lib/notifications.svelte.ts`) tell players who have the game closed that it is their Turn. Players can turn them on while the backend has its two keys.

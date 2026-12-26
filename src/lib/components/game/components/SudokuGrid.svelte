@@ -7,6 +7,7 @@ The board of any game. It shows the cells that it gets and knows no rules.
 	import { fade } from 'svelte/transition';
 	import { BOX, type Size } from '#lib/rules/board.ts';
 	import { nameOf, type SymbolSet } from '#lib/rules/symbols.ts';
+	import { isColourful } from '../symbols/drawings.ts';
 	import type { Glow, Position, ShownCell } from '../ts/types';
 	import { fadeTime } from '../utils/motion';
 	import Sign from './Sign.svelte';
@@ -182,12 +183,13 @@ The board of any game. It shows the cells that it gets and knows no rules.
 								<span
 									class="number"
 									class:by={match?.color}
+									class:corner={match?.color && isColourful(symbols)}
 									class:prepared={match?.isPrepared}
 									class:crossed={symbols && !cell.isValid}
 									class:shake={!cell.isValid && isEntered}
 									out:fade={{ duration: fadeTime(110) }}
 								>
-									<Sign number={cell.val} {symbols} isPlain={!cell.isValid || !!match} />
+									<Sign number={cell.val} {symbols} isPlain={!cell.isValid} />
 								</span>
 							{/key}
 						{:else}
@@ -203,7 +205,7 @@ The board of any game. It shows the cells that it gets and knows no rules.
 												style:color={match?.marks[i + 1]}
 												out:fade={{ duration: fadeTime(180) }}
 											>
-												<Sign number={i + 1} {symbols} isPlain={!!match} />
+												<Sign number={i + 1} {symbols} isPlain={!!match?.marks[i + 1]} />
 											</span>
 										{:else if match?.wrong.includes(i + 1)}
 											<span
@@ -296,6 +298,16 @@ The board of any game. It shows the cells that it gets and knows no rules.
 	}
 	.by {
 		color: var(--by);
+	}
+	/* A picture has its own colours, so the corner says who entered it */
+	.corner::before {
+		content: '';
+		position: absolute;
+		top: 0;
+		left: 0;
+		width: 27%;
+		aspect-ratio: 1;
+		background: linear-gradient(135deg, var(--by) 50%, transparent 51%);
 	}
 	.prepared {
 		opacity: 0.6;

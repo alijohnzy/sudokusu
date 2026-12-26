@@ -7,7 +7,6 @@ and is two lines high at most, so nothing moves. A tap leads to all rules.
 	import { SYMBOLS } from '#lib/rules/symbols.ts';
 	import type { MatchGame } from '../ts/matchGame.svelte.ts';
 	import type { TipName } from '../ts/tips.svelte.ts';
-	import OrderSign from './OrderSign.svelte';
 
 	let { game, name, onExplain }: { game: MatchGame; name: TipName; onExplain: () => void } =
 		$props();
@@ -49,15 +48,7 @@ and is two lines high at most, so nothing moves. A tap leads to all rules.
 		<b class="inline-block first-letter:uppercase">{SYMBOLS[settings.symbols].text}.</b> There are
 		{now.size} of them, like 1 to {now.size}. The keys show them all.
 	{:else if name === 'order'}
-		<b>Turns.</b> Whoever is in front plays.
-		{#if game.stillIn > 2}
-			After
-			<span class="inline-block w-4 align-text-bottom">
-				<OrderSign label="the sign for a new order" />
-			</span>
-			comes a new Round, in a new order.
-		{:else}
-			The two of you take turns.
-		{/if}
+		<b>Turns.</b> Whoever has the frame plays.
+		{game.stillIn > 2 ? 'Every Round has a new order.' : 'The two of you take turns.'}
 	{/if}
 </button>
