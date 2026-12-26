@@ -18,6 +18,7 @@ Creator can send the link and start, and everyone else waits.
 	import { copy, shareMatch, wasCopied } from '../utils/share.svelte.ts';
 	import { travel } from '../utils/travel';
 	import { Wish } from '../utils/wish.svelte.ts';
+	import BottomBar from './BottomBar.svelte';
 	import ColourPicker from './ColourPicker.svelte';
 	import CopyNotice from './CopyNotice.svelte';
 	import Dialog from './Dialog.svelte';
@@ -92,7 +93,7 @@ Creator can send the link and start, and everyone else waits.
 	const outlined = `${wide} border border-gray-300 bg-white dark:border-gray-600 dark:bg-gray-800`;
 </script>
 
-<div class="flex min-h-[calc(100svh-2rem)] flex-col">
+<main class="mx-auto flex w-full max-w-xl flex-col text-center">
 	<Logo />
 	<h1 class="mt-6 text-3xl font-bold text-balance wrap-anywhere">
 		{isMine ? 'Your Match' : isIn ? 'You are in' : `${creator} invites you`}
@@ -210,62 +211,60 @@ Creator can send the link and start, and everyone else waits.
 			<button class={outlined} onclick={() => travel('/')}>Home</button>
 		{/if}
 	</div>
+</main>
 
-	<!-- Always in the same place, because a tap on something that moves away gets lost -->
-	<div
-		class="sticky bottom-0 z-20 -mx-4 mt-auto -mb-4 bg-linear-to-t from-yellow-50 from-80% p-4 pt-8 dark:from-gray-900"
-	>
-		<Problem text={match.problem} />
-		<div class="mt-2">
-			{#if !isIn}
-				<button
-					class="{blue} text-lg font-bold"
-					disabled={match.isBusy || isPaused}
-					onclick={wish.make}
-				>
-					Join
-				</button>
-				<p class="mt-2 text-sm {quiet}">
-					{#if account.isSignedOut}
-						You sign in with Google and pick a Nickname.
-					{:else if needsPresence}
-						Stay here until {creator} starts.
-					{:else}
-						{creator} starts the Match.
-					{/if}
-				</p>
-			{:else if !isMine}
-				<p class="{outlined} font-bold" role="status">
-					<span
-						class="mr-2 inline-block size-2.5 rounded-full bg-green-600 motion-safe:animate-pulse dark:bg-green-400"
-					></span>
-					Waiting for {creator} to start
-				</p>
-				<p class="mt-2 text-sm {quiet}">
-					{needsPresence
-						? 'Keep this page open. Only those who are here can play.'
-						: 'You can close this page. The start page leads back to it.'}
-				</p>
-				{#if canBeTold && notifications}
-					<TellMe {notifications} space="mt-2" />
+<!-- Always in the same place, because a tap on something that moves away gets lost -->
+<BottomBar endsWithText>
+	<Problem text={match.problem} />
+	<div class="mt-2">
+		{#if !isIn}
+			<button
+				class="{blue} text-lg font-bold"
+				disabled={match.isBusy || isPaused}
+				onclick={wish.make}
+			>
+				Join
+			</button>
+			<p class="mt-2 text-sm {quiet}">
+				{#if account.isSignedOut}
+					You sign in with Google and pick a Nickname.
+				{:else if needsPresence}
+					Stay here until {creator} starts.
+				{:else}
+					{creator} starts the Match.
 				{/if}
-			{:else if isAlone}
-				<button class="{blue} text-lg font-bold" onclick={send}>Send the link</button>
-				{@render sent()}
-				<p class="mt-2 text-sm {quiet}">You can start as soon as somebody has joined.</p>
-			{:else}
-				<button
-					class="{blue} text-lg font-bold"
-					disabled={match.isBusy || isPaused}
-					onclick={() => (away.length ? (isStarting = true) : start(players.length))}
-				>
-					Start with {players.length} players
-				</button>
-				<p class="mt-2 text-sm {quiet}">Nobody can join after that.</p>
+			</p>
+		{:else if !isMine}
+			<p class="{outlined} font-bold" role="status">
+				<span
+					class="mr-2 inline-block size-2.5 rounded-full bg-green-600 motion-safe:animate-pulse dark:bg-green-400"
+				></span>
+				Waiting for {creator} to start
+			</p>
+			<p class="mt-2 text-sm {quiet}">
+				{needsPresence
+					? 'Keep this page open. Only those who are here can play.'
+					: 'You can close this page. The start page leads back to it.'}
+			</p>
+			{#if canBeTold && notifications}
+				<TellMe {notifications} space="mt-2" />
 			{/if}
-		</div>
+		{:else if isAlone}
+			<button class="{blue} text-lg font-bold" onclick={send}>Send the link</button>
+			{@render sent()}
+			<p class="mt-2 text-sm {quiet}">You can start as soon as somebody has joined.</p>
+		{:else}
+			<button
+				class="{blue} text-lg font-bold"
+				disabled={match.isBusy || isPaused}
+				onclick={() => (away.length ? (isStarting = true) : start(players.length))}
+			>
+				Start with {players.length} players
+			</button>
+			<p class="mt-2 text-sm {quiet}">Nobody can join after that.</p>
+		{/if}
 	</div>
-</div>
+</BottomBar>
 
 {#snippet code(style: string, text = match.code)}
 	{@const isCopied = wasCopied(match.code)}

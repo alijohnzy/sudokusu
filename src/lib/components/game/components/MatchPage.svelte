@@ -52,6 +52,8 @@ The address of a Match, which is its Invite, the running Match and its end.
 		if (shown?.state === 'invite') hasWaited = true;
 	});
 
+	const isLoading = $derived(answer === undefined || (!!settings && hasStarted && !hasWaited));
+
 	/** Why there is nothing to join, with what to do about it */
 	const refusal = $derived.by(() => {
 		if (!shown) {
@@ -79,29 +81,31 @@ The address of a Match, which is its Invite, the running Match and its end.
 	<RunningMatch {match} {shown} {settings} {back} board={board.answer} />
 {:else}
 	<div
-		class="isolate min-h-screen bg-yellow-50 p-4 dark:bg-gray-900 dark:text-white"
+		class="isolate flex min-h-dvh flex-col bg-yellow-50 p-4 dark:bg-gray-900 dark:text-white"
 		style:view-transition-name="game"
 	>
 		<MenuWeather />
-		<main class="mx-auto max-w-xl text-center">
-			{#if answer === undefined || (settings && hasStarted && !hasWaited)}
-				{@render message(
-					isReachable ? 'Loading…' : 'No connection',
-					isReachable ? '' : 'Matches need one. This page opens as soon as it is back.'
-				)}
-				{#if !isReachable}{@render home()}{/if}
-			{:else if refusal}
-				{@render message(refusal[0], refusal[1])}
-				<button class="{blue} mt-8 mb-3" onclick={() => travel('/match/new')}>New Match</button>
-				{@render home()}
-			{:else if shown && !settings}
-				{@render message('There is a new version', 'This Match needs it.')}
-				<button class="{blue} mt-8 mb-3" onclick={() => location.reload()}>Reload</button>
-				{@render home()}
-			{:else if shown && settings}
-				<Invite {match} {shown} {settings} />
-			{/if}
-		</main>
+		{#if !isLoading && !refusal && shown && settings}
+			<Invite {match} {shown} {settings} />
+		{:else}
+			<main class="mx-auto w-full max-w-xl text-center">
+				{#if isLoading}
+					{@render message(
+						isReachable ? 'Loading…' : 'No connection',
+						isReachable ? '' : 'Matches need one. This page opens as soon as it is back.'
+					)}
+					{#if !isReachable}{@render home()}{/if}
+				{:else if refusal}
+					{@render message(refusal[0], refusal[1])}
+					<button class="{blue} mt-8 mb-3" onclick={() => travel('/match/new')}>New Match</button>
+					{@render home()}
+				{:else}
+					{@render message('There is a new version', 'This Match needs it.')}
+					<button class="{blue} mt-8 mb-3" onclick={() => location.reload()}>Reload</button>
+					{@render home()}
+				{/if}
+			</main>
+		{/if}
 	</div>
 {/if}
 

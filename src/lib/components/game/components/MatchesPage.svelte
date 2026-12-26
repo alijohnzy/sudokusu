@@ -20,6 +20,7 @@ that the Recap can still tell it.
 	import { travel } from '../utils/travel';
 	import { Wish } from '../utils/wish.svelte.ts';
 	import AccountWindow from './AccountWindow.svelte';
+	import BottomBar from './BottomBar.svelte';
 	import CodeWindow from './CodeWindow.svelte';
 	import Dialog from './Dialog.svelte';
 	import MatchRow from './MatchRow.svelte';
@@ -104,11 +105,11 @@ that the Recap can still tell it.
 	<MessagePage text="This page does not exist" />
 {:else}
 	<div
-		class="isolate min-h-screen bg-yellow-50 p-4 pb-0 dark:bg-gray-900 dark:text-white"
+		class="isolate flex min-h-dvh flex-col bg-yellow-50 p-4 dark:bg-gray-900 dark:text-white"
 		style:view-transition-name={shared ? null : 'game'}
 	>
 		<MenuWeather />
-		<main class="mx-auto flex min-h-[calc(100dvh-1rem)] max-w-xl flex-col">
+		<main class="mx-auto flex w-full max-w-xl flex-col">
 			<div class="flex items-center">
 				<button
 					class="-ml-2 size-11 text-2xl"
@@ -182,10 +183,9 @@ that the Recap can still tell it.
 					</button>
 				</div>
 			{/if}
-
-			<div
-				class="sticky bottom-0 -mx-4 mt-auto flex gap-2 bg-linear-to-t from-yellow-50 from-80% p-4 pt-8 dark:from-gray-900"
-			>
+		</main>
+		<BottomBar>
+			<div class="flex gap-2">
 				<button class="flex-1 rounded-lg p-3 font-bold {blue}" onclick={makeNew}>New Match</button>
 				<button
 					class="flex-1 rounded-lg p-3 font-bold {outlined}"
@@ -194,7 +194,7 @@ that the Recap can still tell it.
 					Enter a code
 				</button>
 			</div>
-		</main>
+		</BottomBar>
 	</div>
 {/if}
 
