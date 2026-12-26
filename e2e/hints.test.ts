@@ -1,14 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import {
-	board,
-	emptyCells,
-	knowsTutorial,
-	LINK,
-	paused,
-	start,
-	startGame,
-	startPage
-} from './player';
+import { board, emptyCells, knowsTutorial, LINK, paused, start, startPage } from './player';
 
 const hints = (page: Page) => page.getByRole('gridcell', { name: 'only one number fits' });
 const placesOf = (cells: ReturnType<typeof hints>) =>
@@ -80,18 +71,4 @@ test('after 10 seconds without a move, the first cell where only one number fits
 	await expect(hints(page)).toHaveCount(0);
 	await expect(page.locator('.hint')).toHaveCount(0);
 	expect(await board(page)).toMatch(/^\|+$/);
-});
-
-test('nothing blinks behind the tutorial', async ({ page }) => {
-	await stopTime(page);
-	await startGame(page);
-	await expect(page.getByRole('heading', { name: 'Welcome to Sudoku!' })).toBeVisible();
-	await page.clock.runFor(15_000);
-	await expect(hints(page)).toHaveCount(0);
-
-	await page.getByRole('button', { name: 'Skip' }).click();
-	await page.clock.runFor(9000);
-	await expect(hints(page)).toHaveCount(0);
-	await page.clock.runFor(1200);
-	await expect(hints(page)).not.toHaveCount(0);
 });

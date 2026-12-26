@@ -23,12 +23,18 @@ export const finishScreen = (page: Page) => page.getByRole('dialog', { name: 'Co
 /** The card on the start page that leads back to the unfinished game */
 export const unfinishedGame = (page: Page) => page.getByRole('button', { name: /^Your .* game/ });
 
-/** Starts a new game from the start page. */
+/** Starts a new game from the start page, without the tutorial. */
 export async function startGame(page: Page, size = 4) {
+	const isNew = await page.evaluate(() => !localStorage.getItem('tutorial-completed'));
 	await page.getByRole('button', { name: `${size}×${size}`, exact: true }).click();
-	await expect(page.locator('[data-cell]')).toHaveCount(size * size);
+	if (isNew) {
+		await page.getByRole('button', { name: 'Skip' }).click();
+		// Its board has cells too
+		await expect(page.getByRole('dialog')).toHaveCount(0);
+	}
+	await expect(cells(page)).toHaveCount(size * size);
 	// Waits until the page has finished changing. A tap before that is tested in motion.test.ts.
-	await page.locator('[data-cell]').first().click({ trial: true });
+	await cells(page).first().click({ trial: true });
 }
 
 /** Everything written on the board with its pencil marks, so only | when it is hidden */
@@ -106,7 +112,7 @@ export const LINK = '/classic/4x4/10439xb0';
 const SOLUTION = '4231132434122143';
 
 export const start = (page: Page) => page.getByRole('button', { name: 'Start', exact: true });
-export const cells = (page: Page) => page.locator('[data-cell]');
+export const cells = (page: Page) => page.locator('[data-cell]:not([role="dialog"] *)');
 export const result = (page: Page) => page.getByRole('region', { name: 'Your Result' });
 /** The cards of started Levels on the start page */
 export const startedLevels = (page: Page) => page.getByRole('button', { name: /^\d×\d Level/ });

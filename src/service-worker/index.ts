@@ -16,8 +16,8 @@ const PAGES = [START_PAGE, '/about', '/privacy'];
 // later, so the page always fits its files, and answers about players can never end up here.
 const FILES = [
 	...immutable.map(({ path }) => asset(path as AssetPath)),
-	asset('manifest.json'),
-	asset('ios/64.png')
+	asset('ios/64.png'),
+	asset('christmas/64.png')
 ];
 
 /** How long the server may take before the saved game opens, in milliseconds */

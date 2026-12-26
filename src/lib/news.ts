@@ -144,7 +144,13 @@ const RELEASES = [
 					'Play with Animals from Player Level 3, Food from 6, Space from 10 and the Sea from 15. Your Player Level page shows how far you are.'
 				]
 			]
-		: []
+		: [],
+	[
+		[
+			'How to play, made new',
+			'Seven short lessons with a board to try things on: Pencil Marks, Hints, Combos and more. You find them at the end of the start page.'
+		]
+	]
 ];
 
 /** How many releases the player has read about */

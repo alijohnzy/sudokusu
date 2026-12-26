@@ -117,7 +117,7 @@ There are twelve routes for the game, all with `ssr = false`. Everything they sh
 - **Combos** (`rules/combo.ts`, `e2e/combos.test.ts`): from 6×6 up, a correct number opens the last empty cell of its row, column or box, and that one can open the next. They are always on, because everybody on a Leaderboard has to play the same game.
   - `enterNumber` changes the whole board at once and returns every solved cell in order. Only the look comes one after the other (`utils/glow.ts`), so it can be saved and played on at any moment, and the next tap or key shows the rest.
   - A Result can be faster than one number at a time, so `shortestTime` counts on `mostOpened`.
-- **Hints** (`game.hint`, `e2e/hints.test.ts`): after 10 seconds without a tap or key, the first cell blinks for which `getUsedNumbers` leaves one number. It is only one, because more would solve too much at once, and the same one until it is filled. So they show nothing that the number pad does not say after a tap on the cell, and they are always on, like Combos. There are none behind the tutorial, or while the clock is stopped. In a Match, its Creator decides.
+- **Hints** (`game.hint`, `e2e/hints.test.ts`): after 10 seconds without a tap or key, the first cell blinks for which `getUsedNumbers` leaves one number. It is only one, because more would solve too much at once, and the same one until it is filled. So they show nothing that the number pad does not say after a tap on the cell, and they are always on, like Combos. There are none while the clock is stopped. In a Match, its Creator decides.
 - Sizes are 2, 4, 6, 8 and 9. Adding a size means updating `Size`, `SIZES`, `BOX` and `GIVENS` in `src/lib/rules/board.ts` and `DEFAULT_STATISTICS` in `ts/types.ts`, and a picture in `static/preview/`.
 
 **Persistence** is in the browser only:
@@ -289,7 +289,11 @@ There are twelve routes for the game, all with `ssr = false`. Everything they sh
 
 **About and Privacy** (`src/routes/about`, `src/routes/privacy`, `TextPage.svelte`) are made by the server and work without JavaScript. They are not prerendered, because they say more on a site with a backend. Links from the game to them need `data-sveltekit-reload`. The privacy page makes promises: a change to what is saved, sent or loaded from elsewhere must change its text and date too. `e2e/pages.test.ts` fails when the game sends something or contacts another server, and `e2e/online/pages.test.ts` when it contacts more than the backend.
 
-**Tutorial highlights** find their target through `data-*` attributes (`data-cell`, `data-numpad`, `data-tutorial`, `data-area`) in `TutorialHighlight.svelte`, driven by the steps in `ts/tutorial.ts`. The browser tests use them too. Check them when changing the markup of the grid or number pad.
+**The tutorial** (`Tutorial.svelte`, `PracticeBoard.svelte`, `ts/tutorial.ts`, `e2e/tutorial.test.ts`) is a window with short lessons, called "How to play". It opens before the first normal game, from the start page and from the pause window.
+
+- Every lesson has a small board of its own to try something on. That is a real `SudokuGame`, so it always works like the game does, but its clock never runs and nothing on it is saved or counted.
+- The player's own game waits until the window closes, and its first number appears after that.
+- When the game changes, look through `LESSONS`. Give the player something to do in a new lesson, and keep it as short as the others: the buttons stay in the same place.
 
 **Movement** follows the "Smooth" version agreed in issue #20.
 
@@ -312,7 +316,12 @@ There are twelve routes for the game, all with `ssr = false`. Everything they sh
 **Colours**: `dark:` follows the `dark` class on `<html>`, not the device. `src/lib/theme.svelte.ts` decides, and a small script in `src/app.html` sets the class before the first paint.
 
 - The bar of the phone above an installed game has the colour of the page, through `<meta name="theme-color">`. The page is green while a player makes Pencil Marks, so a page like that calls `theme.showMarking`.
-- **`manifest.json` has no `theme_color`.** Chrome on Android would paint the bar below the game with it, in light and in dark mode, and nothing on the page can change that. Without it, that bar is light or dark like the device. Drawing the page behind that bar (`viewport-fit=cover`) was still off in Chrome for installed apps in December 2026.
+- **The manifest has no `theme_color`.** Chrome on Android would paint the bar below the game with it, in light and in dark mode, and nothing on the page can change that. Without it, that bar is light or dark like the device. Drawing the page behind that bar (`viewport-fit=cover`) was still off in Chrome for installed apps in December 2026.
+
+**Around Christmas** (`isHatTime` in `rules/holidays.ts`, `e2e/hat.test.ts`), from December 1 to January 15, the logo and the icon of the game wear a hat.
+
+- `/manifest.json` comes from the server (`src/routes/manifest.json/`), which gives the icons in `static/christmas/` instead. An installed game follows by itself on Android within some days. On iPhones the icon never changes, so `apple-touch-icon` always names the usual one.
+- Chrome notices another icon only by its address, so never put a new picture under an old name. It asks the player first when a tenth of the picture or more changes. The hat changes about 5%.
 
 ## Configuration
 

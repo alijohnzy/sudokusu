@@ -1,88 +1,62 @@
+<!--
+@component
+How the game works, in short lessons with a board to try each thing. It has nothing to do with the game
+that the player has open, which waits until this closes.
+-->
 <script lang="ts">
-	import { TUTORIAL_STEPS } from '../ts/tutorial';
-	// import { getSudokusuContent } from "../ts"
-	import TutorialHighlight from './TutorialHighlight.svelte';
-	let { onComplete, onSkip }: { onComplete: () => void; onSkip: () => void } = $props();
+	import { LESSONS } from '../ts/tutorial';
+	import BottomBar from './BottomBar.svelte';
+	import Dialog from './Dialog.svelte';
+	import PracticeBoard from './PracticeBoard.svelte';
 
-	// const game = getSudokusuContent()
-	let currentStep = $state(0);
+	let { onClose }: { onClose: () => void } = $props();
 
-	// const stepGroups = [
-	//     { title: "Basics", steps: [0, 1, 2] },
-	//     { title: "Numbers", steps: [3, 4] },
-	//     { title: "Advanced", steps: [5, 6, 7] }
-	// ];
+	let at = $state(0);
+	const lesson = $derived(LESSONS[at]);
+	const isLast = $derived(at === LESSONS.length - 1);
 
-	// function getCurrentGroup() {
-	//     return stepGroups.find(group =>
-	//         group.steps.includes(currentStep)
-	//     );
-	// }
-
-	function handleNext() {
-		if (currentStep < TUTORIAL_STEPS.length - 1) {
-			currentStep++;
-		} else {
-			onComplete();
-		}
+	function close() {
+		localStorage.setItem('tutorial-completed', 'true');
+		onClose();
 	}
 </script>
 
-<!-- Highlight current element -->
-{#if TUTORIAL_STEPS[currentStep].highlight}
-	<TutorialHighlight
-		type={TUTORIAL_STEPS[currentStep].highlight!.type}
-		target={TUTORIAL_STEPS[currentStep].highlight!.target}
-	/>
-{/if}
-
-<!-- Tutorial Box -->
-<div class="fixed bottom-1 left-1/2 z-[100] w-[70%] max-w-sm -translate-x-1/2">
-	<div
-		class="transform rounded-lg border border-gray-200
-                bg-white p-4 shadow-xl dark:border-gray-600 dark:bg-gray-800"
-	>
-		<!-- Progress bar -->
-		<div class="absolute -top-2 right-0 left-0 flex justify-center">
-			<div class="h-1 w-32 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
-				<div
-					class="h-full bg-blue-500 motion-safe:transition-all motion-safe:duration-300"
-					style="width: {((currentStep + 1) / TUTORIAL_STEPS.length) * 100}%"
-				></div>
-			</div>
-		</div>
-
-		<div class="mb-3 flex items-start justify-between">
-			<h3 class="text-base font-bold dark:text-white">
-				{TUTORIAL_STEPS[currentStep].title}
-			</h3>
-			<button
-				class="text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
-				onclick={onSkip}
-			>
-				Skip
-			</button>
-		</div>
-
-		<p class="mb-3 text-sm text-gray-600 dark:text-gray-300">
-			{TUTORIAL_STEPS[currentStep].message}
+<Dialog label="How to play">
+	<div class="flex items-center justify-between gap-4">
+		<p class="flex gap-1.5" role="img" aria-label="Lesson {at + 1} of {LESSONS.length}">
+			{#each LESSONS as { title }, i (title)}
+				<span class="size-2 rounded-full {i <= at ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-600'}"
+				></span>
+			{/each}
 		</p>
-
-		<div class="flex items-center justify-end gap-2">
-			{#if currentStep > 0}
-				<button
-					class="rounded px-3 py-1.5 text-sm text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700"
-					onclick={() => currentStep--}
-				>
-					Back
-				</button>
-			{/if}
+		<button
+			class="-my-2 -mr-2 p-2 text-sm text-gray-600 underline dark:text-gray-400"
+			onclick={close}
+		>
+			Skip
+		</button>
+	</div>
+	<!-- As high as the longest lesson, so that the buttons stay in the same place -->
+	<div class="mt-3 min-h-28">
+		<h2 class="text-xl font-bold">{lesson.title}</h2>
+		<p class="mt-1 text-sm text-balance text-gray-600 dark:text-gray-300">{lesson.text}</p>
+	</div>
+	{#key at}<PracticeBoard {lesson} />{/key}
+	<BottomBar isInWindow>
+		<div class="grid grid-cols-2 gap-3">
 			<button
-				class="rounded bg-blue-500 px-3 py-1.5 text-sm text-white hover:bg-blue-600"
-				onclick={handleNext}
+				class="rounded-lg border border-gray-300 bg-white py-3 dark:border-gray-600 dark:bg-gray-700"
+				class:invisible={!at}
+				onclick={() => at--}
 			>
-				{currentStep === TUTORIAL_STEPS.length - 1 ? 'Finish' : 'Next'}
+				Back
+			</button>
+			<button
+				class="rounded-lg bg-blue-600 py-3 font-bold text-white hover:bg-blue-700"
+				onclick={() => (isLast ? close() : at++)}
+			>
+				{isLast ? 'Done' : 'Next'}
 			</button>
 		</div>
-	</div>
-</div>
+	</BottomBar>
+</Dialog>

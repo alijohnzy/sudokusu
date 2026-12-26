@@ -125,8 +125,8 @@ test('only the game itself is saved', async ({ page, connection }) => {
 	expect(saved.filter((path) => !path.startsWith('/_app/immutable/')).sort()).toEqual([
 		'/',
 		'/about',
+		'/christmas/64.png',
 		'/ios/64.png',
-		'/manifest.json',
 		'/privacy'
 	]);
 });

@@ -61,13 +61,8 @@ export class SudokuGame {
 	remainingNumbers = new SvelteMap<number, number>();
 	boxSize = $derived(this.getBoxSize());
 	private isStuck = $state(false);
-	/** The first cell where only one number fits, or null until the player seems to be stuck */
-	hint = $derived.by(() => {
-		if (!this.isStuck) return null;
-		const isCertain = (cell: SudokuCell) =>
-			!cell.isFixed && this.getUsedNumbers(cell).size === this.size - 1;
-		return [...this.sudoku.values()].find(isCertain) ?? null;
-	});
+	/** The one that blinks, or null until the player seems to be stuck */
+	hint = $derived.by(() => (this.isStuck ? this.certainCell : null));
 	/** When it was last saved, by the device's date. Only good for putting games in order. */
 	playedAt = 0;
 	/** The time of the place that the account has */
@@ -121,6 +116,13 @@ export class SudokuGame {
 	get canBeShared(): boolean {
 		if (this.path) return true;
 		return this.size > 2 && [...this.sudoku.values()].every((cell) => cell.isGiven !== undefined);
+	}
+
+	/** The first cell where only one number fits */
+	get certainCell(): SudokuCell | null {
+		const isCertain = (cell: SudokuCell) =>
+			!cell.isFixed && this.getUsedNumbers(cell).size === this.size - 1;
+		return [...this.sudoku.values()].find(isCertain) ?? null;
 	}
 
 	/** Starts the clock, except on a finished board */
@@ -382,8 +384,8 @@ export class SudokuGame {
 
 	/** Goes to where the player was on another device. The board may be on the screen already. */
 	setPlace(
-		{ size, symbols, givens, solution }: Level,
-		{ numbers, pencilMarks, time, mistakes }: Place
+		{ size, symbols, givens, solution }: Omit<Level, 'path'>,
+		{ numbers, pencilMarks, time, mistakes }: Omit<Place, 'level'>
 	) {
 		this.symbols = symbols;
 		if (!this.sudoku.size) this.setBoard(size, givens, solution);
