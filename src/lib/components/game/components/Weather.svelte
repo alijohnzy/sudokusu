@@ -8,22 +8,21 @@ as large as the screen, takes five times as much work.
 -->
 <script lang="ts">
 	import type { Symbols } from '#lib/rules/symbols.ts';
+	import { fallen } from '../utils/fallen.svelte.ts';
 	import { weatherFor } from '../utils/weather';
 	import Heap from './Heap.svelte';
 
 	let {
 		symbols,
-		height,
 		isStill = false
 	}: {
 		symbols: Symbols | null;
-		/** Of what has gathered, from 0 to 1 */
-		height: number;
 		/** Like the clock */
 		isStill?: boolean;
 	} = $props();
 
 	const weather = $derived(weatherFor(symbols));
+	$effect(() => fallen.go(weather, !isStill));
 
 	const between = (from: number, to: number) => from + Math.random() * (to - from);
 	const pieces = Array.from({ length: 16 }, (_, i) => ({
@@ -35,6 +34,8 @@ as large as the screen, takes five times as much work.
 		side: i % 2 ? 1 : -1
 	}));
 </script>
+
+<svelte:document onvisibilitychange={() => document.hidden || fallen.clear()} />
 
 {#if weather}
 	<div
@@ -58,7 +59,7 @@ as large as the screen, takes five times as much work.
 				</svg>
 			</span>
 		{/each}
-		<Heap {symbols} {height} />
+		{#key fallen.round}<Heap {symbols} {isStill} />{/key}
 	</div>
 {/if}
 

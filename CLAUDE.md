@@ -299,8 +299,9 @@ There are twelve routes for the game, all with `ssr = false`. Everything they sh
 - Every window over the game is a `Dialog.svelte`. Its transitions must not be `|global`: the old page would stay alive until they end. The shared speeds `--pop` and `--glide` are in `src/app.css`.
 - When the clock stops, numbers disappear at once and are never faded out.
 
-**Effects** (`Weather.svelte`, `Heap.svelte`, `utils/weather.ts`, `e2e/effects.test.ts`) are the snow in December and January, the snow behind Christmas boards at any time, and the leaves behind Halloween boards. They gather at the bottom of the screen and on the board, the fuller it gets. In a Match nothing lies on the board, because the news is right above it.
+**Effects** (`Weather.svelte`, `Heap.svelte`, `utils/weather.ts`, `e2e/effects.test.ts`) are the snow in December and January, the snow behind Christmas boards at any time, and the leaves behind Halloween boards. In a Match nothing lies on the board, because the news is right above it.
 
+- **Nothing lies there at first.** At the bottom of the screen it builds up within two minutes, and every page goes on from there (`utils/fallen.svelte.ts`). It is gone when the player leaves the game and comes back. On a board it grows with every number that the player finds, and the Givens do not count.
 - `weatherFor` decides what falls: what belongs to the pictures of the board, or else snow in winter.
 - The pages of the game without a board have it too (`MenuWeather.svelte`), except messages. A new one needs it, and `isolate` on the element with its background.
 - They are behind everything, stop with the clock, and a player can turn them off (`utils/effects.svelte.ts`).

@@ -1,5 +1,5 @@
 import { setOf, type Symbols, type SymbolSet } from '#lib/rules/symbols.ts';
-import type { ShownCell } from '../ts/types';
+import type { SudokuCell } from '../ts/types';
 import { effects } from './effects.svelte.ts';
 
 /** For the style of an element: a colour, and the one for dark mode */
@@ -91,6 +91,8 @@ export function weatherFor(symbols: Symbols | null): Weather | undefined {
 	);
 }
 
-/** How much lies there the fuller the board is, from 0 to 1. Even a new one has many Givens. */
-export const heightOn = (cells: Pick<ShownCell, 'val'>[]) =>
-	(cells.filter(({ val }) => val).length / cells.length) ** 1.5;
+/** How much lies on a board, from 0 to 1. Every number that the player finds adds the same. */
+export function heightOn(cells: Pick<SudokuCell, 'isFixed' | 'isGiven'>[]): number {
+	const own = cells.filter(({ isGiven }) => !isGiven);
+	return own.filter(({ isFixed }) => isFixed).length / (own.length || 1);
+}

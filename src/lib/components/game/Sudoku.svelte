@@ -33,7 +33,6 @@ The board of the game that the page chose, with everything around it. `level` is
 	const game = getSudokusuContent();
 	const size = $derived(game.size as Size);
 	const cells = $derived([...game.sudoku.values()]);
-	const height = $derived(heightOn(cells));
 
 	let isGuess = $state(false);
 	$effect(() => theme.showMarking(isGuess));
@@ -177,7 +176,7 @@ The board of the game that the page chose, with everything around it. `level` is
 		<Tutorial onComplete={closeTutorial} onSkip={closeTutorial} />
 	{/if}
 
-	<Weather symbols={game.symbols} {height} isStill={game.isPaused && !celebration} />
+	<Weather symbols={game.symbols} isStill={game.isPaused && !celebration} />
 	<GameHeader />
 
 	<RemainingNumbers {highlightedNumber} />
@@ -195,7 +194,7 @@ The board of the game that the page chose, with everything around it. `level` is
 
 	<!-- Sudoku grid -->
 	<div class="relative mx-auto max-w-[500px]">
-		<Heap symbols={game.symbols} {height} isOnBoard />
+		<Heap symbols={game.symbols} onBoard={heightOn(cells)} />
 		<SudokuGrid
 			{size}
 			{cells}
