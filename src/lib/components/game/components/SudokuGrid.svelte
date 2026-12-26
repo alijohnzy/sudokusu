@@ -157,7 +157,7 @@ The board of any game. It shows the cells that it gets and knows no rules.
 					aria-label={getLabel(cell)}
 					aria-selected={cell === selected}
 					aria-invalid={isWrong || undefined}
-					class="cell relative aspect-square touch-manipulation text-lg font-bold {getBorders(
+					class="cell relative aspect-square touch-manipulation place-self-stretch text-lg font-bold {getBorders(
 						cell
 					)} {getBackground(cell)} {isWrong ? 'text-red-500' : 'dark:text-white'}"
 					class:complete={isComplete}

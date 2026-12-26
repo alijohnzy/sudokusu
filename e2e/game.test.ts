@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { emptyCells, knowsTutorial, LINK, startGame, startLevel } from './player';
+import { cells, emptyCells, knowsTutorial, LINK, startGame, startLevel } from './player';
 
 async function expectHighlighted(page: Page, target: Locator) {
 	const highlight = page.locator('[data-highlight]');
@@ -128,4 +128,18 @@ test.describe('with a finger', () => {
 		await tap(border + 6);
 		await expect(pencil).toHaveAttribute('aria-pressed', 'false');
 	});
+});
+
+test('no background shows between the cells', async ({ page }) => {
+	await page.goto('/');
+	await startGame(page, 9);
+	for (const width of [360, 375, 390, 393, 412]) {
+		await page.setViewportSize({ width, height: 844 });
+		const gaps = await cells(page).evaluateAll((all) => {
+			const places = all.map((cell) => cell.getBoundingClientRect());
+			// The next row begins exactly where a cell ends. Browsers count in 1/64 of a pixel.
+			return places.slice(9).filter(({ top }, i) => top - places[i].bottom > 0.01).length;
+		});
+		expect(gaps, `${width} px wide`).toBe(0);
+	}
 });
