@@ -9,12 +9,12 @@ moves then.
 	import { playerLevel } from '#lib/rules/xp.ts';
 	import type { Result } from '../ts/types';
 	import PlayerBadge from './PlayerBadge.svelte';
-	import XpBar from './XpBar.svelte';
+	import ProgressBar from './ProgressBar.svelte';
 
 	let { account, result }: { account: Account; result: Result } = $props();
 
 	const { earned } = $derived(result);
-	const gained = $derived(earned ? earned.result + earned.streak : 0);
+	const gained = $derived(earned ? earned.result + earned.streak + (earned.quests ?? 0) : 0);
 	const now = $derived(playerLevel(account.xp ?? 0));
 	const before = $derived(playerLevel((account.xp ?? 0) - gained));
 	const isUp = $derived(now.level > before.level);
@@ -35,6 +35,10 @@ moves then.
 				<b class="whitespace-nowrap">+{gained} XP</b>
 				{#if isNew}
 					<b class="truncate text-green-700 dark:text-green-400">New Player Level!</b>
+				{:else if earned.quests}
+					<span class="truncate text-sm text-gray-600 dark:text-gray-400">
+						{earned.quests} for quests
+					</span>
 				{:else if earned.streak}
 					<span class="truncate text-sm text-gray-600 dark:text-gray-400">
 						{earned.streak} for your streak
@@ -47,7 +51,12 @@ moves then.
 			{/if}
 		</p>
 		{#key `${gained} ${isNew}`}
-			<XpBar {...shown} from={earned && (isNew ? 0 : before.xp)} />
+			<ProgressBar
+				count={shown.xp}
+				goal={shown.needed}
+				unit="XP"
+				from={earned && (isNew ? 0 : before.xp)}
+			/>
 		{/key}
 	</div>
 </div>

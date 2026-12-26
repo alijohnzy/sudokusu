@@ -57,6 +57,21 @@ export default defineSchema({
 		.index('by_nicknameKey', ['nicknameKey'])
 		.index('by_lastVisit', ['lastVisit'])
 		.index('by_xp', ['xp']),
+	/** What a player did for the quests of one week. Each has one row at most, for the last such week. */
+	quests: defineTable({
+		player: v.id('players'),
+		/** The Monday that it began on */
+		week: v.string(),
+		counts: v.object({
+			bigGames: v.number(),
+			nines: v.number(),
+			symbolGames: v.number(),
+			signs: v.number(),
+			matches: v.number()
+		}),
+		/** The ids of those that have given their XP */
+		done: v.array(v.string())
+	}).index('by_player', ['player']),
 	/** So that a device that was offline finds out. The id says nothing about who it was. */
 	deletedPlayers: defineTable({ player: v.id('players') }).index('by_player', ['player']),
 	/** Each device counts for itself. The game adds them up. */

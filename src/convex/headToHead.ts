@@ -28,13 +28,13 @@ export async function saveRanking(
 
 /**
  * Counts a finished Match for one player. Only their own rows change, so that nobody learns who won
- * before they have seen the end.
+ * before they have seen the end. Returns whether it counts.
  */
 export async function countMatch(
 	ctx: MutationCtx,
 	match: Id<'matches'>,
 	player: Id<'players'>
-): Promise<void> {
+): Promise<boolean> {
 	const ranking = await ctx.db
 		.query('matchRankings')
 		.withIndex('by_match', (q) => q.eq('match', match))
@@ -42,7 +42,7 @@ export async function countMatch(
 	const mine = ranking.find((row) => row.player === player);
 	const known = await ctx.db.get('players', player);
 	// A Match that nobody won counts for nobody
-	if (!mine || !known || !ranking.some(({ hasWon }) => hasWon)) return;
+	if (!mine || !known || !ranking.some(({ hasWon }) => hasWon)) return false;
 
 	const { played, won } = known.matches ?? { played: 0, won: 0 };
 	const matches = { played: played + 1, won: won + Number(mine.hasWon) };
@@ -64,6 +64,7 @@ export async function countMatch(
 		if (row) await ctx.db.patch('headToHeads', row._id, counts);
 		else await ctx.db.insert('headToHeads', { player, opponent, ...counts });
 	}
+	return true;
 }
 
 /** For a deleted account. Returns how many rows it was, and more than `most` need another call. */

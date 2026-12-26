@@ -26,6 +26,16 @@ export const rise: Transition = () => {
 	};
 };
 
+/** Comes down from the edge of the screen, and goes back up. */
+export const drop: Transition = () => {
+	const calm = prefersReducedMotion.current;
+	return {
+		duration: fadeTime(280),
+		easing: cubicOut,
+		css: (t, u) => (calm ? `opacity: ${t}` : `opacity: ${t}; transform: translateY(${u * -24}px)`)
+	};
+};
+
 /** Swells up and is gone. */
 export const burst: Transition = () => {
 	const calm = prefersReducedMotion.current;

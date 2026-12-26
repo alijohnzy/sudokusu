@@ -212,13 +212,20 @@ There are twelve routes for the game, all with `ssr = false`. Everything they sh
 - A month is over when the boards of the next one open, so its ranking is final. The Streak only shows for this month, because it goes on.
 - It looks like a Leaderboard: both use `RankedList.svelte` for the rows and `JoinList.svelte` for the way onto the list.
 
-**The Player Level** (`PlayerLevelPage.svelte`, `src/convex/xp.ts`, `src/lib/rules/xp.ts`) grows with the XP that a signed-in player gets for Daily Levels, and for the first one of every day of a Streak.
+**The Player Level** (`PlayerLevelPage.svelte`, `src/convex/xp.ts`, `src/lib/rules/xp.ts`) grows with the XP that a signed-in player gets for Daily Levels, for the first one of every day of a Streak, and for Quests.
 
 - `players.xp` is the only number that is saved. The Player Level is worked out from it, so another formula changes everyone's at once. It must never go down for a player.
 - `changeXp` runs in the same step as the Result comes or goes, and before that. The XP for a Streak stays when a Result is removed.
 - Players from before there was any XP have none saved. `keepUp` counts them from their Results, 20 at a time.
 - The answer to a saved Result says what it `earned`, for the finish screen. The device keeps the XP in `localStorage` like the Nickname.
 - `PlayerBadge.svelte` shows the Player Level next to a Nickname, wherever the backend sends one. Hidden players have none. A running Match does not show it, because its names are short of room.
+
+**Quests** (`src/lib/rules/quests.ts`, `src/convex/quests.ts`, `ts/quests.svelte.ts`, `QuestList.svelte`, `QuestNews.svelte`) are new every Monday, by UTC. `questsOf` finds them from the week alone, so they are stored nowhere.
+
+- **Changing the lists in `quests.ts` changes the running week too**, and the id of a Quest stays the same forever, because the backend remembers which ones a player has finished.
+- `checkQuests` gives the XP. It has to run after everything that can count is saved: a Daily Level, new statistics, and the end of a Match that a player has seen. A Quest that is done stays done.
+- What a player did on Daily Levels comes from the Results. Everything else is counted in the table `quests`, with one row for each player that starts again every week. The game says these counts itself, so nothing but Quests may depend on them.
+- `player.quests` is live while a player is signed in. `news` has what was finished and not shown yet, for the finish screens.
 
 **Matches** (`src/lib/rules/match.ts`) follow [the spec](https://github.com/alijohnzy/sudokusu/issues/78), which opened them in three parts.
 

@@ -26,7 +26,9 @@ export const current = (page: Page, name = '') =>
 /** The final ranking, and who won */
 export const ranking = (page: Page) => page.getByRole('region', { name: 'Final ranking' });
 export const headline = (page: Page) => ranking(page).getByRole('heading');
-export const news = (page: Page) => page.getByRole('main').getByRole('status');
+/** What just happened. The other status at the end of a Match has the finished quests. */
+export const news = (page: Page) =>
+	page.getByRole('main').getByRole('status').and(page.locator('p'));
 export const key = (page: Page, number: number) => page.locator(`[data-numpad="${number}"]`);
 export const marksKey = (page: Page) => page.getByRole('button', { name: /^Marks/ });
 export const extraMove = (page: Page) =>

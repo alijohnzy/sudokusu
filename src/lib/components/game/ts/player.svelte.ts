@@ -23,6 +23,7 @@ import {
 	type Entry
 } from './indexedDB';
 import { addStatistics } from './statistics';
+import { Quests } from './quests.svelte.ts';
 import { SudokuGame } from './sudoku.svelte';
 import { Sync } from './sync.svelte';
 import {
@@ -59,6 +60,7 @@ export class Player {
 	sync = new Sync(this);
 	daily = new Daily();
 	matches = new Matches();
+	quests = new Quests();
 	/** The statistics of every device of the player together */
 	totals = $derived(
 		this.sync.otherDevices.reduce((sum, there) => addStatistics(sum, there), this.statistics)

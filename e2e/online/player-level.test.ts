@@ -94,7 +94,7 @@ test('XP needs an account, and what somebody played today counts after signing i
 	await expect(ownRow(page)).toBeVisible();
 	await expect(finishScreen(page)).not.toContainText('XP');
 	await press(page, 'Home');
-	await expect(card(page)).toContainText('Sign in to earn XP with Daily Levels.');
+	await expect(card(page)).toContainText('Sign in for XP and weekly quests.');
 	await card(page).click();
 	await own(page).getByRole('button', { name: 'Sign in' }).click();
 	await page.getByLabel('Test player').fill(newName());
@@ -126,7 +126,7 @@ test('another player on the same device starts from nothing', async ({ page }) =
 	await expect(card(page)).toContainText('Player Level 5');
 	await page.getByRole('button', { name: /^Account/ }).click();
 	await press(page, 'Sign out');
-	await expect(card(page)).toContainText('Sign in to earn XP');
+	await expect(card(page)).toContainText('Sign in for XP');
 	await signIn(page);
 	await press(page, 'Stay hidden');
 	await expect(card(page)).toContainText('0 of 75 XP');

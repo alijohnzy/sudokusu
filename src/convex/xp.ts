@@ -51,12 +51,22 @@ export async function countOldPlayers(ctx: MutationCtx): Promise<boolean> {
 	return old.length === BATCH;
 }
 
-async function countPast(ctx: QueryCtx, player: Id<'players'>): Promise<number> {
+const countPast = async (ctx: QueryCtx, player: Id<'players'>) =>
+	xpOfPast(await readDailyResults(ctx, player));
+
+/** From the first of these days until the day before the other one, or all there are */
+export async function readDailyResults(
+	ctx: QueryCtx,
+	player: Id<'players'>,
+	from = '',
+	// Comes after every digit
+	until = ':'
+) {
 	const results = await ctx.db
 		.query('results')
 		.withIndex('by_player_level', (q) =>
-			q.eq('player', player).gte('level', '/daily/').lt('level', '/daily0')
+			q.eq('player', player).gte('level', `/daily/${from}`).lt('level', `/daily/${until}`)
 		)
 		.collect();
-	return xpOfPast(results.map(({ level, mistakes }) => ({ ...readDaily(level)!, mistakes })));
+	return results.map(({ level, mistakes }) => ({ ...readDaily(level)!, mistakes }));
 }

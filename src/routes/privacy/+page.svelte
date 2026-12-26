@@ -56,6 +56,7 @@ date at the end too. A site with a backend says more, see src/env.ts.
 			<li>the number of your Google account, and when you signed in</li>
 			<li>your Nickname, or that you stay hidden</li>
 			<li>your results with time and mistakes, your Points, your streak and your XP</li>
+			<li>what you did for the quests of the last week you played in</li>
 			<li>the Levels you have started, and what you entered</li>
 			<li>your statistics, Collection and playing time on each device, under a random number</li>
 			<li>the month in which you last opened the game</li>

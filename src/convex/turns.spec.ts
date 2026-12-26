@@ -845,7 +845,7 @@ describe('the end', () => {
 	});
 
 	test('counts for a player once they have seen it', async () => {
-		const { enter, board, leave, current, watch, counted, players, code } = await start(3);
+		const { backend, enter, board, leave, current, watch, counted, players, code } = await start(3);
 		await enter();
 		const first = await current();
 		await leave(first);
@@ -862,6 +862,9 @@ describe('the end', () => {
 		for (const player of [0, 1, 2]) expect(await counted(player)).toEqual({ against: [] });
 		await watch(next);
 		await watch(next);
+		// Also for a quest
+		const quests = await backend.run((ctx) => ctx.db.query('quests').collect());
+		expect(quests).toMatchObject([{ player: players[next].id, counts: { matches: 1 } }]);
 		expect(await counted(next)).toEqual({
 			played: 1,
 			won: 0,

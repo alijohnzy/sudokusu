@@ -17,6 +17,10 @@
 	});
 
 	$effect(() => {
+		if (account) return player.quests.follow(account);
+	});
+
+	$effect(() => {
 		if (account?.isSignedIn && hasMatches()) return player.matches.countWaiting(account);
 	});
 	/** Such as "(2) ", so that a player also sees it from another tab */

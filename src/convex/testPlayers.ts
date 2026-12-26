@@ -7,8 +7,10 @@ import { env, internalMutation, mutation } from './_generated/server';
 import { makeBoard } from '../lib/rules/board.ts';
 import { addDays, dayOf } from '../lib/rules/daily.ts';
 import { LEVEL_SIZES } from '../lib/rules/level.ts';
+import { weekOf } from '../lib/rules/quests.ts';
 import { LIFETIMES } from './auth';
 import { addPlayer } from './players';
+import { forgetQuests } from './quests';
 import { stopTimer } from './turns';
 
 const settings = {
@@ -93,6 +95,31 @@ export const setXp = mutation({
 			.withIndex('by_name', (q) => q.eq('name', name))
 			.unique();
 		await ctx.db.patch('players', known!.player, { xp });
+		return null;
+	}
+});
+
+/**
+ * As if this player had done enough this week for every quest that is only counted, whichever ones there
+ * are. The next game finishes them. `done` are the ones that are finished already.
+ */
+export const almostFinishQuests = mutation({
+	args: { name: v.string(), done: v.optional(v.array(v.string())) },
+	returns: v.null(),
+	handler: async (ctx, { name, done = [] }) => {
+		if (env.TEST_PLAYERS !== 'yes') throw new ConvexError('NO_TEST_PLAYERS');
+		const known = await ctx.db
+			.query('testPlayers')
+			.withIndex('by_name', (q) => q.eq('name', name))
+			.unique();
+		const { player } = known!;
+		await forgetQuests(ctx, player);
+		await ctx.db.insert('quests', {
+			player,
+			week: weekOf(dayOf(Date.now())),
+			counts: { bigGames: 1000, nines: 1000, symbolGames: 1000, signs: 1000, matches: 0 },
+			done
+		});
 		return null;
 	}
 });
