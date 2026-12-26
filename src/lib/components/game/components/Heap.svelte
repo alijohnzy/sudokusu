@@ -35,13 +35,13 @@ The snow or the leaves on a board, or at the bottom of the screen. Nothing lies 
 	let board = $state<HTMLElement>();
 	/** What breaks off at both ends while there is too much on the board */
 	let edges = $state.raw<Edge[]>([]);
-	let slides = untrack(() => onBoard?.slides ?? 0);
+	let hasFallen = untrack(() => onBoard?.hasFallen);
 	// Before the page changes, to see what lies there now
 	$effect.pre(() => {
-		const now = onBoard?.slides ?? 0;
+		const now = onBoard?.hasFallen;
 		untrack(() => {
-			if (now > slides && board && !prefersReducedMotion.current) edges = breakOff(board);
-			slides = now;
+			if (now && !hasFallen && board && !prefersReducedMotion.current) edges = breakOff(board);
+			hasFallen = now;
 		});
 	});
 

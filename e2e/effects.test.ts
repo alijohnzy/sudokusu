@@ -16,9 +16,9 @@ import {
 	watchMovement
 } from './player';
 
-/** A 6×6 where the ninth number is too much for the snow on the board */
-const LINK = '/classic/6x6/118PLxH3KPauNSOLaG';
-const SOLUTION = '512364643512236145451236124653365421';
+/** An 8×8 where the 15th number is too much for the snow on the board, and the 20th is the last */
+const LINK = '/classic/8x8/11Cj7XxOTZ9TGfIA0gZ89rpQP0iW0Bx7OO5i';
+const SOLUTION = '8132467564751283761453282853714612468537358764124368275157213864';
 
 const flakes = (page: Page) => page.locator('[data-weather] > span');
 const heap = (page: Page, place: 'board' | 'screen') => page.locator(`[data-heap="${place}"]`);
@@ -43,7 +43,7 @@ const picks = (page: Page, symbols: string) =>
 async function startLink(page: Page) {
 	await page.goto(LINK);
 	await start(page).click();
-	await expect(cells(page)).toHaveCount(36);
+	await expect(cells(page)).toHaveCount(64);
 	await cells(page).first().click({ trial: true });
 }
 /** Enters the next numbers of that board, from the top. Combos add more. */
@@ -52,7 +52,7 @@ async function enter(page: Page, count: number) {
 		const cell = (await emptyCells(page).first().getAttribute('data-cell'))!;
 		const [x, y] = cell.split('-').map(Number);
 		await clickNow(page, `[data-cell="${cell}"]`);
-		await page.keyboard.press(SOLUTION[6 * (y - 1) + x - 1]);
+		await page.keyboard.press(SOLUTION[8 * (y - 1) + x - 1]);
 	}
 }
 
@@ -115,12 +115,14 @@ test('snow builds up on a board from nothing, with every number of the player', 
 	await expect.poll(() => hidden(page, 'board')).toBe(0);
 });
 
-test('too much snow falls off the edges of a board, and builds up again', async ({ page }) => {
+test('too much snow falls off the edges of a large board once, and builds up again', async ({
+	page
+}) => {
 	await openOn(page, '2026-12-24');
 	await startLink(page);
 	const falling = page.locator('[data-avalanche]');
-	await enter(page, 8);
-	await expect.poll(() => hidden(page, 'board')).toBeLessThan(4);
+	await enter(page, 14);
+	await expect.poll(() => hidden(page, 'board')).toBeLessThan(2);
 	await expect(falling).toHaveCount(0);
 
 	await enter(page, 1);
@@ -128,7 +130,7 @@ test('too much snow falls off the edges of a board, and builds up again', async 
 	await expect(falling).toHaveCount(0);
 	expect(await hidden(page, 'board')).toBeGreaterThan(8);
 
-	await enter(page, 3);
+	await enter(page, 5);
 	await expect(finishScreen(page)).toBeVisible();
 	await expect.poll(() => hidden(page, 'board')).toBe(0);
 	await expect(falling).toHaveCount(0);
@@ -193,7 +195,7 @@ test('snow lies still for players who asked for less motion', async ({ page }) =
 	await startLink(page);
 	await expect(heap(page, 'board')).toBeAttached();
 	await expect(flakes(page).first()).toBeHidden();
-	await enter(page, 12);
+	await enter(page, 20);
 	await expect(finishScreen(page)).toBeVisible();
 	expect(await moved()).toEqual([]);
 });

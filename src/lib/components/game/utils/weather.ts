@@ -103,28 +103,25 @@ export function weatherFor(symbols: Symbols | null): Weather | undefined {
 	);
 }
 
-/** The edges fall off once for about so many numbers, but not for the first ones */
-const TOO_MUCH = 12;
-/** How much of the height is gone then */
+/** How much of the height is gone when the edges fall off */
 const LOST = 0.6;
 
 /** What lies on a board */
 export interface OnBoard {
 	/** From 0 to 1 */
 	height: number;
-	/** How often there was too much, so that the edges fell off */
-	slides: number;
+	/** Whether there was too much already, so that the edges fell off */
+	hasFallen: boolean;
 }
 
 /**
- * Every number that the player finds adds the same, and a finished board is always full. So a large
- * one loses its edges more often, and the smallest ones never do.
+ * Every number that the player finds adds the same, and a finished board is always full. On 8×8 and
+ * 9×9 the edges fall off once, after two thirds of the game. More often would be nothing special.
  */
 export function heapOn(cells: Pick<SudokuCell, 'isFixed' | 'isGiven'>[]): OnBoard {
 	const own = cells.filter(({ isGiven }) => !isGiven);
-	const found = own.filter(({ isFixed }) => isFixed);
-	const most = Math.max(0, Math.round(own.length / TOO_MUCH) - 1);
-	const all = ((1 + LOST * most) * found.length) / (own.length || 1);
-	const slides = Math.min(most, Math.max(0, Math.floor((all - 1) / LOST) + 1));
-	return { height: all - LOST * slides, slides };
+	const share = own.filter(({ isFixed }) => isFixed).length / (own.length || 1);
+	if (cells.length < 64) return { height: share, hasFallen: false };
+	const all = (1 + LOST) * share;
+	return all < 1 ? { height: all, hasFallen: false } : { height: all - LOST, hasFallen: true };
 }
