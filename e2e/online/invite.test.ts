@@ -373,7 +373,11 @@ test.describe('a quick Match', () => {
 		const [ada, ben] = [await newPlayer(browser, page), await newPlayer(browser)];
 		const path = await createMatch(ada, { 'Time per Turn': '5 minutes' });
 		await joinMatch(ben, path);
+		// Hears of the player first, and then that they are gone
+		await expect(players(page)).toHaveCount(2);
+		await expect(players(page).last()).not.toContainText('Not here');
 		await goAway(page, path, ben.name);
+		await expect(players(page).last()).toContainText('Not here');
 		await press(page, 'Start with 2 players');
 		await expect(page.getByRole('dialog')).toContainText('You need at least one other player.');
 		await ben.page.reload();
