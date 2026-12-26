@@ -28,8 +28,8 @@ export const SYMBOLS = {
 		]
 	},
 	japanese: {
-		name: 'Japanese',
-		text: 'Japanese letters',
+		name: 'Hiragana',
+		text: 'Japanese letters (hiragana)',
 		areLetters: true,
 		signs: ['a', 'i', 'ke', 'ko', 'te', 'he', 'mu', 'ya', 'yo'],
 		// prettier-ignore
@@ -46,6 +46,69 @@ export const SYMBOLS = {
 			['nu', 'me', 'no'],
 			['ne', 're', 'wa'],
 			['ru', 'ro']
+		]
+	},
+	katakana: {
+		name: 'Katakana',
+		text: 'Japanese letters (katakana)',
+		areLetters: true,
+		signs: ['a', 'i', 'ka', 'ki', 'sa', 'to', 'ne', 'mi', 'mo'],
+		// The same sounds as in hiragana, in the same order
+		// prettier-ignore
+		alphabet: [
+			'a', 'i', 'u', 'e', 'o', 'ka', 'ki', 'ku', 'ke', 'ko', 'sa', 'shi', 'su', 'se', 'so',
+			'ta', 'chi', 'tsu', 'te', 'to', 'na', 'ni', 'nu', 'ne', 'no', 'ha', 'hi', 'fu', 'he', 'ho',
+			'ma', 'mi', 'mu', 'me', 'mo', 'ya', 'yu', 'yo', 'ra', 'ri', 'ru', 're', 'ro', 'wa', 'wo', 'n'
+		],
+		twins: [
+			['shi', 'tsu', 'so', 'n', 'no'],
+			['so', 'ri'],
+			['u', 'wa', 'fu', 'wo', 'ra'],
+			['ku', 'ke', 'ta'],
+			['ko', 'yu', 'yo', 'ro'],
+			['e', 'ni', 'yu'],
+			['chi', 'te', 'na'],
+			['su', 'nu', 'me'],
+			['ru', 're'],
+			['a', 'ma'],
+			['o', 'ho'],
+			['se', 'ya']
+		]
+	},
+	/**
+	 * Chinese has no alphabet, so these are 30 simple words that are written the same in China, Taiwan and
+	 * Hong Kong. The names are in pinyin. There are no numbers, because they would stand for others.
+	 */
+	chinese: {
+		name: 'Chinese',
+		text: 'Chinese characters',
+		areLetters: true,
+		signs: ['rén', 'shān', 'shuǐ', 'rì', 'xīn', 'nǚ', 'zhōng', 'huā', 'zhú'],
+		// prettier-ignore
+		alphabet: [
+			'rén', 'dà', 'xiǎo', 'shān', 'shuǐ', 'huǒ', 'mù', 'tǔ', 'rì', 'yuè',
+			'tiān', 'tián', 'yǔ', 'shí', 'kǒu', 'shǒu', 'xīn', 'nǚ', 'zǐ', 'niú',
+			'yáng', 'mǐ', 'zhú', 'huā', 'chá', 'zhōng', 'wáng', 'hǎo', 'shàng', 'xià'
+		],
+		// prettier-ignore
+		meanings: [
+			'person', 'big', 'small', 'mountain', 'water', 'fire', 'tree', 'earth', 'sun', 'moon',
+			'sky', 'field', 'rain', 'stone', 'mouth', 'hand', 'heart', 'woman', 'child', 'cow',
+			'sheep', 'rice', 'bamboo', 'flower', 'tea', 'middle', 'king', 'good', 'up', 'down'
+		],
+		twins: [
+			['rén', 'dà', 'huǒ', 'tiān'],
+			['tiān', 'tián'],
+			['mù', 'mǐ', 'shuǐ'],
+			['xiǎo', 'shuǐ'],
+			['tǔ', 'wáng', 'shàng'],
+			['shàng', 'xià'],
+			['rì', 'tián', 'kǒu', 'yuè'],
+			['rì', 'shí'],
+			['tián', 'yǔ'],
+			['niú', 'shǒu', 'yáng', 'zhōng', 'zǐ'],
+			['nǚ', 'hǎo'],
+			['huā', 'chá']
 		]
 	},
 	korean: {
@@ -125,6 +188,32 @@ export const SYMBOLS = {
 			['ghost', 'grave'],
 			['candy', 'bone'],
 			['potion', 'candy corn']
+		]
+	},
+	lunar: {
+		name: 'Chinese New Year',
+		text: 'pictures of Chinese New Year',
+		signs: [
+			'lantern',
+			'dragon',
+			'envelope',
+			'firecracker',
+			'fan',
+			'tangerine',
+			'dumpling',
+			'blossom',
+			'drum'
+		],
+		// prettier-ignore
+		alphabet: [
+			'lantern', 'dragon', 'envelope', 'firecracker', 'fan', 'tangerine', 'dumpling', 'blossom', 'drum', 'goat',
+			'fish', 'coin', 'ingot', 'teapot', 'gong', 'knot', 'bamboo', 'firework', 'bowl', 'pagoda'
+		],
+		twins: [
+			['tangerine', 'bowl'],
+			['lantern', 'knot'],
+			['coin', 'gong'],
+			['firecracker', 'pagoda']
 		]
 	},
 	animals: {
@@ -222,6 +311,8 @@ interface SetOfSymbols {
 	areLetters?: true;
 	signs: readonly string[];
 	alphabet: readonly string[];
+	/** For letters that are words: what they mean, in the order of the alphabet */
+	meanings?: readonly string[];
 	twins: readonly (readonly string[])[];
 	/** The one that a player needs to begin games with these. Missing when everyone can. */
 	playerLevel?: number;
@@ -321,6 +412,13 @@ export function nameOf(symbols: Symbols | null, number: number): string {
 /** How to read a letter, for players who do not know it. Null for everything else. */
 export const readingOf = (symbols: Symbols | null, number: number): string | null =>
 	symbols && 'areLetters' in SYMBOLS[setOf(symbols)] ? nameOf(symbols, number).toLowerCase() : null;
+
+/** What a letter means that is a word of its own, or null */
+export function meaningOf(symbols: Symbols | null, number: number): string | null {
+	if (!symbols) return null;
+	const { alphabet, meanings }: SetOfSymbols = SYMBOLS[setOf(symbols)];
+	return meanings?.[alphabet.indexOf(nameOf(symbols, number))] ?? null;
+}
 
 /** For the end of a sentence about a board, such as " with Greek letters" */
 export const inSymbols = (symbols: Symbols | null) =>

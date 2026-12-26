@@ -4,8 +4,10 @@ import {
 	emptyCells,
 	finishGame,
 	finishScreen,
+	foundIn,
 	knowsTutorial,
 	LINK,
+	openCollection,
 	paused,
 	press,
 	solve,
@@ -29,7 +31,7 @@ const names = (page: Page) =>
 
 async function choose(page: Page, name: string) {
 	await row(page).click();
-	await symbolsWindow(page).getByRole('button', { name }).click();
+	await symbolsWindow(page).getByRole('button', { name, exact: true }).click();
 	await press(page, 'Done');
 	await expect(row(page)).toHaveText(new RegExp(`Symbols: ${name}`));
 }
@@ -44,7 +46,7 @@ test('new games have the Symbols that the player picked', async ({ page }) => {
 		'aria-pressed',
 		'true'
 	);
-	await expect(symbolsWindow(page).locator('svg')).toHaveCount(6 * 9);
+	await expect(symbolsWindow(page).locator('svg')).toHaveCount(9 * 9);
 	await press(page, 'Done');
 	await choose(page, 'Greek');
 
@@ -82,7 +84,7 @@ test('everyone gets the letters that a shared board has drawn', async ({
 	if (browserName === 'chromium')
 		await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
 	await page.goto('/');
-	await choose(page, 'Japanese');
+	await choose(page, 'Hiragana');
 	await startGame(page);
 	const letters = await names(page);
 	await press(page, 'Pause');
@@ -91,13 +93,31 @@ test('everyone gets the letters that a shared board has drawn', async ({
 
 	const friend = await (await browser.newContext()).newPage();
 	await friend.goto(page.url());
-	await expect(friend.getByText('It has Japanese letters in place of numbers.')).toBeVisible();
+	await expect(
+		friend.getByText('It has Japanese letters (hiragana) in place of numbers.')
+	).toBeVisible();
 	await startLevel(friend);
 	expect(await names(friend)).toEqual(letters);
 	await finishGame(friend);
 	await press(friend, 'Replay');
 	await expect(cells(friend)).toHaveCount(16);
 	expect(await names(friend)).toEqual(letters);
+});
+
+test('the keys say what a Chinese word means', async ({ page }) => {
+	await page.goto('/');
+	await choose(page, 'Chinese');
+	await startGame(page, 9);
+	const words = (await names(page)).map((name) => name.split(', '));
+	expect(words).toHaveLength(9);
+	await expect(keys(page)).toHaveText(
+		words.map(([word, meaning]) => new RegExp(`\\(${word}\\)\\s*${meaning}\\s*\\d`))
+	);
+
+	await page.goBack();
+	await openCollection(page);
+	const [[word, meaning]] = words;
+	await expect(foundIn(page).filter({ hasText: `(${word}) ${meaning}` })).toHaveCount(1);
 });
 
 test('a saved game with Symbols that only a newer version knows opens in numbers', async ({
@@ -189,15 +209,15 @@ test('statistics are separate for each set, once there is a finished game with i
 	await expect(sets).toBeHidden();
 	await press(page, 'Close');
 
-	await choose(page, 'Japanese');
+	await choose(page, 'Hiragana');
 	await startGame(page);
 	await finishGame(page);
 	await expect(finishScreen(page)).toContainText(/Games Won ?1/);
 	await press(page, 'Home');
 	await won('4×4');
 	await expect(statistics(page, 'Games Won')).toHaveText('0');
-	await expect(sets.getByRole('button')).toHaveText(['Numbers', 'Japanese']);
-	await sets.getByRole('button', { name: 'Japanese' }).click();
+	await expect(sets.getByRole('button')).toHaveText(['Numbers', 'Hiragana']);
+	await sets.getByRole('button', { name: 'Hiragana' }).click();
 	await expect(statistics(page, 'Games Won')).toHaveText('1');
 	await page.getByRole('dialog').getByRole('button', { name: '2×2' }).click();
 	await expect(sets).toBeHidden();

@@ -7,6 +7,9 @@ const colour = (day: string, night: string) => `--day: ${day}; --night: ${night}
 
 const CIRCLE = 'M12 0a12 12 0 0 1 0 24a12 12 0 0 1 0-24z';
 const LEAF = 'M12 0C19 5 20.5 12 13 19L14 24H11L11.6 19C3.5 12 5 5 12 0z';
+/** Of a plum tree */
+const PETAL =
+	'M12 24C8 21 3 15.5 3 9.5C3 4 6.4 1 9.6 1C11 1 12 2.4 12 3.4C12 2.4 13 1 14.4 1C17.6 1 21 4 21 9.5C21 15.5 16 21 12 24z';
 
 const LEAVES = [
 	colour('#ea580c', '#c2410c'),
@@ -14,8 +17,14 @@ const LEAVES = [
 	colour('#b45309', '#7c2d12')
 ];
 
-/** Leaves on a mound. Always the same ones, because this is a drawing. */
-function heapOfLeaves(width: number, height: number) {
+const PETALS = [
+	colour('#f472b6', '#be185d'),
+	colour('#fbcfe8', '#9d174d'),
+	colour('#f9a8d4', '#831843')
+];
+
+/** Leaves or petals on a mound. Always the same ones, because this is a drawing. */
+function heapOf(colours: string[], width: number, height: number, length: number, wide: number) {
 	const parts = [];
 	for (let i = 0; i < 34; i++) {
 		const x = (i * 89) % width;
@@ -25,20 +34,21 @@ function heapOfLeaves(width: number, height: number) {
 		// The ones at the edges are there twice, so that the next piece goes on without a seam
 		for (const at of [x - width, x, x + width])
 			if (at > -10 && at < width + 10)
-				parts.push({ d: leafAt(at, y, turn), colour: LEAVES[i % 3] });
+				parts.push({ d: leafAt(at, y, turn, length, wide), colour: colours[i % 3] });
 	}
 	return [
-		{ d: `M0 10Q${width / 4} 4 ${width / 2} 10T${width} 10V${height}H0z`, colour: LEAVES[2] },
+		{ d: `M0 10Q${width / 4} 4 ${width / 2} 10T${width} 10V${height}H0z`, colour: colours[2] },
 		...parts
 	];
 }
 
-/** A leaf 18 pixels long, turned around its middle */
-function leafAt(x: number, y: number, turn: number): string {
+/** A leaf of this length and half this width, turned around its middle, all in pixels */
+function leafAt(x: number, y: number, turn: number, length: number, wide: number): string {
 	const [cos, sin] = [Math.cos((turn * Math.PI) / 180), Math.sin((turn * Math.PI) / 180)];
 	const at = (dx: number, dy: number) =>
 		`${(x + dx * cos - dy * sin).toFixed(1)} ${(y + dx * sin + dy * cos).toFixed(1)}`;
-	return `M${at(0, -9)}C${at(6, -4)} ${at(6, 3)} ${at(0, 9)}C${at(-6, 3)} ${at(-6, -4)} ${at(0, -9)}z`;
+	const [end, low, high] = [length / 2, length / 6, -length / 4.5];
+	return `M${at(0, -end)}C${at(wide, high)} ${at(wide, low)} ${at(0, end)}C${at(-wide, low)} ${at(-wide, high)} ${at(0, -end)}z`;
 }
 
 export interface Weather {
@@ -90,17 +100,24 @@ const WEATHER: Partial<Record<SymbolSet, Weather>> = {
 		colours: LEAVES,
 		width: 14,
 		turn: 80,
-		heap: { width: 190, height: 32, parts: heapOfLeaves(190, 32) },
+		heap: { width: 190, height: 32, parts: heapOf(LEAVES, 190, 32, 18, 6) },
 		crumb: { d: LEAF, width: 15, colours: LEAVES }
+	},
+	lunar: {
+		piece: PETAL,
+		colours: PETALS,
+		width: 11,
+		turn: 120,
+		heap: { width: 190, height: 32, parts: heapOf(PETALS, 190, 32, 13, 7) },
+		crumb: { d: PETAL, width: 11, colours: PETALS }
 	}
 };
 
-/** What belongs to the pictures of a board, or else snow in winter. Nothing for a player who turned it off. */
+/** What belongs to the pictures of a board, or else what falls everywhere. Nothing for a player who turned it off. */
 export function weatherFor(symbols: Symbols | null): Weather | undefined {
 	if (!effects.isOn) return;
-	return (
-		(symbols && WEATHER[setOf(symbols)]) ?? (effects.isSnowTime ? WEATHER.christmas : undefined)
-	);
+	const { everywhere } = effects;
+	return (symbols && WEATHER[setOf(symbols)]) ?? (everywhere ? WEATHER[everywhere] : undefined);
 }
 
 /** How much of the height is gone when the edges fall off */

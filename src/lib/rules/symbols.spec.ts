@@ -6,6 +6,7 @@ import {
 	isSymbols,
 	isSymbolSet,
 	joinSymbols,
+	meaningOf,
 	nameOf,
 	readingOf,
 	setOf,
@@ -35,10 +36,13 @@ describe('Symbols', () => {
 		expect(names).toEqual([
 			'greek: Gamma, Delta, Theta, Xi, Pi, Sigma, Phi, Psi, Omega',
 			'japanese: a, i, ke, ko, te, he, mu, ya, yo',
+			'katakana: a, i, ka, ki, sa, to, ne, mi, mo',
+			'chinese: rén, shān, shuǐ, rì, xīn, nǚ, zhōng, huā, zhú',
 			'korean: g, n, d, m, b, s, h, a, o',
 			'shapes: ring, triangle, plus, heart, bolt, square, star, moon, hourglass',
 			'christmas: tree, candy cane, gift, snowflake, star, stocking, candle, bauble, gingerbread',
 			'halloween: pumpkin, bat, hat, candy, moon, spider, ghost, cat, skull',
+			'lunar: lantern, dragon, envelope, firecracker, fan, tangerine, dumpling, blossom, drum',
 			'animals: rabbit, pig, frog, elephant, chick, snail, bee, turtle, butterfly',
 			'food: apple, banana, cherries, carrot, pizza, ice cream, egg, watermelon, burger',
 			'space: rocket, planet, moon, sun, star, ufo, alien, astronaut, telescope',
@@ -55,6 +59,18 @@ describe('Symbols', () => {
 		);
 	});
 
+	it('have the same sounds in katakana as in hiragana', () => {
+		expect(SYMBOLS.katakana.alphabet).toEqual(SYMBOLS.japanese.alphabet);
+	});
+
+	it('have Chinese words, each with a meaning', () => {
+		const { alphabet, meanings } = SYMBOLS.chinese;
+		expect(alphabet.map((name, i) => `${name} ${meanings[i]}`).join(', ')).toBe(
+			'rén person, dà big, xiǎo small, shān mountain, shuǐ water, huǒ fire, mù tree, tǔ earth, rì sun, yuè moon, tiān sky, tián field, yǔ rain, shí stone, kǒu mouth, shǒu hand, xīn heart, nǚ woman, zǐ child, niú cow, yáng sheep, mǐ rice, zhú bamboo, huā flower, chá tea, zhōng middle, wáng king, hǎo good, shàng up, xià down'
+		);
+		expect(meanings).toHaveLength(alphabet.length);
+	});
+
 	it('have a Korean alphabet with the consonants first', () => {
 		expect(SYMBOLS.korean.alphabet.join(' ')).toBe(
 			'g n d r m b s ng j ch k t p h a ya eo yeo o yo u yu eu i'
@@ -66,6 +82,7 @@ describe('Symbols', () => {
 			'shapes',
 			'christmas',
 			'halloween',
+			'lunar',
 			'animals',
 			'food',
 			'space',
@@ -80,6 +97,9 @@ describe('Symbols', () => {
 		);
 		expect(SYMBOLS.halloween.alphabet.slice(9).join(', ')).toBe(
 			'broom, cauldron, web, owl, eye, bone, coffin, grave, potion, mummy, candy corn'
+		);
+		expect(SYMBOLS.lunar.alphabet.slice(9).join(', ')).toBe(
+			'goat, fish, coin, ingot, teapot, gong, knot, bamboo, firework, bowl, pagoda'
 		);
 		expect(SYMBOLS.animals.alphabet.slice(9).join(', ')).toBe(
 			'fox, cat, dog, bear, lion, mouse, snake, ladybird, sheep, panda, hedgehog'
@@ -190,6 +210,21 @@ describe('drawn letters', () => {
 				['j', 'ch']
 			])
 				expect(twins.every((name) => korean.includes(name))).toBe(false);
+			const katakana = namesOn(drawSymbols('katakana', 9)!, 9);
+			for (const twins of [
+				['shi', 'tsu', 'so', 'n'],
+				['ku', 'ke', 'ta'],
+				['u', 'wa', 'fu', 'ra']
+			])
+				expect(twins.filter((name) => katakana.includes(name)).length).toBeLessThan(2);
+			const chinese = namesOn(drawSymbols('chinese', 9)!, 9);
+			for (const twins of [
+				['tǔ', 'wáng', 'shàng'],
+				['rì', 'tián', 'kǒu'],
+				// They sound almost the same
+				['tiān', 'tián']
+			])
+				expect(twins.filter((name) => chinese.includes(name)).length).toBeLessThan(2);
 			const shapes = namesOn(drawSymbols('shapes', 9)!, 9);
 			expect(shapes.includes('diamond') && shapes.includes('drop')).toBe(false);
 		}
@@ -248,6 +283,16 @@ describe('drawn letters', () => {
 		expect(readingOf('greek', 1)).toBe('gamma');
 		expect([readingOf('christmas-012J', 1), readingOf(null, 1)]).toEqual([null, null]);
 	});
+
+	it('say what a word means, and other letters mean nothing', () => {
+		expect([readingOf('chinese-03Bs', 2), meaningOf('chinese-03BS', 2)]).toEqual([
+			'shān',
+			'mountain'
+		]);
+		expect(meaningOf('chinese', 9)).toBe('bamboo');
+		for (const symbols of ['japanese-0AXj', 'christmas', null] as const)
+			expect(meaningOf(symbols, 1)).toBeNull();
+	});
 });
 
 describe('the letters and pictures one by one', () => {
@@ -258,7 +303,7 @@ describe('the letters and pictures one by one', () => {
 		expect(signsOf('japanese').slice(-2)).toEqual(['japanese-i', 'japanese-j']);
 		expect(names(signsOf('korean')).slice(0, 3)).toEqual(['g', 'n', 'd']);
 		expect(names(signsOf('christmas'))).toEqual([...SYMBOLS.christmas.alphabet]);
-		expect(SIGNS).toHaveLength(24 + 46 + 24 + 7 * 20);
+		expect(SIGNS).toHaveLength(24 + 2 * 46 + 30 + 24 + 8 * 20);
 		expect(new Set(SIGNS).size).toBe(SIGNS.length);
 	});
 

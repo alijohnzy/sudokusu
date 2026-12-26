@@ -1,16 +1,16 @@
 import { localDayOf } from '#lib/rules/daily.ts';
-import { isSnowTime } from '#lib/rules/holidays.ts';
+import { fallingOn } from '#lib/rules/holidays.ts';
 import { watchTime } from './day.svelte.ts';
 
 const KEY = 'effects';
 
-/** The snow and the leaves. Everything else that moves says something about the game. */
+/** The snow, the leaves and the petals. Everything else that moves says something about the game. */
 class Effects {
 	isOn = $state(localStorage.getItem(KEY) !== 'off');
-	/** Whether it snows everywhere */
-	isSnowTime = $derived.by(() => {
+	/** What falls everywhere now, by the pictures that it belongs to */
+	everywhere = $derived.by(() => {
 		watchTime();
-		return isSnowTime(localDayOf(Date.now()));
+		return fallingOn(localDayOf(Date.now()));
 	});
 
 	toggle() {

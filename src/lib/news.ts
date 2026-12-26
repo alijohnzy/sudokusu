@@ -150,6 +150,16 @@ const RELEASES = [
 			'How to play, made new',
 			'Seven short lessons with a board to try things on: Pencil Marks, Hints, Combos and more. You find them at the end of the start page.'
 		]
+	],
+	[
+		[
+			'Katakana and Chinese',
+			'Learn the other Japanese letters, or 30 Chinese words with what they mean. The Japanese letters from before are now called Hiragana. Choose them under "Symbols".'
+		],
+		[
+			'Chinese New Year',
+			'20 new pictures, from lanterns to dragons. Around the holiday, petals fall behind the game.'
+		]
 	]
 ];
 

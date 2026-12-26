@@ -96,15 +96,28 @@ test('leaves fall behind Halloween pictures in winter too', async ({ page }) => 
 
 test('it does not snow in summer, except behind Christmas pictures', async ({ page }) => {
 	await picks(page, 'christmas');
-	await openOn(page, '2027-02-01');
+	await openOn(page, '2027-07-01');
 	await expect(page.locator('[data-weather]')).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Stop the snow' })).toBeHidden();
 	await startGame(page);
 	await expect(flakes(page)).not.toHaveCount(0);
 });
 
+test('petals fall everywhere until Chinese New Year is over', async ({ page }) => {
+	await openOn(page, '2027-02-20');
+	await expect(flakes(page)).not.toHaveCount(0);
+	const petal = await flakes(page).first().locator('path').getAttribute('d');
+	await startGame(page);
+	await expect(cells(page)).toHaveCount(16);
+	await expect(flakes(page).first().locator('path')).toHaveAttribute('d', petal!);
+	await page.goBack();
+	await press(page, 'Stop the petals');
+	await expect(page.locator('[data-weather]')).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Let petals fall' })).toBeVisible();
+});
+
 test('nothing falls behind numbers in summer', async ({ page }) => {
-	await openOn(page, '2027-02-01');
+	await openOn(page, '2027-07-01');
 	await startGame(page);
 	await expect(cells(page)).toHaveCount(16);
 	await expect(page.locator('[data-weather], [data-heap]')).toHaveCount(0);

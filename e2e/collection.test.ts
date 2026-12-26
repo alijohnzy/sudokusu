@@ -25,7 +25,7 @@ test.beforeEach(({ page }) => knowsTutorial(page));
 test('letters stay hidden until they have been on a board', async ({ page }) => {
 	await page.goto('/');
 	await press(page, 'Statistics');
-	await expect(page.getByRole('dialog')).toContainText('0 of 154 letters and pictures found');
+	await expect(page.getByRole('dialog')).toContainText('0 of 250 letters and pictures found');
 	await press(page, 'Close');
 	await openCollection(page, 'Korean');
 	await expect(hiddenIn(page)).toHaveCount(24);

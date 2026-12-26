@@ -213,14 +213,17 @@ and the first three of the Monthly Ranking.
 				class="{card} flex grow-99 items-center justify-between gap-1 px-2.5 py-3"
 				onclick={() => (showSymbols = true)}
 			>
-				<span>
+				<span class="flex-none">
 					Symbols: <b>{chosenSymbols.current ? SYMBOLS[chosenSymbols.current].name : 'Numbers'}</b>
 				</span>
-				<span class="flex items-center gap-2 [--sign-size:1.4rem]" aria-hidden="true">
+				<span class="flex min-w-0 items-center gap-2 [--sign-size:1.4rem]" aria-hidden="true">
 					{#if !suggested && chosenSymbols.current}
-						{#each { length: 4 }, i (i)}
-							<Sign number={i + 1} symbols={chosenSymbols.current} />
-						{/each}
+						<!-- Those without room go to the next line, where nobody sees them -->
+						<span class="flex h-[1.4rem] flex-wrap justify-end gap-2 overflow-hidden">
+							{#each { length: 4 }, i (i)}
+								<Sign number={i + 1} symbols={chosenSymbols.current} />
+							{/each}
+						</span>
 					{/if}
 					›
 				</span>
@@ -290,9 +293,14 @@ and the first three of the Monthly Ranking.
 		<button class="p-2 underline" onclick={() => (isLearning = true)}>How to play</button>
 		<a class="p-2 underline" href={resolve('/about')}>About</a>
 		<a class="p-2 underline" href={resolve('/privacy')}>Privacy</a>
-		{#if effects.isSnowTime}
+		{#if effects.everywhere}
+			{@const isSnow = effects.everywhere === 'christmas'}
 			<button class="p-2 underline" onclick={() => effects.toggle()}>
-				{effects.isOn ? 'Stop the snow' : 'Let it snow'}
+				{#if effects.isOn}
+					Stop the {isSnow ? 'snow' : 'petals'}
+				{:else}
+					{isSnow ? 'Let it snow' : 'Let petals fall'}
+				{/if}
 			</button>
 		{/if}
 	</footer>
