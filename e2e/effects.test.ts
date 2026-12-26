@@ -33,9 +33,7 @@ const picks = (page: Page, symbols: string) =>
 
 test.beforeEach(({ page }) => knowsTutorial(page));
 
-test('it snows behind the menus in winter, and not behind a board with numbers', async ({
-	page
-}) => {
+test('it snows behind the menus and every board in winter', async ({ page }) => {
 	await openOn(page, '2027-01-31');
 	await expect(flakes(page)).not.toHaveCount(0);
 	expect(await isFalling(page)).toBe(true);
@@ -43,8 +41,19 @@ test('it snows behind the menus in winter, and not behind a board with numbers',
 
 	await startGame(page);
 	await expect(cells(page)).toHaveCount(16);
-	await expect(page.locator('[data-weather]')).toHaveCount(0);
-	await expect(heap(page, 'board')).toHaveCount(0);
+	await expect.poll(() => isFalling(page)).toBe(true);
+	await expect(heap(page, 'screen')).toBeAttached();
+	await expect(heap(page, 'board')).toBeAttached();
+});
+
+test('leaves fall behind Halloween pictures in winter too', async ({ page }) => {
+	await openOn(page, '2026-12-01');
+	const snowflake = await flakes(page).first().innerHTML();
+	await picks(page, 'halloween');
+	await page.reload();
+	await startGame(page);
+	await expect(flakes(page)).not.toHaveCount(0);
+	expect(await flakes(page).first().innerHTML()).not.toBe(snowflake);
 });
 
 test('it does not snow in summer, except behind Christmas pictures', async ({ page }) => {
@@ -54,6 +63,13 @@ test('it does not snow in summer, except behind Christmas pictures', async ({ pa
 	await expect(page.getByRole('button', { name: 'Stop the snow' })).toBeHidden();
 	await startGame(page);
 	await expect(flakes(page)).not.toHaveCount(0);
+});
+
+test('nothing falls behind numbers in summer', async ({ page }) => {
+	await openOn(page, '2027-02-01');
+	await startGame(page);
+	await expect(cells(page)).toHaveCount(16);
+	await expect(page.locator('[data-weather], [data-heap]')).toHaveCount(0);
 });
 
 test('snow gathers while the board gets fuller, and stops with the clock', async ({ page }) => {
