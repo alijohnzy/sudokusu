@@ -7,7 +7,7 @@ itself. That only works for one animation of `transform`, and not on an `<svg>`.
 as large as the screen, takes five times as much work.
 -->
 <script lang="ts">
-	import type { SymbolSet } from '#lib/rules/symbols.ts';
+	import type { Symbols } from '#lib/rules/symbols.ts';
 	import { weatherFor } from '../utils/weather';
 	import Heap from './Heap.svelte';
 
@@ -16,7 +16,7 @@ as large as the screen, takes five times as much work.
 		height,
 		isStill = false
 	}: {
-		symbols: SymbolSet | null;
+		symbols: Symbols | null;
 		/** Of what has gathered, from 0 to 1 */
 		height: number;
 		/** Like the clock */

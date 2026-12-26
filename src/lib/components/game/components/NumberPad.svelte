@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Size } from '#lib/rules/board.ts';
-	import { nameOf, type SymbolSet } from '#lib/rules/symbols.ts';
+	import { nameOf, readingOf, type Symbols } from '#lib/rules/symbols.ts';
 	import { isMobile } from '../utils/isMobile.ts';
 	import Sign from './Sign.svelte';
 
@@ -14,7 +14,7 @@
 		onNumberSelect,
 		onToggleGuess
 	}: {
-		symbols: SymbolSet | null;
+		symbols: Symbols | null;
 		size: Size;
 		isGuess?: boolean;
 		highlightedNumber: number | null;
@@ -38,6 +38,7 @@
 >
 	{#each Array.from({ length: size }, (_, i) => i + 1) as number (number)}
 		{@const letter = 'QWERT'[number - 5]}
+		{@const reading = readingOf(symbols, number)}
 		<button
 			data-numpad={number}
 			aria-label={symbols && nameOf(symbols, number)}
@@ -53,9 +54,16 @@
 		>
 			{#if left}
 				{@const count = left(number)}
-				<span class="grid justify-items-center gap-0.5 leading-none [--sign-size:1.5rem]">
+				<span
+					class="grid justify-items-center gap-0.5 leading-none {reading
+						? '[--sign-size:1.25rem]'
+						: '[--sign-size:1.5rem]'}"
+				>
 					<Sign {number} {symbols} />
-					<span class="text-xs font-medium">{count ? `${count} left` : 'done'}</span>
+					{#if reading}<span class="text-[0.6875rem] font-medium">({reading})</span>{/if}
+					<span class="font-medium {reading ? 'text-[0.625rem] opacity-70' : 'text-xs'}">
+						{count ? `${count} left` : 'done'}
+					</span>
 				</span>
 				{#if !isMobile}
 					<span class="absolute inset-x-1.5 top-1 flex text-xs leading-none opacity-50">
@@ -66,6 +74,9 @@
 			{:else if symbols}
 				<span class="grid justify-items-center gap-1 [--sign-size:2rem]">
 					<Sign {number} {symbols} />
+					{#if reading}<span class="text-[0.6875rem] leading-none font-medium">
+							({reading})
+						</span>{/if}
 					{#if !isMobile}
 						<!-- A picture does not say which key it is -->
 						<span class="text-sm leading-none opacity-50">

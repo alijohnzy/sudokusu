@@ -505,8 +505,8 @@ describe('coming back', () => {
 
 describe('playing again', () => {
 	/** Survival with 1 Life, over after the last of them had bad luck */
-	async function finish(count = 3) {
-		const match = await start(count, { kind: 'survival', lives: 1, seconds: 3 * DAY });
+	async function finish(count = 3, change = {}) {
+		const match = await start(count, { kind: 'survival', lives: 1, seconds: 3 * DAY, ...change });
 		while (!(await match.board()).game.winners) await match.enter(false);
 		const again = (player: number) =>
 			match.players[player].mutation(api.matches.playAgain, { code: match.code });
@@ -516,6 +516,19 @@ describe('playing again', () => {
 		};
 		return { ...match, again, next };
 	}
+
+	test('draws other letters of the same alphabet', async () => {
+		const { again, players, code } = await finish(2, { symbols: 'japanese' });
+		const answer = await again(0);
+		const other = answer.code ? answer.code : expect.fail(answer.problem);
+		const settingsOf = async (code: string) => {
+			const shown = await players[0].query(api.matches.show, { code });
+			return shown?.players ? shown.settings : expect.fail('They see nothing');
+		};
+		const [before, after] = [await settingsOf(code), await settingsOf(other)];
+		expect(after).toEqual({ ...before, letters: expect.any(String) });
+		expect(after.letters).not.toBe(before.letters);
+	});
 
 	test('asks everyone, and leads all of them to the same new Match', async () => {
 		const { again, next, players, code, show } = await finish();

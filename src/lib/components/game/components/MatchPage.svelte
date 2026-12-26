@@ -9,6 +9,7 @@ The address of a Match, which is its Invite, the running Match and its end.
 	import { learnMatches } from '#lib/hasMatches.svelte.ts';
 	import { MOST_PLAYERS } from '#lib/rules/match.ts';
 	import { areSettings } from '#lib/rules/matchSettings.ts';
+	import { joinSymbols } from '#lib/rules/symbols.ts';
 	import { LiveMatch } from '../ts/match.svelte.ts';
 	import { Live } from '../utils/live.svelte.ts';
 	import { travel } from '../utils/travel';
@@ -29,7 +30,11 @@ The address of a Match, which is its Invite, the running Match and its end.
 	);
 	const isReachable = $derived(match.isReachable && board.isReachable);
 	const shown = $derived(answer?.settings ? answer : null);
-	const settings = $derived(shown && areSettings(shown.settings) ? shown.settings : null);
+	const settings = $derived(
+		shown && areSettings(shown.settings)
+			? { ...shown.settings, symbols: joinSymbols(shown.settings) }
+			: null
+	);
 
 	$effect(match.follow);
 	// Many players come here from a link, before they have seen the start page

@@ -1,5 +1,5 @@
 import { MOST_PLAYERS, type MatchRules, type MatchSize } from './match.ts';
-import { isSymbolSet, type SymbolSet } from './symbols.ts';
+import { isSymbols, isSymbolSet, joinSymbols, type Symbols, type SymbolSet } from './symbols.ts';
 
 const MINUTE = 60;
 const DAY = 24 * 60 * MINUTE;
@@ -23,10 +23,12 @@ export interface MatchSettings extends MatchRules {
 	kind: MatchKind;
 	/** The time per Turn */
 	seconds: number;
-	/** Null for numbers */
-	symbols: SymbolSet | null;
+	/** Null for numbers. The Creator chooses a set, and the Match draws letters from it. */
+	symbols: Symbols | null;
 	/** Missing in Matches from before there was this choice. They have none. */
 	hasHints?: boolean;
+	/** The ones that this Match has drawn, as the backend saves them. See `joinSymbols`. */
+	letters?: string;
 }
 
 /** For the first Match of a player */
@@ -43,8 +45,9 @@ export const FIRST_SETTINGS: MatchSettings = {
 /** Whether all of this can be chosen, and goes together */
 export function areSettings(settings: {
 	[name in keyof MatchSettings]: unknown;
-}): settings is MatchSettings {
+}): settings is MatchSettings & { symbols: SymbolSet | null; letters?: string } {
 	const { kind, size, lives, hasOpenMarks, seconds, symbols, hasHints = false } = settings;
+	const letters = settings.letters as string | undefined;
 	const isOneOf = (choices: readonly unknown[], choice: unknown) => choices.includes(choice);
 	return (
 		isOneOf(Object.keys(KINDS), kind) &&
@@ -53,7 +56,8 @@ export function areSettings(settings: {
 		isOneOf(TURN_TIMES, seconds) &&
 		typeof hasOpenMarks === 'boolean' &&
 		typeof hasHints === 'boolean' &&
-		(symbols === null || isSymbolSet(symbols))
+		(symbols === null ||
+			(isSymbolSet(symbols) && isSymbols(joinSymbols({ symbols, letters }), size as MatchSize)))
 	);
 }
 

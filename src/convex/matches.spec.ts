@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { FIRST_SETTINGS } from '../lib/rules/matchSettings.ts';
+import { areSettings, FIRST_SETTINGS } from '../lib/rules/matchSettings.ts';
 import { api, internal } from './_generated/api';
 import { join, pass, signIn, startBackend, type Backend, type Player } from './spec.setup';
 
@@ -51,7 +51,7 @@ describe('an Invite', () => {
 
 		const guest = await look(backend, code);
 		expect(guest).toMatchObject({ state: 'invite', me: null, names: ['Ada', 'Ben'] });
-		expect(guest.settings).toEqual({ ...FIRST_SETTINGS, size: 6, symbols: 'greek' });
+		expect(guest.settings).toMatchObject({ ...FIRST_SETTINGS, size: 6, symbols: 'greek' });
 		expect((await look(ben, code)).me).toBe(1);
 		expect(await show(backend, 'AAAAAA')).toBeNull();
 		expect(await enter(ben, 'AAAAAA')).toBe('CLOSED');
@@ -65,6 +65,31 @@ describe('an Invite', () => {
 		expect((await look(players[0], code!)).settings).toEqual(older);
 		const other = await invite(players[0], { hasHints: true });
 		expect((await look(players[0], other)).settings.hasHints).toBe(true);
+	});
+
+	test('has letters of its own, which nobody can choose', async () => {
+		const { players } = await start('Ada', 'Ben');
+		const [ada, ben] = players;
+		const drawn = [];
+		for (let i = 0; i < 5; i++) {
+			const code = await invite(ada, { size: 6, symbols: 'japanese', letters: '012345' });
+			await enter(ben, code);
+			const { settings } = await look(ada, code);
+			expect(areSettings(settings)).toBe(true);
+			expect(settings.letters).toHaveLength(6);
+			expect((await look(ben, code)).settings).toEqual(settings);
+			drawn.push(settings.letters);
+		}
+		expect(new Set(drawn).size).toBeGreaterThan(1);
+
+		const pictures = await invite(ada, { symbols: 'christmas' });
+		expect((await look(ada, pictures)).settings).not.toHaveProperty('letters');
+		for (const broken of [
+			{ symbols: 'japanese-012345678' },
+			{ symbols: 'japanese', letters: '0123' },
+			{ symbols: 'christmas', letters: '012345678' }
+		])
+			await expect(create(ada, broken)).rejects.toThrow('BROKEN');
 	});
 
 	test('needs a Nickname, but looking at it does not', async () => {

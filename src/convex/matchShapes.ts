@@ -16,6 +16,8 @@ export const vSettings = v.object({
 	seconds: v.number(),
 	/** Null for numbers */
 	symbols: orNull(v.string()),
+	/** The ones that the Match has drawn from an alphabet. Older versions of the game show the first nine. */
+	letters: v.optional(v.string()),
 	/** Missing in Matches from before 26 December 2026, and from devices with an older version of the game */
 	hasHints: v.optional(v.boolean())
 });

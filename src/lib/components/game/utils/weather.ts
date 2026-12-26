@@ -1,4 +1,4 @@
-import type { SymbolSet } from '#lib/rules/symbols.ts';
+import { setOf, type Symbols, type SymbolSet } from '#lib/rules/symbols.ts';
 import type { ShownCell } from '../ts/types';
 import { effects } from './effects.svelte.ts';
 
@@ -84,9 +84,11 @@ const WEATHER: Partial<Record<SymbolSet, Weather>> = {
 };
 
 /** What belongs to the pictures of a board, or else snow in winter. Nothing for a player who turned it off. */
-export function weatherFor(symbols: SymbolSet | null): Weather | undefined {
+export function weatherFor(symbols: Symbols | null): Weather | undefined {
 	if (!effects.isOn) return;
-	return (symbols && WEATHER[symbols]) ?? (effects.isSnowTime ? WEATHER.christmas : undefined);
+	return (
+		(symbols && WEATHER[setOf(symbols)]) ?? (effects.isSnowTime ? WEATHER.christmas : undefined)
+	);
 }
 
 /** How much lies there the fuller the board is, from 0 to 1. Even a new one has many Givens. */

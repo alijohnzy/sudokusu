@@ -19,6 +19,9 @@ describe('the settings of a Match', () => {
 		expect(isPossible({ size: 4 })).toBe(false);
 		expect(isPossible({ seconds: 30 })).toBe(false);
 		expect(isPossible({ symbols: 'klingon' })).toBe(false);
+		expect(isPossible({ symbols: 'greek', letters: '012345678' })).toBe(true);
+		expect(isPossible({ symbols: 'greek', letters: '0123' })).toBe(false);
+		expect(isPossible({ symbols: 'greek-012345678' })).toBe(false);
 		expect(isPossible({ hasHints: true })).toBe(true);
 		expect(isPossible({ hasHints: 'yes' })).toBe(false);
 		expect(isPossible({ kind: 'toString' })).toBe(false);

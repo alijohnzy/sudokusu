@@ -4,7 +4,13 @@ import { comboAfter } from '#lib/rules/combo.ts';
 import { endOf, readDaily } from '#lib/rules/daily.ts';
 import type { Level, LevelPath } from '#lib/rules/level.ts';
 import { cutToTenths } from '#lib/rules/result.ts';
-import type { SymbolSet } from '#lib/rules/symbols.ts';
+import {
+	drawSymbols,
+	joinSymbols,
+	splitSymbols,
+	type Symbols,
+	type SymbolSet
+} from '#lib/rules/symbols.ts';
 import { STUCK } from '../utils/stuck.ts';
 import { gameEntry, levelEntry, save, type Entry } from './indexedDB';
 import type { Player } from './player.svelte';
@@ -46,7 +52,7 @@ export class SudokuGame {
 	 */
 	isReplay = $state(false);
 	/** What the board shows. Null for numbers. */
-	symbols: SymbolSet | null = $state(null);
+	symbols: Symbols | null = $state(null);
 	/** In seconds */
 	timeElapsed = $state(0);
 	/** The clock runs only while the game is not paused */
@@ -78,10 +84,10 @@ export class SudokuGame {
 		this.size = size;
 	}
 
-	/** Replaces the normal game with a new one. The clock waits for `resume()`. */
+	/** Replaces the normal game with a new one, which draws its own letters. The clock waits for `resume()`. */
 	newGame(size: Size, symbols: SymbolSet | null = null) {
 		const { givens, solution } = makeBoard(size);
-		this.symbols = symbols;
+		this.symbols = drawSymbols(symbols, size);
 		this.setBoard(size, givens, solution);
 		// Older versions, which may still open offline, replace the board when this is another size
 		localStorage.setItem('gamemode-size', String(size));
@@ -337,7 +343,7 @@ export class SudokuGame {
 	toEntries(): Entry[] {
 		const saved: SavedGame = {
 			size: this.size,
-			...(this.symbols && { symbols: this.symbols }),
+			...(this.symbols && splitSymbols(this.symbols)),
 			mistakes: this.mistakes,
 			autoPause: this.player.autoPause,
 			sudoku: Array.from(this.sudoku.entries()).map(([id, cell]) => [
@@ -394,7 +400,7 @@ export class SudokuGame {
 	load(saved: SavedGame, timeElapsed: number): boolean {
 		try {
 			this.size = saved.size as Size | 0;
-			this.symbols = saved.symbols ?? null;
+			this.symbols = joinSymbols(saved);
 			for (const [, cell] of saved.sudoku) {
 				this.addCell({
 					x: cell.x,

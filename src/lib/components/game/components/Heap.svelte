@@ -3,14 +3,14 @@
 The snow or the leaves at the bottom of the screen, or on the board. The height goes from 0 to 1.
 -->
 <script lang="ts">
-	import type { SymbolSet } from '#lib/rules/symbols.ts';
+	import type { Symbols } from '#lib/rules/symbols.ts';
 	import { weatherFor } from '../utils/weather';
 
 	let {
 		symbols,
 		height,
 		isOnBoard = false
-	}: { symbols: SymbolSet | null; height: number; isOnBoard?: boolean } = $props();
+	}: { symbols: Symbols | null; height: number; isOnBoard?: boolean } = $props();
 
 	const id = $props.id();
 	const heap = $derived(weatherFor(symbols)?.heap);

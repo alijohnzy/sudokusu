@@ -647,6 +647,25 @@ for (const [name, width, height] of [
 	});
 }
 
+test('everyone in a Match has the letters that it has drawn', async ({ browser }) => {
+	const { players } = await startMatch(browser, { Size: '6×6', Symbols: 'Japanese' });
+	const [names, others] = await Promise.all(
+		players.map(({ page }) =>
+			page
+				.locator('[data-numpad]')
+				.evaluateAll((all) => all.map((key) => key.getAttribute('aria-label')!))
+		)
+	);
+	expect(others).toEqual(names);
+	expect(new Set(names).size).toBe(6);
+	const [{ page }] = players;
+	const onBoard = new RegExp(`: (${names.join('|')})\\b`);
+	const given = page.locator('[data-cell]:not([data-empty])').first();
+	await expect(given).toHaveAccessibleName(onBoard);
+	await expect(key(page, 1)).toContainText(`(${names[0]})`);
+	await expect(key(page, 1)).toContainText(/\d left|done/);
+});
+
 test('during a break of all Matches nobody can play', async ({ browser }) => {
 	const { players, path } = await startMatch(browser, {
 		Size: '6×6',

@@ -6,7 +6,7 @@ The board of any game. It shows the cells that it gets and knows no rules.
 	import { untrack } from 'svelte';
 	import { fade } from 'svelte/transition';
 	import { BOX, type Size } from '#lib/rules/board.ts';
-	import { nameOf, type SymbolSet } from '#lib/rules/symbols.ts';
+	import { nameOf, type Symbols } from '#lib/rules/symbols.ts';
 	import { isColourful } from '../symbols/drawings.ts';
 	import type { Glow, Position, ShownCell } from '../ts/types';
 	import { fadeTime } from '../utils/motion';
@@ -30,7 +30,7 @@ The board of any game. It shows the cells that it gets and knows no rules.
 		size: Size;
 		/** In reading order */
 		cells: Cell[];
-		symbols: SymbolSet | null;
+		symbols: Symbols | null;
 		/** Hides the numbers, unless the board is complete */
 		isPaused: boolean;
 		isComplete?: boolean;

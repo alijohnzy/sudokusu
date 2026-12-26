@@ -4,7 +4,7 @@ import type { Size } from '#lib/rules/board.ts';
 import { dayOf, keptSince, readDaily } from '#lib/rules/daily.ts';
 import { levelPath, type Level, type LevelPath } from '#lib/rules/level.ts';
 import { starsFor } from '#lib/rules/stars.ts';
-import { statisticsKey, type SymbolSet } from '#lib/rules/symbols.ts';
+import { statisticsKey, type Symbols } from '#lib/rules/symbols.ts';
 import { Daily } from './daily.svelte';
 import { Matches } from './matches.svelte.ts';
 import {
@@ -170,7 +170,7 @@ export class Player {
 	}
 
 	/** What games of this Size with these Symbols add up to on every device */
-	totalsOf(size: Size, symbols: SymbolSet | null): ModeStats {
+	totalsOf(size: Size, symbols: Symbols | null): ModeStats {
 		return this.totals.modes[statisticsKey(size, symbols)] ?? DEFAULT_MODE_STATS;
 	}
 
