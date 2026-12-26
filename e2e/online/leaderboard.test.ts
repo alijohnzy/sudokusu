@@ -5,6 +5,7 @@ import {
 	accountButton,
 	cells,
 	finishScreen,
+	holdConnection,
 	knowsTutorial,
 	leaderboard,
 	newNickname,
@@ -85,6 +86,22 @@ test('visitors see who is best before the board, and new Results arrive by thems
 	await expect(slow.page.getByText('You are 2nd of 2 players.')).toBeVisible();
 	await expect(ownRow(slow.page)).toHaveText(new RegExp(`^2 ${slow.nickname}`));
 	await expect(rows(slow.page)).toHaveCount(2);
+});
+
+test('Start stays where it is when the Leaderboard arrives, so no tap gets lost', async ({
+	page,
+	browser
+}) => {
+	const level = newLevel();
+	await friend(browser, level);
+	const connection = await holdConnection(page);
+	await connection.cut();
+	await page.goto(level.path);
+	const before = await start(page).boundingBox();
+	await expect(rows(page)).toHaveCount(0);
+	connection.restore();
+	await expect(rows(page)).toHaveCount(1, { timeout: 15_000 });
+	expect(await start(page).boundingBox()).toEqual(before);
 });
 
 test('signing in after the finish takes the place that only the player saw', async ({

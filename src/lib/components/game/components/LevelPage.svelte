@@ -66,7 +66,7 @@ was started before opens on its paused board.
 		style:view-transition-name="game"
 	>
 		<MenuWeather />
-		<main class="mx-auto max-w-xl text-center">
+		<main class="mx-auto flex min-h-[calc(100svh-2rem)] max-w-xl flex-col text-center">
 			<Logo />
 			<h1 class="mt-8 text-3xl font-bold">{size}×{size} {daily ? 'Daily Level' : 'Level'}</h1>
 			<p class="mt-2 text-gray-600 dark:text-gray-400">
@@ -110,9 +110,14 @@ was started before opens on its paused board.
 				<div class="mt-8"><Leaderboard {path} {account} /></div>
 			{/if}
 
-			<!-- Always in reach, however long the Leaderboard is -->
+			<div class="mt-4 flex flex-col gap-3">
+				<ShareButton class={outlined} />
+				<button class={outlined} onclick={() => travel('/')}>Home</button>
+			</div>
+
+			<!-- Always in the same place, because a tap on something that moves away gets lost -->
 			<div
-				class="sticky bottom-0 z-20 -mx-4 bg-linear-to-t from-yellow-50 from-80% p-4 pt-8 dark:from-gray-900"
+				class="sticky bottom-0 z-20 -mx-4 mt-auto -mb-4 bg-linear-to-t from-yellow-50 from-80% p-4 pt-8 dark:from-gray-900"
 			>
 				<button
 					class="{wide} bg-blue-600 text-lg font-bold text-white hover:bg-blue-700"
@@ -125,11 +130,6 @@ was started before opens on its paused board.
 						? 'Just for fun. The Leaderboard and your statistics stay as they are.'
 						: 'Your first finish is the one that counts. You can pause, but not start over.'}
 				</p>
-			</div>
-
-			<div class="mt-4 flex flex-col gap-3">
-				<ShareButton class={outlined} />
-				<button class={outlined} onclick={() => travel('/')}>Home</button>
 			</div>
 		</main>
 	</div>
