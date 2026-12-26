@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
 	cells,
+	clickNow,
 	emptyCells,
 	finishGame,
 	finishScreen,
@@ -9,10 +10,15 @@ import {
 	paused,
 	press,
 	showTab,
+	start,
 	startGame,
 	startPage,
 	watchMovement
 } from './player';
+
+/** A 6×6 where the ninth number is too much for the snow on the board */
+const LINK = '/classic/6x6/118PLxH3KPauNSOLaG';
+const SOLUTION = '512364643512236145451236124653365421';
 
 const flakes = (page: Page) => page.locator('[data-weather] > span');
 const heap = (page: Page, place: 'board' | 'screen') => page.locator(`[data-heap="${place}"]`);
@@ -33,6 +39,22 @@ const openOn = async (page: Page, day: string) => {
 };
 const picks = (page: Page, symbols: string) =>
 	page.addInitScript((symbols) => localStorage.setItem('symbols', symbols), symbols);
+
+async function startLink(page: Page) {
+	await page.goto(LINK);
+	await start(page).click();
+	await expect(cells(page)).toHaveCount(36);
+	await cells(page).first().click({ trial: true });
+}
+/** Enters the next numbers of that board, from the top. Combos add more. */
+async function enter(page: Page, count: number) {
+	for (let i = 0; i < count; i++) {
+		const cell = (await emptyCells(page).first().getAttribute('data-cell'))!;
+		const [x, y] = cell.split('-').map(Number);
+		await clickNow(page, `[data-cell="${cell}"]`);
+		await page.keyboard.press(SOLUTION[6 * (y - 1) + x - 1]);
+	}
+}
 
 test.beforeEach(({ page }) => knowsTutorial(page));
 
@@ -93,6 +115,25 @@ test('snow builds up on a board from nothing, with every number of the player', 
 	await expect.poll(() => hidden(page, 'board')).toBe(0);
 });
 
+test('too much snow falls off the edges of a board, and builds up again', async ({ page }) => {
+	await openOn(page, '2026-12-24');
+	await startLink(page);
+	const falling = page.locator('[data-avalanche]');
+	await enter(page, 8);
+	await expect.poll(() => hidden(page, 'board')).toBeLessThan(4);
+	await expect(falling).toHaveCount(0);
+
+	await enter(page, 1);
+	await expect(falling).toHaveCount(2);
+	await expect(falling).toHaveCount(0);
+	expect(await hidden(page, 'board')).toBeGreaterThan(8);
+
+	await enter(page, 3);
+	await expect(finishScreen(page)).toBeVisible();
+	await expect.poll(() => hidden(page, 'board')).toBe(0);
+	await expect(falling).toHaveCount(0);
+});
+
 test('snow builds up at the bottom for as long as it falls, on every page', async ({ page }) => {
 	await openOn(page, '2026-12-24');
 	const nothing = await hidden(page, 'screen');
@@ -146,14 +187,13 @@ test('a player can turn the effects off, on the start page and in a game', async
 test('snow lies still for players who asked for less motion', async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: 'reduce' });
 	const moved = await watchMovement(page);
-	await picks(page, 'christmas');
 	await openOn(page, '2026-12-24');
 	await expect(heap(page, 'screen')).toBeAttached();
 	await expect(flakes(page).first()).toBeHidden();
-	await startGame(page);
+	await startLink(page);
 	await expect(heap(page, 'board')).toBeAttached();
 	await expect(flakes(page).first()).toBeHidden();
-	await finishGame(page);
+	await enter(page, 12);
 	await expect(finishScreen(page)).toBeVisible();
 	expect(await moved()).toEqual([]);
 });

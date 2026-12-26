@@ -25,7 +25,7 @@ The board of the game that the page chose, with everything around it. `level` is
 	import { glowAfter } from './utils/glow';
 	import { moveTime } from './utils/motion';
 	import { travel } from './utils/travel';
-	import { heightOn } from './utils/weather';
+	import { heapOn } from './utils/weather';
 	import { onNavigate } from '$app/navigation';
 
 	let { level }: { level?: Level } = $props();
@@ -194,7 +194,7 @@ The board of the game that the page chose, with everything around it. `level` is
 
 	<!-- Sudoku grid -->
 	<div class="relative mx-auto max-w-[500px]">
-		<Heap symbols={game.symbols} onBoard={heightOn(cells)} />
+		<Heap symbols={game.symbols} onBoard={heapOn(cells)} />
 		<SudokuGrid
 			{size}
 			{cells}
