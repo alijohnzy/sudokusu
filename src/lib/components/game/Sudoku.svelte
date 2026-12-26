@@ -18,6 +18,7 @@ The board of the game that the page chose, with everything around it. `level` is
 	import { handleKeyboardInput, type KeyboardHandlers } from './utils/keyboardControls';
 	import { SIZES, type Size } from '#lib/rules/board.ts';
 	import type { Level } from '#lib/rules/level.ts';
+	import { theme } from '#lib/theme.svelte.ts';
 	import type { Glow, Solved } from './ts/types';
 	import { chosenSymbols } from './utils/chosenSymbols.svelte.ts';
 	import { glowAfter } from './utils/glow';
@@ -34,6 +35,7 @@ The board of the game that the page chose, with everything around it. `level` is
 	const height = $derived(heightOn(cells));
 
 	let isGuess = $state(false);
+	$effect(() => theme.showMarking(isGuess));
 	let isWon = $state(game.isPuzzleComplete());
 	/** Runs while the board celebrates, before the finish screen opens */
 	let celebration = $state.raw<ReturnType<typeof setTimeout>>();

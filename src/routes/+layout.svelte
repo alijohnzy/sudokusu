@@ -35,6 +35,9 @@
 	$effect(() => {
 		document.documentElement.classList.toggle('dark', theme.isDark);
 	});
+	$effect(() => {
+		document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!.content = theme.colour;
+	});
 </script>
 
 <svelte:head>

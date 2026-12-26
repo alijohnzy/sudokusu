@@ -1,18 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { knowsTutorial, paused, startGame, startPage } from './player';
-
-/** The colour behind an element, as [red, green, blue]. */
-const background = (locator: Locator) =>
-	locator.evaluate((element) => {
-		const canvas = document.createElement('canvas').getContext('2d')!;
-		const behind: Element[] = [];
-		for (let e: Element | null = element; e; e = e.parentElement) behind.unshift(e);
-		for (const e of behind) {
-			canvas.fillStyle = getComputedStyle(e).backgroundColor;
-			canvas.fillRect(0, 0, 1, 1);
-		}
-		return [...canvas.getImageData(0, 0, 1, 1).data.slice(0, 3)];
-	});
+import { background, barColour, knowsTutorial, paused, startGame, startPage } from './player';
 
 /** Looks at the colours behind these texts. */
 async function expectColours(colours: 'light' | 'dark', ...texts: Locator[]) {
@@ -55,6 +42,40 @@ test('without a choice the game follows the device', async ({ page }) => {
 });
 
 for (const colorScheme of ['light', 'dark'] as const) {
+	test(`the bar above an installed game is like the page in ${colorScheme} mode`, async ({
+		page
+	}) => {
+		await page.emulateMedia({ colorScheme });
+		const isLike = (locator: Locator) =>
+			expect
+				.poll(async () => [await barColour(page), await background(locator)].join(' = '))
+				.toMatch(/^(.+) = \1$/);
+
+		// Already before the game has loaded
+		await page.route('**/_app/**', (route) => route.abort());
+		await page.goto('/');
+		await expectColours(colorScheme, page.locator('html'));
+		await isLike(page.locator('html'));
+
+		await page.unroute('**/_app/**');
+		await page.goto('/');
+		await isLike(startPage(page));
+		await startGame(page);
+		await page.getByRole('button', { name: 'Pencil Marks' }).click();
+		const yellowOrBlue = await background(page.locator('html'));
+		await expect.poll(() => barColour(page)).not.toEqual(yellowOrBlue);
+		await isLike(clock(page));
+
+		await page.getByRole('button', { name: 'Pause', exact: true }).click();
+		await page.getByRole('button', { name: colorScheme === 'light' ? 'Light' : 'Dark' }).click();
+		await expectColours(colorScheme === 'light' ? 'dark' : 'light', clock(page));
+		await isLike(clock(page));
+
+		await page.goBack();
+		await expect(startPage(page)).toBeVisible();
+		await isLike(startPage(page));
+	});
+
 	test(`selecting a cell tints its box in ${colorScheme} mode`, async ({ page }) => {
 		await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
 		await page.goto('/');
@@ -87,3 +108,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
 			.toEqual(box);
 	});
 }
+
+test('the installed game names no colour for the bar below it', async ({ page }) => {
+	// Chrome would use it in light and in dark mode, and cannot change it while the game is open
+	const manifest = await (await page.request.get('/manifest.json')).json();
+	expect(manifest).toHaveProperty('name', 'SudokuSu');
+	expect(manifest).not.toHaveProperty('theme_color');
+});
