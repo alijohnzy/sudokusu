@@ -19,6 +19,7 @@ async function start(day = '2026-12-24') {
 	return backend;
 }
 
+// Nothing here finishes a quest of this week, see quests.spec.ts for those
 const level = (day: string, size = 4) => `/daily/${day}/${size}x${size}`;
 
 /** Returns what the account says about it */
@@ -71,9 +72,9 @@ test('only a Result that counts for a Daily Level gives XP, and only once', asyn
 test('everyone sees the Player Level next to a Nickname, but not the one of a hidden player', async () => {
 	const backend = await start();
 	const [ada, grace] = [await join(backend, 'Ada'), await join(backend, 'Grace')];
-	for (const size of [4, 6, 8, 9])
+	for (const size of [4, 6, 8])
 		for (const player of [ada, grace]) await finish(player, level('2026-12-24', size));
-	// 9 + 13 + 17 + 21 + 5 is not enough for the next Player Level
+	// 9 + 13 + 17 + 5 is not enough for the next Player Level
 	const look = async () => {
 		const { rows } = await backend.query(api.leaderboards.list, { level: level('2026-12-24') });
 		return rows.map(({ nickname, playerLevel }) => [nickname, playerLevel]);
@@ -84,6 +85,7 @@ test('everyone sees the Player Level next to a Nickname, but not the one of a hi
 	]);
 	await wait(backend, '2026-12-25');
 	await finish(ada, level('2026-12-25'));
+	await finish(ada, level('2026-12-25', 6));
 	expect(await look()).toEqual([
 		['Ada', 2],
 		['Grace', 1]
@@ -94,7 +96,7 @@ test('everyone sees the Player Level next to a Nickname, but not the one of a hi
 	await ada.mutation(api.players.setNickname, { nickname: null });
 	const { mine } = await ada.query(api.leaderboards.list, { level: level('2026-12-24') });
 	expect(mine).toMatchObject({ nickname: null, playerLevel: null });
-	expect(await xp(ada)).toBe(65 + 19);
+	expect(await xp(ada)).toBe(44 + 32);
 });
 
 test('players from before there was any XP get it for what they did', async () => {
@@ -106,7 +108,7 @@ test('players from before there was any XP get it for what they did', async () =
 		await finishMany(backend, player.id, [
 			level('2026-12-22'),
 			level('2026-12-23'),
-			level('2026-12-23', 9),
+			level('2026-12-23', 8),
 			'/classic/4x4/10439xb0'
 		]);
 	await backend.run(async (ctx) => {
@@ -114,7 +116,7 @@ test('players from before there was any XP get it for what they did', async () =
 			await ctx.db.patch('players', _id, { xp: undefined });
 	});
 
-	const past = 9 + 9 + 21 + 5 + 10;
+	const past = 9 + 9 + 17 + 5 + 10;
 	// Also in the moment before the backend has counted
 	expect(await xp(ada)).toBe(past);
 	await finish(ada, level('2026-12-24'));
@@ -133,10 +135,10 @@ test('a Result that the owner removes takes its XP along', async () => {
 	const backend = await start();
 	const ada = await join(backend, 'Ada');
 	await finish(ada, level('2026-12-24'));
-	await finish(ada, level('2026-12-24', 9));
+	await finish(ada, level('2026-12-24', 8));
 	await backend.mutation(internal.owner.removeResult, {
 		nickname: 'Ada',
-		link: `https://sudokusu.app${level('2026-12-24', 9)}`
+		link: `https://sudokusu.app${level('2026-12-24', 8)}`
 	});
 	expect(await xp(ada)).toBe(14);
 });

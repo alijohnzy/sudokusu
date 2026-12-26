@@ -39,7 +39,8 @@
 		</p>
 		<p>
 			With an account, they also give XP for your Player Level: more for bigger boards, for fewer
-			mistakes, and for every day of your streak. Everyone sees your Player Level next to your
+			mistakes, and for every day of your streak. Three new quests come out every Monday and give XP
+			too. Some of them also count your own games. Everyone sees your Player Level next to your
 			Nickname.
 		</p>
 	{/if}

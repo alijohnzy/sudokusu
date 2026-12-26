@@ -128,6 +128,14 @@ const RELEASES = [
 					"Today's Levels now give XP, with more for every day of your streak. What you have played so far already counts, and everyone sees your Player Level next to your Nickname."
 				]
 			]
+		: [],
+	PUBLIC_CONVEX_URL
+		? [
+				[
+					'Quests every week',
+					'Three new ones every Monday give you 100 XP each, and 50 more for all three. Tap your Player Level on the start page to see them.'
+				]
+			]
 		: []
 ];
 

@@ -5,8 +5,9 @@ The way from the start page to the Player Level. It always has the same height.
 <script lang="ts">
 	import type { Account } from '#lib/account.svelte.ts';
 	import { playerLevel } from '#lib/rules/xp.ts';
+	import { getPlayer } from '../ts';
 	import PlayerBadge from './PlayerBadge.svelte';
-	import XpBar from './XpBar.svelte';
+	import ProgressBar from './ProgressBar.svelte';
 
 	let {
 		account,
@@ -19,7 +20,11 @@ The way from the start page to the Player Level. It always has the same height.
 		onOpen: () => void;
 	} = $props();
 
+	const { quests } = getPlayer();
+	const done = $derived(quests.now?.main.filter(({ isDone }) => isDone).length);
 	const now = $derived(account.xp === undefined ? null : playerLevel(account.xp));
+	// Whoever is here sees it
+	$effect(() => quests.forgetNews);
 </script>
 
 <button
@@ -29,13 +34,24 @@ The way from the start page to the Player Level. It always has the same height.
 >
 	<PlayerBadge level={now?.level ?? 1} isBig />
 	<span class="min-w-0 flex-1">
-		<b class="block">Player Level{now ? ` ${now.level}` : ''}</b>
+		<span class="flex items-baseline justify-between gap-2">
+			<b class="truncate">
+				Player Level
+				<!-- The badge says it too, where there is no room -->
+				{#if now}<span class="max-[359px]:sr-only">{now.level}</span>{/if}
+			</b>
+			{#if done !== undefined}
+				<span class="text-sm whitespace-nowrap text-gray-600 dark:text-gray-400">
+					{done} of 3 quests
+				</span>
+			{/if}
+		</span>
 		<span class="block h-5">
 			{#if now}
-				<XpBar {...now} />
+				<ProgressBar count={now.xp} goal={now.needed} unit="XP" />
 			{:else if account.isSignedOut}
 				<span class="block truncate text-sm text-gray-600 dark:text-gray-400">
-					Sign in to earn XP with Daily Levels.
+					Sign in for XP and weekly quests.
 				</span>
 			{/if}
 		</span>

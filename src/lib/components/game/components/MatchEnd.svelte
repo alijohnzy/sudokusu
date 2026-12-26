@@ -14,6 +14,7 @@ The end of a Match: who won, the final ranking, and the way to the next one.
 	import Face from './Face.svelte';
 	import PlayAgain from './PlayAgain.svelte';
 	import PlayerBadge from './PlayerBadge.svelte';
+	import QuestNews from './QuestNews.svelte';
 	import WishWindow from './WishWindow.svelte';
 
 	let { game }: { game: MatchGame } = $props();
@@ -121,6 +122,7 @@ The end of a Match: who won, the final ranking, and the way to the next one.
 </section>
 
 <WishWindow {wish} />
+<QuestNews />
 
 <style>
 	.row {

@@ -24,6 +24,7 @@ import type * as monthlyRanking from "../monthlyRanking.js";
 import type * as notifications from "../notifications.js";
 import type * as owner from "../owner.js";
 import type * as players from "../players.js";
+import type * as quests from "../quests.js";
 import type * as signedIn from "../signedIn.js";
 import type * as sync from "../sync.js";
 import type * as testPlayers from "../testPlayers.js";
@@ -54,6 +55,7 @@ declare const fullApi: ApiFromModules<{
   notifications: typeof notifications;
   owner: typeof owner;
   players: typeof players;
+  quests: typeof quests;
   signedIn: typeof signedIn;
   sync: typeof sync;
   testPlayers: typeof testPlayers;

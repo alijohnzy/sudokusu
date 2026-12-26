@@ -12,6 +12,7 @@
 	import Dialog from './Dialog.svelte';
 	import EarnedXp from './EarnedXp.svelte';
 	import Leaderboard from './Leaderboard.svelte';
+	import QuestNews from './QuestNews.svelte';
 	import ResultNote from './ResultNote.svelte';
 	import ShareButton from './ShareButton.svelte';
 	import Stars from './Stars.svelte';
@@ -174,3 +175,4 @@
 		</button>
 	</div>
 </Dialog>
+<QuestNews />

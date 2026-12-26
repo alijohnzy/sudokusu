@@ -19,6 +19,7 @@ import { followNickname, removeResult } from './leaderboards';
 import { forgetLimits, limits } from './limits';
 import { forgetInMatches, leaveAll } from './matches';
 import { removeAllPoints } from './monthlyRanking';
+import { forgetQuests } from './quests';
 import { vStreak } from './schema';
 import { signedInPlayer } from './signedIn';
 import { readXp } from './xp';
@@ -197,6 +198,7 @@ async function removePlayer(ctx: MutationCtx, player: Id<'players'>): Promise<vo
 		sessionIds: sessions.map(({ sessionId }) => sessionId)
 	});
 	await removeAllPoints(ctx, player);
+	await forgetQuests(ctx, player);
 	await deleteGames(ctx, player);
 }
 

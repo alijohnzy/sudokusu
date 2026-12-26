@@ -13,7 +13,8 @@ The Player Level: how far it is to the next one, and what gives XP.
 	import Logo from './Logo.svelte';
 	import MenuWeather from './MenuWeather.svelte';
 	import PlayerBadge, { BADGE_COLOURS } from './PlayerBadge.svelte';
-	import XpBar from './XpBar.svelte';
+	import ProgressBar from './ProgressBar.svelte';
+	import QuestList from './QuestList.svelte';
 
 	/** More Mistakes than this make no difference */
 	const MANY_MISTAKES = 99;
@@ -58,11 +59,17 @@ The Player Level: how far it is to the next one, and what gives XP.
 						<b>Player Level {now.level}</b>
 						<span class={quiet}>{xp} XP in all</span>
 					</p>
-					<XpBar {...now} />
+					<ProgressBar count={now.xp} goal={now.needed} unit="XP" />
 				</div>
 			</div>
-			<JoinList {account} isHidden={false} invitation="Sign in to earn XP with Daily Levels." />
+			<JoinList
+				{account}
+				isHidden={false}
+				invitation="Sign in to earn XP with Daily Levels and quests."
+			/>
 		</section>
+
+		<section class="{card} mt-2 p-4" aria-labelledby="quests"><QuestList {account} /></section>
 
 		<section class="{card} mt-2 p-4" aria-labelledby="streak">
 			<h2 id="streak" class="font-bold">{days ? `${days}-day streak` : 'Streak'}</h2>
@@ -114,7 +121,8 @@ The Player Level: how far it is to the next one, and what gives XP.
 		</section>
 
 		<p class="mt-4 text-left {quiet}">
-			XP never goes away. Only Daily Levels give some, because everyone gets the same ones.
+			XP never goes away. Your own games only count for quests, because everyone gets the same Daily
+			Levels.
 		</p>
 
 		<button class="{card} mt-6 w-full px-6 py-3 !text-center" onclick={() => travel('/')}>

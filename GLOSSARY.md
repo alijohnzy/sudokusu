@@ -145,12 +145,16 @@ The ranking of players by the Points they earned in one calendar month, across a
 _Avoid_: Leaderboard, global ranking, overall ranking
 
 **XP**:
-What a signed-in player earns by playing Daily Levels, with more for every day of a Streak. It never goes away.
+What a signed-in player earns by playing Daily Levels, with more for every day of a Streak, and by finishing Quests. It never goes away.
 _Avoid_: Points, Score, experience
 
 **Player Level**:
 The number that grows with a player's XP. Everyone sees it next to the Nickname. It says how much somebody has played, not how well, and has nothing to do with a Level.
 _Avoid_: Level, account level, rank
+
+**Quest**:
+Something to do until the end of the week, such as finishing 5 Daily Levels, which gives a signed-in player XP. Three new ones come every Monday, the same for everyone, and one more for those who play Matches.
+_Avoid_: Challenge, mission, task
 
 **Nickname**:
 The public name a signed-in player picks, unique among all players. A player without one is hidden from every public list.

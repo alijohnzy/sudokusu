@@ -2,6 +2,7 @@
 import { getAuthUserId } from '@convex-dev/auth/server';
 import { ConvexError, v, type Infer } from 'convex/values';
 import { continueStreak, dayOf, endOf, keptSince, readDaily } from '../lib/rules/daily.ts';
+import { countGames, type Counts } from '../lib/rules/quests.ts';
 import { cutToTenths, shortestTime } from '../lib/rules/result.ts';
 import { SIGNS, STATISTICS_KEYS } from '../lib/rules/symbols.ts';
 import { streakXp, xpFor } from '../lib/rules/xp.ts';
@@ -10,6 +11,7 @@ import { mutation, query, type MutationCtx, type QueryCtx } from './_generated/s
 import { findLevel } from './daily';
 import { addResult, findResult } from './leaderboards';
 import { limits } from './limits';
+import { checkQuests } from './quests';
 import { vPlace, vResult, vStatistics } from './schema';
 import { signedInPlayer } from './signedIn';
 import { addXp } from './xp';
@@ -31,8 +33,13 @@ const vNote = v.union(
 );
 const vAnswer = vResult.extend({
 	note: v.optional(vNote),
-	/** The XP for a Daily Level, and for the Streak when it is the first one of its day */
-	earned: v.optional(v.object({ result: v.number(), streak: v.number() }))
+	/**
+	 * The XP for a Daily Level, for the Streak when it is the first one of its day, and for the quests
+	 * that were finished in the same step
+	 */
+	earned: v.optional(
+		v.object({ result: v.number(), streak: v.number(), quests: v.optional(v.number()) })
+	)
 });
 type Answer = Infer<typeof vAnswer>;
 
@@ -108,23 +115,29 @@ export const save = mutation({
 	returns: v.array(vAnswer),
 	handler: async (ctx, { device, statistics, startedLevels, results }) => {
 		const player = await signedInPlayer(ctx);
-		await saveStatistics(ctx, player, device, statistics);
+		const news = await saveStatistics(ctx, player, device, statistics);
 		const answers: Answer[] = [];
 		for (const result of results) {
 			const answer = await saveResult(ctx, player, result);
 			if (answer) answers.push(answer);
+		}
+		const last = answers.findLast(({ earned }) => earned);
+		if (last || Object.values(news).some(Boolean)) {
+			const quests = await checkQuests(ctx, player, news);
+			if (last && quests) last.earned!.quests = quests;
 		}
 		for (const place of startedLevels) await savePlace(ctx, player, place);
 		return answers;
 	}
 });
 
+/** Returns what the player did since the last time. Nothing for a new device, which brings old games. */
 async function saveStatistics(
 	ctx: MutationCtx,
 	player: Id<'players'>,
 	device: string,
 	statistics: Infer<typeof vStatistics>
-): Promise<void> {
+): Promise<Partial<Counts>> {
 	const { modes, collection = {} } = statistics;
 	const isKnown =
 		Object.keys(modes).every((key) => STATISTICS_KEYS.includes(key)) &&
@@ -134,9 +147,13 @@ async function saveStatistics(
 		.query('deviceStatistics')
 		.withIndex('by_player_device', (q) => q.eq('player', player).eq('device', device))
 		.unique();
-	if (known) return ctx.db.patch('deviceStatistics', known._id, { statistics });
+	if (known) {
+		await ctx.db.patch('deviceStatistics', known._id, { statistics });
+		return countGames(known.statistics, statistics);
+	}
 	await count(ctx, player, 'addDevice');
 	await ctx.db.insert('deviceStatistics', { player, device, statistics });
+	return {};
 }
 
 /** Fails when there were too many, and then nothing is saved. The device tries again later. */

@@ -1,16 +1,17 @@
 <!--
 @component
-How far it is to the next Player Level.
+How far somebody is, in a bar and in numbers.
 -->
 <script lang="ts">
 	let {
-		xp,
-		needed,
+		count,
+		goal,
+		unit = '',
 		from
 	}: {
-		/** Of this Player Level only */
-		xp: number;
-		needed: number;
+		count: number;
+		goal: number;
+		unit?: string;
 		/** Where the bar comes from, to show what somebody has just earned */
 		from?: number;
 	} = $props();
@@ -22,13 +23,14 @@ How far it is to the next Player Level.
 		<span
 			class={[
 				'block h-full rounded-full bg-blue-600 dark:bg-blue-400',
-				from !== undefined && 'fills'
+				from !== undefined && 'fills',
+				!count && 'invisible'
 			]}
-			style:--from="{(100 * (from ?? 0)) / needed - 100}%"
-			style:translate="{(100 * xp) / needed - 100}%"
+			style:--from="{(100 * (from ?? 0)) / goal - 100}%"
+			style:translate="{(100 * count) / goal - 100}%"
 		></span>
 	</span>
-	<span>{xp} of {needed} XP</span>
+	<span>{count} of {goal} {unit}</span>
 </span>
 
 <style>

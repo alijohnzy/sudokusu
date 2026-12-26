@@ -18,6 +18,7 @@ import { countMatch, saveRanking } from './headToHead';
 import { vGame, vMove, vStep } from './matchShapes';
 import { isRunning, readSwitch } from './matchSwitch';
 import { noteLook, tellEnd, tellTurn } from './notifications';
+import { checkQuests } from './quests';
 import { signedInPlayer } from './signedIn';
 
 const SECOND = 1000;
@@ -186,7 +187,8 @@ export const watched = mutation({
 		const seen = Math.max(place.seen, Math.min(steps, playing?.steps ?? 0));
 		const isAtEnd = match.state === 'over' && seen === playing?.steps;
 		const next = isAtEnd && match.next ? await ctx.db.get('matches', match.next) : null;
-		if (isAtEnd && !place.hasSeenEnd) await countMatch(ctx, match._id, player);
+		if (isAtEnd && !place.hasSeenEnd && (await countMatch(ctx, match._id, player)))
+			await checkQuests(ctx, player, { matches: 1 });
 		await ctx.db.patch('matchPlaces', place._id, {
 			seen,
 			hasSeenEnd: place.hasSeenEnd || isAtEnd,
