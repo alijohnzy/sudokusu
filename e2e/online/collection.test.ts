@@ -1,5 +1,13 @@
 import { expect, test } from '@playwright/test';
-import { foundIn, hiddenIn, newPage, openCollection, signIn } from '../player';
+import {
+	accountButton,
+	foundIn,
+	hiddenIn,
+	newPage,
+	openCollection,
+	press,
+	signIn
+} from '../player';
 import {
 	current,
 	enter,
@@ -30,13 +38,14 @@ test('letters that a player places in a Match are in the Collection, on every de
 	await expect(current(ada.page, 'You')).toBeVisible();
 
 	for (const { page } of players) {
-		await page.goBack();
-		await page.goto('/');
+		await press(page, 'Back to your Matches');
+		await press(page, 'Back to the start page');
+		// The account has it without another game, and without opening the page again
+		await expect(accountButton(page)).toContainText('Synced');
 	}
 	await openCollection(ben.page, 'Korean');
 	await expect(foundIn(ben.page)).toHaveText(Array(6).fill(/0×/));
 
-	// The account has it without another game
 	const phone = await newPage(browser);
 	await signIn(phone, ada.name);
 	await openCollection(phone, 'Korean');
