@@ -7,7 +7,7 @@ A small sudoku game for the browser. It works offline and can be installed on yo
 - Boards from 2×2 to 9×9, with short lessons for beginners to try out
 - Pencil marks, statistics and dark mode
 - Hints when you are stuck: a cell where only one number fits blinks after 10 seconds
-- Greek, Japanese or Korean letters, shapes and holiday pictures in place of the numbers, and a Collection of the ones you have learned
+- Greek, Japanese, Chinese or Korean letters, shapes and holiday pictures in place of the numbers, and a Collection of the ones you have learned
 - Share a board with a friend and compare your stars and time
 - Four new boards every day, also without a connection, with Leaderboards, a Monthly Ranking and a Player Level that grows with them
 - Three quests every week for more XP, and pictures of animals, food, space and the sea that a higher Player Level unlocks

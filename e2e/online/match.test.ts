@@ -642,7 +642,7 @@ for (const [name, width, height] of [
 }
 
 test('everyone in a Match has the letters that it has drawn', async ({ browser }) => {
-	const { players } = await startMatch(browser, { Size: '6×6', Symbols: 'Japanese' });
+	const { players } = await startMatch(browser, { Size: '6×6', Symbols: 'Hiragana' });
 	const [names, others] = await Promise.all(players.map(({ page }) => namesOf(page)));
 	expect(others).toEqual(names);
 	expect(new Set(names).size).toBe(6);

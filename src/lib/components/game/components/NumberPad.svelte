@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Size } from '#lib/rules/board.ts';
-	import { nameOf, readingOf, type Symbols } from '#lib/rules/symbols.ts';
+	import { meaningOf, nameOf, readingOf, type Symbols } from '#lib/rules/symbols.ts';
 	import { isMobile } from '../utils/isMobile.ts';
 	import Sign from './Sign.svelte';
 
@@ -41,9 +41,10 @@
 	{#each Array.from({ length: size }, (_, i) => i + 1) as number (number)}
 		{@const letter = 'QWERT'[number - 5]}
 		{@const reading = readingOf(symbols, number)}
+		{@const meaning = meaningOf(symbols, number)}
 		<button
 			data-numpad={number}
-			aria-label={symbols && nameOf(symbols, number)}
+			aria-label={symbols && nameOf(symbols, number) + (meaning ? `, ${meaning}` : '')}
 			class="relative grid {shape} touch-manipulation place-items-center rounded-md border border-gray-500 text-xl font-bold dark:border-gray-600 dark:text-white
             {highlightedNumber === number
 				? 'bg-yellow-100 dark:bg-yellow-900'
@@ -74,10 +75,17 @@
 					</span>
 				{/if}
 			{:else if symbols}
-				<span class="grid justify-items-center gap-1 [--sign-size:2rem]">
+				<span
+					class="grid justify-items-center {meaning
+						? 'gap-0.5 [--sign-size:1.6rem]'
+						: 'gap-1 [--sign-size:2rem]'}"
+				>
 					<Sign {number} {symbols} />
 					{#if reading}<span class="text-[0.6875rem] leading-none font-medium">
 							({reading})
+						</span>{/if}
+					{#if meaning}<span class="text-[0.6875rem] leading-none font-medium opacity-70">
+							{meaning}
 						</span>{/if}
 					{#if !isMobile}
 						<!-- A picture does not say which key it is -->

@@ -7,7 +7,14 @@ since they last looked come out of the fog one after the other.
 	import { onMount, untrack } from 'svelte';
 	import { flip } from 'svelte/animate';
 	import { fade } from 'svelte/transition';
-	import { LEARNED, nameOf, readingOf, signsOf, type SymbolSet } from '#lib/rules/symbols.ts';
+	import {
+		LEARNED,
+		meaningOf,
+		nameOf,
+		readingOf,
+		signsOf,
+		type SymbolSet
+	} from '#lib/rules/symbols.ts';
 	import { fadeTime, moveTime } from '../utils/motion';
 	import Fog from './Fog.svelte';
 	import Sign from './Sign.svelte';
@@ -96,7 +103,9 @@ since they last looked come out of the fog one after the other.
 							<span class="flex-none"><Sign number={1} symbols={sign} /></span>
 							<div class="min-w-0 grow text-sm">
 								<p class="truncate">
-									{isLetters ? `(${readingOf(sign, 1)})` : nameOf(sign, 1)}
+									{isLetters
+										? [`(${readingOf(sign, 1)})`, meaningOf(sign, 1)].join(' ')
+										: nameOf(sign, 1)}
 								</p>
 								<div class="flex items-center gap-2">
 									<div class="h-1.5 grow overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">

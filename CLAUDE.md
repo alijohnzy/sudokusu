@@ -79,14 +79,15 @@ There are twelve routes for the game, all with `ssr = false`. Everything they sh
 - **Every new board draws other letters or pictures** (`drawSymbols`). The word then has their places in the `alphabet` of the set too, such as `greek-0369`, and `setOf` says which set it is. `twins` look almost the same, so a board never has two of them. Older boards and Daily Levels on holidays have only the word, and show the nine `signs`.
 - Saved games and the settings of a Match have the `letters` apart from the set (`splitSymbols`, `joinSymbols`), because older versions of the game read them too. The backend draws them for a Match.
 - **The word of a set, the order of its signs and the order of its alphabet never change**, because links hold them. New letters and pictures go at the end. The drawings may change.
-- The keys say how to read a letter (`readingOf`). A set of letters needs `areLetters` for that.
+- The keys say how to read a letter (`readingOf`). A set of letters needs `areLetters` for that. Chinese ones are words, so the keys and the Collection say what they mean too (`meanings`, `meaningOf`).
+- The word `japanese` stands for hiragana, because it was there before katakana.
 - `Sign.svelte` shows a number or its picture. Use it wherever a number of the board is on the screen, with `nameOf` for screen readers, because the pictures say nothing to them.
 - Pictures have colours of their own, with others for dark mode, and letters have the colour of the text. A wrong one is red, with the line behind it. In a Match, a corner of the cell has the colour of the player who entered the picture (`isColourful`).
 - They are part of the address (`/classic/9x9/greek/<board>`), so the same board in other Symbols is another Level with its own Leaderboard. Statistics have an entry of their own too, such as `greek-9` (`STATISTICS_KEYS`).
 - The start page remembers the choice for new games (`utils/chosenSymbols.svelte.ts`). A new game from the finish screen or after a reset keeps the Symbols of the old one. 2×2 always has numbers.
 - **Some pictures need a Player Level** (`playerLevel` of a set, `playerLevelFor`, `UnlockList.svelte`). `chosenSymbols.isUnlocked` says whether a player can begin games and Matches with them. Everything else works without: links, Matches of others and the Collection. Only the game looks at it, not the backend, because these pictures make nobody faster. Never ask for one where everyone had a set before. A site without a backend does not offer them (`OFFERED_SETS`).
 - Newer sets have a file of their own in `symbols/`. A picture has to be clear as a Pencil Mark, in dark mode and in one colour, where everything `isCut` is a hole. Parts that overlap in one path have to go around in the same direction, or there is a hole too.
-- `rules/holidays.ts` says when the start page suggests a set, by the date of the device, and which Daily Levels have its pictures. For a new holiday, add a set, its drawings and an entry there.
+- `rules/holidays.ts` says when the start page suggests a set, by the date of the device, and which Daily Levels have its pictures. For a new holiday, add a set, its drawings and an entry there. Chinese New Year has another date every year, by the Hong Kong Observatory. The list ends in 2035, and browsers are one day off in some years.
 
 **The Collection** (`CollectionPage.svelte`, `CollectionList.svelte`, `e2e/collection.test.ts`) has every letter and picture that was on the screen in a game or a Match, with how often the player placed it.
 
@@ -304,11 +305,11 @@ There are twelve routes for the game, all with `ssr = false`. Everything they sh
 - A page or window that can get longer than the screen has its main button in a `BottomBar.svelte`, so that nobody has to scroll for it.
 - When the clock stops, numbers disappear at once and are never faded out.
 
-**Effects** (`Weather.svelte`, `Heap.svelte`, `Avalanche.svelte`, `utils/weather.ts`, `e2e/effects.test.ts`) are the snow in December and January, the snow behind Christmas boards at any time, and the leaves behind Halloween boards. In a Match nothing lies on the board, because the news is right above it.
+**Effects** (`Weather.svelte`, `Heap.svelte`, `Avalanche.svelte`, `utils/weather.ts`, `e2e/effects.test.ts`) are the snow in December and January, the petals from then until Chinese New Year is over (`fallingOn` in `rules/holidays.ts`), and what belongs to the pictures of a board at any time: snow, petals, or leaves for Halloween. In a Match nothing lies on the board, because the news is right above it.
 
 - **Nothing lies there at first.** At the bottom of the screen it builds up within ten minutes, and every page goes on from there (`utils/fallen.svelte.ts`). It is gone when the player leaves the game and comes back. On a board it grows with every number that the player finds, and the Givens do not count.
 - **Too much on a board falls off its edges**, once in a game on 8×8 and 9×9 and never on smaller ones (`heapOn`), so that it stays special. A finished board is always full. `utils/fall.ts` works out the way down like in nature: everything lets go at once and falls faster and faster. Pieces one after the other on the same way look like a snake. On a phone there are only 16 pixels beside the board, so one block falls there. It must never come in front of the numbers.
-- `weatherFor` decides what falls: what belongs to the pictures of the board, or else snow in winter.
+- `weatherFor` decides what falls: what belongs to the pictures of the board, or else what falls everywhere on that day.
 - The pages of the game without a board have it too (`MenuWeather.svelte`), except messages. A new one needs it, and `isolate` on the element with its background.
 - They are behind everything, stop with the clock, and a player can turn them off (`utils/effects.svelte.ts`).
 - **A phone must hardly notice them.** Measure a change: with and without them, the main thread has to be equally idle.
