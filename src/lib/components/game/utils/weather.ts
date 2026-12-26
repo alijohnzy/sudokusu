@@ -83,9 +83,11 @@ const WEATHER: Partial<Record<SymbolSet, Weather>> = {
 	}
 };
 
-/** Nothing for a player who turned it off */
-export const weatherFor = (symbols: SymbolSet | null) =>
-	effects.isOn && symbols ? WEATHER[symbols] : undefined;
+/** What belongs to the pictures of a board, or else snow in winter. Nothing for a player who turned it off. */
+export function weatherFor(symbols: SymbolSet | null): Weather | undefined {
+	if (!effects.isOn) return;
+	return (symbols && WEATHER[symbols]) ?? (effects.isSnowTime ? WEATHER.christmas : undefined);
+}
 
 /** How much lies there the fuller the board is, from 0 to 1. Even a new one has many Givens. */
 export const heightOn = (cells: Pick<ShownCell, 'val'>[]) =>

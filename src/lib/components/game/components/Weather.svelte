@@ -1,6 +1,6 @@
 <!--
 @component
-What falls behind a page, such as snow for Christmas, and gathers at the bottom of the screen. Goes into the element with the background of the page, which needs `isolate`.
+What falls behind a page, such as snow in winter, and gathers at the bottom of the screen. Goes into the element with the background of the page, which needs `isolate`.
 
 A phone has to do almost nothing for it, because its graphics chip moves these few small things by
 itself. That only works for one animation of `transform`, and not on an `<svg>`. A canvas, or a layer

@@ -7,7 +7,7 @@ const KEY = 'effects';
 /** The snow and the leaves. Everything else that moves says something about the game. */
 class Effects {
 	isOn = $state(localStorage.getItem(KEY) !== 'off');
-	/** Whether it snows behind the menus */
+	/** Whether it snows everywhere */
 	isSnowTime = $derived.by(() => {
 		watchTime();
 		return isSnowTime(localDayOf(Date.now()));
