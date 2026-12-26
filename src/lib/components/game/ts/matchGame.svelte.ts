@@ -136,7 +136,9 @@ export class MatchGame {
 	constructor(
 		readonly match: LiveMatch,
 		readonly settings: MatchSettings,
-		private source: () => { shown: ShownMatch; board: LiveBoard }
+		private source: () => { shown: ShownMatch; board: LiveBoard },
+		/** Called with every number that the player has placed on this device */
+		private onPlaced: (number: number) => void
 	) {
 		const { board } = source();
 		this.#newest = board;
@@ -514,13 +516,13 @@ export class MatchGame {
 	};
 
 	enter = async (): Promise<void> => {
-		const { selected, number, marks, now } = this;
+		const { selected, number, marks, now, isMarking } = this;
 		const { steps } = this.#moment;
 		const ready = { number: this.#number, marks: this.#marks, second: this.#second };
 		if (this.missing || selected === null) return;
 		const isDone = await this.match.play(
 			now.turn,
-			this.isMarking
+			isMarking
 				? { type: 'marks', cell: selected, numbers: marks! }
 				: {
 						type: 'number',
@@ -530,6 +532,7 @@ export class MatchGame {
 					}
 		);
 		if (!isDone) return;
+		if (!isMarking && this.#board.game.cells[selected] === number) this.onPlaced(number);
 		// The backend knows that they have seen everything before it
 		if (this.isPlaying) this.#saved = Math.max(this.#saved, steps + 1);
 		this.#recapFrom = null;

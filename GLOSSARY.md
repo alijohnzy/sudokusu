@@ -92,6 +92,10 @@ _Avoid_: Replay, history
 What a board shows in place of the numbers, such as letters, shapes or holiday pictures. They never change the rules, and everyone on a Level or in a Match sees the same ones. Every new board draws other letters from the alphabet, while pictures stay the same.
 _Avoid_: Theme, skin, design, Game Mode
 
+**Collection**:
+Every letter and picture of the Symbols that a player has found by seeing it on a board, with how often they have placed it. The others stay hidden. A letter that they have placed 20 times is learned.
+_Avoid_: Album, achievements, unlocks
+
 **Attempt**:
 A player's one play of a Level that counts, from pressing Start until the board is finished. It cannot be started over.
 _Avoid_: Run, try, session

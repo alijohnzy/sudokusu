@@ -44,12 +44,13 @@ Browser tests need `bunx playwright install chromium` once per Playwright versio
 
 ## Architecture
 
-There are ten routes for the game, all with `ssr = false`. Everything they show lives in `src/lib/components/game/`, except the rules.
+There are eleven routes for the game, all with `ssr = false`. Everything they show lives in `src/lib/components/game/`, except the rules.
 
 - `/` renders `StartPage.svelte`.
 - `/play` renders `Sudoku.svelte` with the normal game, and goes to `/` when there is none.
 - `/classic/[size]/[[symbols]]/[board]` and `/daily/[day]/[size]` are Levels. They render `LevelPage.svelte`, and `Sudoku.svelte` once the Attempt is started.
 - `/ranking` renders `RankingPage.svelte`, and does not exist without a backend.
+- `/collection` renders `CollectionPage.svelte`.
 - `/match` renders `MatchesPage.svelte`, `/match/new` renders `NewMatch.svelte`, and `/match/[code]` renders `MatchPage.svelte`. They do not exist without a backend, nor before the owner opens Matches.
 - `/match/finished` renders `FinishedMatches.svelte`, and `/match/players` renders `PlayedWith.svelte`. They only exist once the owner has opened the extras too.
 - Change pages with `travel()` (`utils/travel.ts`). It lets the element with `view-transition-name: game` grow or shrink into the one on the other page, and lets taps through meanwhile.
@@ -84,6 +85,13 @@ There are ten routes for the game, all with `ssr = false`. Everything they show 
 - The start page remembers the choice for new games (`utils/chosenSymbols.svelte.ts`). A new game from the finish screen or after a reset keeps the Symbols of the old one. 2×2 always has numbers.
 - `rules/holidays.ts` says when the start page suggests a set, by the date of the device, and which Daily Levels have its pictures. For a new holiday, add a set, its drawings and an entry there.
 
+**The Collection** (`CollectionPage.svelte`, `CollectionList.svelte`, `e2e/collection.test.ts`) has every letter and picture that was on the screen in a game or a Match, with how often the player placed it.
+
+- It is part of the statistics (`statistics.collection`), so it goes to the account and to other devices with them. Each one has its set and place as a name, such as `greek-3` (`signOf`, `SIGNS`), and 0 means that the player has only seen it.
+- What a Combo opens, a Mistake and a Replay do not count.
+- A Match counts on the device where the player enters the number (`onPlaced`), and the account gets it when they leave its page.
+- The page never says which ones are still missing, not even to a screen reader. The fog is one small picture that does not move.
+
 **The game owns the clock**, and it runs exactly while `game.isPaused` is false. Only `resume()`, `pause()` and `togglePause()` change that.
 
 - It measures real time with `performance.now()`, so a slow page or a changed device date makes no difference. Never use `Date.now()` for playing time. Times are in seconds, exact to the millisecond; a finished time is cut to tenths.
@@ -111,7 +119,7 @@ There are ten routes for the game, all with `ssr = false`. Everything they show 
 **Persistence** is in the browser only:
 
 - IndexedDB `sudokusuDB` (`ts/indexedDB.ts`): the game is stored under key `gameState` and the statistics under key `statistics`, both in the `gameState` store. Its time is in `timeState`, together with the playing time of all games. Started Levels are under `started:<path>`, with their time, and Results under `result:<path>`. What the device knows about the account is under `account`, and the boards of Daily Levels are under `board:<path>`, with their Symbols under `symbols:<path>`. `changeSaved` changes everything except Levels in one step. The `statsState` store is unused. One connection stays open, and every save commits at once: a save made while the page closes is lost if it has to open the database first. For the same reason, save what belongs together with one call of `save`, because a closing page may lose the second one. Values go through `JSON.stringify`, so the `guess` sets are converted to arrays on save and rebuilt as `SvelteSet` in `load`. A new object store needs a higher `DB_VERSION`, and then older versions of the game cannot open the database any more.
-- `localStorage`: `gamemode-size`, `tutorial-completed`, `whats-new`, `effects` when the player turned them off, `symbols`, `symbols-tried` (the season in which the player last took a suggestion), `match-settings` and `match-colour` with what the player chose for the last Match, `has-matches` once the backend has said that there are Matches, `match-tips` with the tips that this device has shown, `notifications` with the address of this device while they are on, `no-notifications` once the player does not want to be asked again, and `theme` only when the player picked other colours than the device. `sudoku-dark-mode` from older versions means nothing, because the button never worked then.
+- `localStorage`: `gamemode-size`, `tutorial-completed`, `whats-new`, `effects` when the player turned them off, `symbols`, `symbols-tried` (the season in which the player last took a suggestion), `match-settings` and `match-colour` with what the player chose for the last Match, `has-matches` once the backend has said that there are Matches, `match-tips` with the tips that this device has shown, `collection-shown` with the letters and pictures that have come out of the fog here, `notifications` with the address of this device while they are on, `no-notifications` once the player does not want to be asked again, and `theme` only when the player picked other colours than the device. `sudoku-dark-mode` from older versions means nothing, because the button never worked then.
 
 **Service worker** (`src/service-worker/index.ts`) makes the game open without a connection after one visit.
 

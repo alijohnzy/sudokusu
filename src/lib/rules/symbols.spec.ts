@@ -9,15 +9,21 @@ import {
 	nameOf,
 	readingOf,
 	setOf,
+	signOf,
+	SIGNS,
+	signsOf,
 	splitSymbols,
 	STATISTICS_KEYS,
 	statisticsKey,
+	SYMBOL_SETS,
 	SYMBOLS,
 	type Symbols
 } from './symbols.ts';
 
 const LINK = '/classic/4x4/10439xb0';
 const { givens } = levelAt(LINK)!;
+const namesOn = (symbols: Symbols, size: number) =>
+	Array.from({ length: size }, (_, i) => nameOf(symbols, i + 1));
 
 describe('Symbols', () => {
 	it('never change, because links hold the word and the board as numbers', () => {
@@ -90,9 +96,6 @@ describe('Symbols', () => {
 });
 
 describe('drawn letters', () => {
-	const namesOn = (symbols: Symbols, size: number) =>
-		Array.from({ length: size }, (_, i) => nameOf(symbols, i + 1));
-
 	it('are others in every game, as many as the board needs, in the order of the alphabet', () => {
 		for (const set of ['greek', 'japanese', 'korean'] as const)
 			for (const size of [4, 6, 8, 9] as const) {
@@ -188,5 +191,30 @@ describe('drawn letters', () => {
 		// The ones that every game had before
 		expect(readingOf('greek', 1)).toBe('gamma');
 		expect([readingOf('christmas', 1), readingOf(null, 1)]).toEqual([null, null]);
+	});
+});
+
+describe('the letters and pictures one by one', () => {
+	const names = (signs: readonly Symbols[]) => signs.map((sign) => nameOf(sign, 1));
+
+	it('are all there, in an order that never changes', () => {
+		expect(signsOf('greek')).toHaveLength(24);
+		expect(signsOf('japanese').slice(-2)).toEqual(['japanese-i', 'japanese-j']);
+		expect(names(signsOf('korean')).slice(0, 3)).toEqual(['g', 'n', 'd']);
+		expect(names(signsOf('christmas'))).toEqual([...SYMBOLS.christmas.signs]);
+		expect(SIGNS).toHaveLength(24 + 46 + 24 + 3 * 9);
+		expect(new Set(SIGNS).size).toBe(SIGNS.length);
+	});
+
+	it('are the same ones on every board', () => {
+		expect(signOf('japanese-0AXj', 3)).toBe('japanese-X');
+		expect(signOf('christmas', 3)).toBe('christmas-2');
+		// A board from before letters were drawn
+		expect(signOf('greek', 1)).toBe('greek-2');
+		for (const set of SYMBOL_SETS) {
+			const symbols = drawSymbols(set, 9)!;
+			const signs = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((number) => signOf(symbols, number));
+			expect(names(signs)).toEqual(namesOn(symbols, 9));
+		}
 	});
 });

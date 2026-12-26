@@ -7,6 +7,8 @@ import { shuffle, SIZES, type Size } from './board.ts';
  *
  * A set with an `alphabet` draws other letters from it for every game. Links hold their places in it, so
  * new letters go at the end. Its signs are the ones that every game had before, and an example.
+ * The Collection counts each one under its place, so a set that gets an alphabet later has to begin
+ * it with its signs.
  * `twins` look almost the same, so a board has only one of them.
  */
 export const SYMBOLS = {
@@ -175,8 +177,8 @@ export function drawSymbols(set: SymbolSet | null, size: Size): Symbols | null {
 export function nameOf(symbols: Symbols | null, number: number): string {
 	if (!symbols) return String(number);
 	const { symbols: set, letters } = splitSymbols(symbols);
-	const { signs, alphabet }: SetOfSymbols = SYMBOLS[set];
-	return letters ? alphabet![DIGITS.indexOf(letters[number - 1])] : signs[number - 1];
+	const { signs, alphabet = signs }: SetOfSymbols = SYMBOLS[set];
+	return letters ? alphabet[DIGITS.indexOf(letters[number - 1])] : signs[number - 1];
 }
 
 /** How to read a letter, for players who do not know it. Null for everything else. */
@@ -195,3 +197,21 @@ export const statisticsKey = (size: Size, symbols: Symbols | null) =>
 export const STATISTICS_KEYS = [null, ...SYMBOL_SETS].flatMap((symbols) =>
 	SIZES.map((size) => statisticsKey(size, symbols))
 );
+
+/** Every letter or picture of a set on its own, such as greek-3 */
+export const signsOf = (set: SymbolSet): Symbols[] => {
+	const { signs, alphabet = signs }: SetOfSymbols = SYMBOLS[set];
+	return alphabet.map((_, place) => `${set}-${DIGITS[place]}` as const);
+};
+
+/** The one that stands for a number on a board */
+export function signOf(symbols: Symbols, number: number): Symbols {
+	const name = nameOf(symbols, number);
+	return signsOf(setOf(symbols)).find((sign) => nameOf(sign, 1) === name)!;
+}
+
+/** All there are, in the order in which they are saved */
+export const SIGNS = SYMBOL_SETS.flatMap(signsOf);
+
+/** How often a player has to place a letter until the game says that they know it */
+export const LEARNED = 20;

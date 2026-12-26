@@ -240,6 +240,23 @@ test('statistics are kept for every Size and set of Symbols that exists', async 
 	await expect(save({ 9: mode, 'greek-9': mode, 'christmas-4': mode })).resolves.toEqual([]);
 });
 
+test('the Collection is kept for every letter and picture that exists', async () => {
+	const ada = await signIn(startBackend(), 'Ada');
+	const save = (collection: Record<string, number>) =>
+		ada.save({ statistics: { ...statistics(1), collection } });
+	for (const key of ['greek', 'greek-z', 'klingon-0', 'greek-00', 'toString'])
+		await expect(save({ 'greek-0': 1, [key]: 1 }), key).rejects.toThrow('BROKEN');
+	await save({ 'greek-0': 0, 'japanese-j': 12, 'christmas-8': 3 });
+	expect((await ada.changes()).statistics.phone.collection).toEqual({
+		'greek-0': 0,
+		'japanese-j': 12,
+		'christmas-8': 3
+	});
+	// A version from before there was one
+	await ada.save({ device: 'old phone', statistics: statistics(1) });
+	expect((await ada.changes()).statistics['old phone']).toEqual(statistics(1));
+});
+
 test('only signed-in players save and read', async () => {
 	const backend = startBackend();
 	expect(await backend.query(api.sync.changes, {})).toBeNull();

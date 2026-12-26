@@ -17,6 +17,7 @@ import {
 	line,
 	marksKey,
 	mistakeIn,
+	namesOf,
 	news,
 	play,
 	possibleIn,
@@ -543,16 +544,9 @@ test('pictures keep their colours, and a corner has the one of the player', asyn
 test('with Symbols, everything says and shows them', async ({ browser }) => {
 	const { players } = await startMatch(browser, { Size: '6×6', Symbols: 'Greek' });
 	const [ada, ben] = players;
-	const names = await key(ada.page, 1)
-		.locator('xpath=..')
-		.locator('[data-numpad]')
-		.evaluateAll((keys) => keys.map((key) => key.getAttribute('aria-label')!));
+	const names = await namesOf(ada.page);
 	expect(names).toHaveLength(6);
-	const labels = await cells(ada.page).evaluateAll((all) =>
-		all.map((cell) => cell.getAttribute('aria-label')!.split(': ')[1])
-	);
-	const now = labels.map((label) => names.indexOf(label) + 1);
-	const shown = { size: 6 as const, now, solution: findSolution(6, now)! };
+	const shown = await readBoard(ada.page);
 	const [first] = quietCells(shown);
 	await cells(ada.page).nth(first).click();
 	await key(ada.page, shown.solution[first]).click();
@@ -649,13 +643,7 @@ for (const [name, width, height] of [
 
 test('everyone in a Match has the letters that it has drawn', async ({ browser }) => {
 	const { players } = await startMatch(browser, { Size: '6×6', Symbols: 'Japanese' });
-	const [names, others] = await Promise.all(
-		players.map(({ page }) =>
-			page
-				.locator('[data-numpad]')
-				.evaluateAll((all) => all.map((key) => key.getAttribute('aria-label')!))
-		)
-	);
+	const [names, others] = await Promise.all(players.map(({ page }) => namesOf(page)));
 	expect(others).toEqual(names);
 	expect(new Set(names).size).toBe(6);
 	const [{ page }] = players;

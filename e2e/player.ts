@@ -160,6 +160,19 @@ export const signInButton = (page: Page) =>
 export const accountButton = (page: Page) => page.getByRole('button', { name: /^Account/ });
 export const press = (page: Page, name: string) => page.getByRole('button', { name }).click();
 
+export const collection = (page: Page) => page.getByRole('list', { name: 'Collection' });
+export const foundIn = (page: Page) =>
+	collection(page).getByRole('listitem').filter({ hasText: '×' });
+export const hiddenIn = (page: Page) =>
+	collection(page).getByRole('listitem').filter({ hasText: 'Not found yet' });
+/** From the start page. Without a set, it opens at the one that the player has picked. */
+export async function openCollection(page: Page, set?: string) {
+	await press(page, 'Statistics');
+	await press(page, 'Collection');
+	await expect(page.getByRole('heading', { name: 'Collection' })).toBeVisible();
+	if (set) await page.getByRole('button', { name: new RegExp(`^${set}`) }).click();
+}
+
 export const newName = () => `Ada ${crypto.randomUUID()}`;
 
 /** Test players sign in without Google. The same name is the same player. */
