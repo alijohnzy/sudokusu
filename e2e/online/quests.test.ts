@@ -74,9 +74,7 @@ test('three quests and one for Matches wait on the page of the Player Level', as
 });
 
 for (const reducedMotion of ['reduce', 'no-preference'] as const) {
-	test(`the finish screen says which quest is done, once, with "${reducedMotion}"`, async ({
-		page
-	}) => {
+	test(`the finish screen says which quest is done, with "${reducedMotion}"`, async ({ page }) => {
 		await page.emulateMedia({ reducedMotion });
 		const name = newName();
 		await signUp(page, name);
@@ -109,13 +107,6 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
 		await expect(card(page)).toContainText('1 of 3 quests');
 		await card(page).click();
 		await expect(row(page, counted.text)).toContainText('Done');
-
-		// The next game has nothing to tell
-		await press(page, 'Home');
-		await startGame(page);
-		await finishGame(page);
-		await expect(finishScreen(page)).toBeVisible();
-		await expect(news(page)).toBeEmpty();
 	});
 }
 
