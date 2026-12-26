@@ -60,7 +60,10 @@ test('every number that the player places counts, also after closing the game', 
 		placed[Number('4231132434122143'[4 * (y - 1) + x - 1]) - 1]++;
 	}
 	const letters = ['alpha', 'beta', 'gamma', 'delta'];
-	const rows = letters.map((name, i) => new RegExp(`\\(${name}\\)\\s*${placed[i]}×`));
+	const rows = letters
+		.map((name, i) => ({ name, times: placed[i] }))
+		.sort((a, b) => b.times - a.times)
+		.map(({ name, times }) => new RegExp(`\\(${name}\\)\\s*${times}×`));
 
 	await solve(page, { mistakes: 2 });
 	await press(page, 'Replay');
@@ -91,11 +94,50 @@ test('a bar is full once the player knows the letter, and pictures have one too'
 	await press(page, 'Got it');
 	await openCollection(page, 'Greek');
 	await expect(page.getByText('2 learned.')).toBeVisible();
-	await expect(foundIn(page)).toHaveText([/alpha.*20×/, /beta.*19×/, /gamma.*31×/]);
+	await expect(foundIn(page)).toHaveText([/gamma.*31×/, /alpha.*20×/, /beta.*19×/]);
 	await press(page, 'Christmas');
 	await expect(foundIn(page)).toHaveText([/candy cane.*40×/]);
 	await expect(page.getByText('learned')).toHaveCount(0);
 	await expect(hiddenIn(page)).toHaveCount(8);
+});
+
+test('the player decides on the order, and whether the unknown ones are there', async ({
+	page
+}) => {
+	const all = collection(page).getByRole('listitem');
+	const times = async () =>
+		(await foundIn(page).allTextContents()).map((text) => Number(/(\d+)×/.exec(text)![1]));
+	const isPressed = (name: string) =>
+		expect(page.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true');
+
+	await page.goto(LEVEL);
+	await startLevel(page);
+	await solve(page);
+	await page.goto('/');
+	await openCollection(page, 'Greek');
+	await isPressed('Most first');
+	await expect(foundIn(page)).toHaveCount(4);
+	const most = await times();
+	expect(most).toEqual([...most].sort((a, b) => b - a));
+	expect(new Set(most).size).toBeGreaterThan(1);
+	// The fog begins after them
+	await expect(all.nth(4)).toContainText('Not found yet');
+
+	await press(page, 'Least first');
+	await expect.poll(times).toEqual([...most].reverse());
+	await expect(all.last()).toContainText('Not found yet');
+	await press(page, 'Hide unknown');
+	await expect(all).toHaveCount(4);
+
+	// It stays like that, also for the other sets
+	await page.reload();
+	await page.getByRole('button', { name: 'Greek' }).click();
+	await isPressed('Least first');
+	await expect(all).toHaveCount(4);
+	await press(page, 'Korean');
+	await expect(page.getByText('You have not found any of these yet.')).toBeVisible();
+	await press(page, 'Show unknown');
+	await expect(all).toHaveCount(24);
 });
 
 test('devices set to reduce motion see new letters at once', async ({ page }) => {
@@ -106,5 +148,7 @@ test('devices set to reduce motion see new letters at once', async ({ page }) =>
 	await page.goto('/');
 	await openCollection(page, 'Greek');
 	await expect(foundIn(page)).toHaveCount(4);
+	await press(page, 'Least first');
+	await press(page, 'Hide unknown');
 	expect(await movement()).toEqual([]);
 });
