@@ -1,4 +1,11 @@
-import { expect, test, type Browser, type Page, type WebSocketRoute } from '@playwright/test';
+import {
+	expect,
+	test,
+	type Browser,
+	type Locator,
+	type Page,
+	type WebSocketRoute
+} from '@playwright/test';
 import { makeBoard } from '../../src/lib/rules/board.ts';
 import { levelPath } from '../../src/lib/rules/level.ts';
 import {
@@ -88,7 +95,11 @@ test('visitors see who is best before the board, and new Results arrive by thems
 	await expect(rows(slow.page)).toHaveCount(2);
 });
 
-test('Start stays where it is when the Leaderboard arrives, so no tap gets lost', async ({
+/** Where these buttons are, inside a part of the page or on all of it */
+const placesOf = (within: Page | Locator, ...names: string[]) =>
+	Promise.all(names.map((name) => within.getByRole('button', { name }).boundingBox()));
+
+test('the buttons of a Level stay where they are when the Leaderboard arrives, so no tap gets lost', async ({
 	page,
 	browser
 }) => {
@@ -97,11 +108,13 @@ test('Start stays where it is when the Leaderboard arrives, so no tap gets lost'
 	const connection = await holdConnection(page);
 	await connection.cut();
 	await page.goto(level.path);
-	const before = await start(page).boundingBox();
+	const places = () => placesOf(page, 'Share this board', 'Home', 'Start');
+	await expect(start(page)).toBeVisible();
+	const before = await places();
 	await expect(rows(page)).toHaveCount(0);
 	connection.restore();
 	await expect(rows(page)).toHaveCount(1, { timeout: 15_000 });
-	expect(await start(page).boundingBox()).toEqual(before);
+	expect(await places()).toEqual(before);
 });
 
 for (const [screen, viewport] of Object.entries({
@@ -121,11 +134,7 @@ for (const [screen, viewport] of Object.entries({
 		await connection.cut();
 		await finish(page, level);
 
-		const buttons = ['Replay', 'Share this board', 'Home'];
-		const places = () =>
-			Promise.all(
-				buttons.map((name) => finishScreen(page).getByRole('button', { name }).boundingBox())
-			);
+		const places = () => placesOf(finishScreen(page), 'Replay', 'Share this board', 'Home');
 		await expect(finishScreen(page)).toBeVisible();
 		await expect(rows(page)).toHaveCount(0);
 		const before = await places();
