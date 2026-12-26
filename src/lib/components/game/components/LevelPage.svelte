@@ -54,7 +54,7 @@ was started before opens on its paused board.
 		});
 	}
 
-	const wide = 'w-full rounded-lg px-6 py-3';
+	const wide = 'w-full rounded-lg py-3';
 	const outlined = `${wide} border border-gray-300 bg-white dark:border-gray-700 dark:bg-gray-800`;
 </script>
 
@@ -89,7 +89,7 @@ was started before opens on its paused board.
 			{#if result}
 				<section
 					aria-label="Your Result"
-					class="{outlined} mt-8 flex items-center justify-between text-left"
+					class="{outlined} mt-8 flex items-center justify-between px-6 text-left"
 				>
 					<div>
 						<h2 class="font-bold">Your Result</h2>
@@ -103,19 +103,19 @@ was started before opens on its paused board.
 						<p class="font-bold tabular-nums">{formatTime(result.time, { tenths: true })}</p>
 					</div>
 				</section>
-				<ResultNote {path} />
 			{/if}
 
-			{#if account}
-				<div class="mt-8"><Leaderboard {path} {account} /></div>
-			{/if}
-
-			<div class="mt-4 flex flex-col gap-3">
-				<ShareButton class={outlined} />
-				<button class={outlined} onclick={() => travel('/')}>Home</button>
+			<!-- All buttons stay in the same place, because a tap on something that moves away gets lost. So
+			what the backend answers comes below these two. -->
+			<div class="{result ? 'mt-3' : 'mt-8'} grid auto-cols-fr grid-flow-col items-start gap-3">
+				<ShareButton class="{outlined} px-1" />
+				<button class="{outlined} px-1" onclick={() => travel('/')}>Home</button>
 			</div>
+			{#if result}<ResultNote {path} />{/if}
+			{#if account}
+				<div class="mt-4"><Leaderboard {path} {account} /></div>
+			{/if}
 
-			<!-- Always in the same place, because a tap on something that moves away gets lost -->
 			<div
 				class="sticky bottom-0 z-20 -mx-4 mt-auto -mb-4 bg-linear-to-t from-yellow-50 from-80% p-4 pt-8 dark:from-gray-900"
 			>
