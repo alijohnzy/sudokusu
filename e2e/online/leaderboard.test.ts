@@ -104,6 +104,38 @@ test('Start stays where it is when the Leaderboard arrives, so no tap gets lost'
 	expect(await start(page).boundingBox()).toEqual(before);
 });
 
+for (const [screen, viewport] of Object.entries({
+	phone: { width: 390, height: 780 },
+	computer: { width: 1280, height: 1000 }
+})) {
+	test(`the buttons of the finish screen stay where they are on a ${screen}`, async ({
+		page,
+		browser
+	}) => {
+		const level = newLevel();
+		await friend(browser, level);
+		await page.setViewportSize(viewport);
+		// Without the movement of the window itself
+		await page.emulateMedia({ reducedMotion: 'reduce' });
+		const connection = await holdConnection(page);
+		await connection.cut();
+		await finish(page, level);
+
+		const buttons = ['Replay', 'Share this board', 'Home'];
+		const places = () =>
+			Promise.all(
+				buttons.map((name) => finishScreen(page).getByRole('button', { name }).boundingBox())
+			);
+		await expect(finishScreen(page)).toBeVisible();
+		await expect(rows(page)).toHaveCount(0);
+		const before = await places();
+		connection.restore();
+		await expect(rows(page)).toHaveCount(2, { timeout: 15_000 });
+		await expect(finishScreen(page)).toContainText('Sign in to take your place.');
+		expect(await places()).toEqual(before);
+	});
+}
+
 test('signing in after the finish takes the place that only the player saw', async ({
 	page,
 	browser

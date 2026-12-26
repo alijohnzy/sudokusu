@@ -59,7 +59,7 @@
 	const timeImprovement = averageTime ? averageTime - game.timeElapsed : null;
 </script>
 
-<Dialog label="Congratulations!">
+<Dialog label="Congratulations!" growsDown={!!account && !!game.path}>
 	<h2 class="mb-4 text-2xl font-bold">Congratulations!</h2>
 
 	<!-- Stars Display -->
@@ -112,8 +112,6 @@
 			<EarnedXp {account} result={saved} />
 		{/if}
 
-		{#if game.path && !isReplay}<ResultNote path={game.path} />{/if}
-
 		{#if result}
 			<p>
 				Your Result stays <strong>{formatTime(result.time, { tenths: true })}</strong>
@@ -136,10 +134,6 @@
 					</div>
 				</div>
 			</div>
-		{/if}
-
-		{#if account && game.path}
-			<Leaderboard path={game.path} {account} top={5} arrives={!isReplay} />
 		{/if}
 	</div>
 
@@ -174,5 +168,15 @@
 			Home
 		</button>
 	</div>
+
+	<!-- Below the buttons, because these arrive when the player may already be tapping one -->
+	{#if game.path}
+		{#if !isReplay}<ResultNote path={game.path} />{/if}
+		{#if account}
+			<div class="mt-6">
+				<Leaderboard path={game.path} {account} top={5} arrives={!isReplay} />
+			</div>
+		{/if}
+	{/if}
 </Dialog>
 <ProgressNews />
