@@ -41,7 +41,7 @@ function leafAt(x: number, y: number, turn: number): string {
 	return `M${at(0, -9)}C${at(6, -4)} ${at(6, 3)} ${at(0, 9)}C${at(-6, 3)} ${at(-6, -4)} ${at(0, -9)}z`;
 }
 
-interface Weather {
+export interface Weather {
 	/** What falls, 24 by 24 like the Symbols */
 	piece: string;
 	colours: string[];
@@ -51,6 +51,10 @@ interface Weather {
 	turn: number;
 	/** A piece of what lies there, which repeats itself */
 	heap: { width: number; height: number; parts: { d: string; colour: string }[] };
+	/** The small pieces that fall off a board, 24 by 24. The width of the largest ones is in pixels. */
+	crumb: { d: string; width: number; colours: string[] };
+	/** For what sticks together: the large one, 28 by 16, in the colours of what lies there */
+	block?: string;
 }
 
 const WEATHER: Partial<Record<SymbolSet, Weather>> = {
@@ -72,14 +76,22 @@ const WEATHER: Partial<Record<SymbolSet, Weather>> = {
 					colour: colour('#e8f1fc', '#94a3b8')
 				}
 			]
-		}
+		},
+		crumb: {
+			d: 'M4 9C2 3 10 0 14 2S23 4 23 11S21 23 14 22S9 24 5 21S0 13 4 9z',
+			width: 7,
+			colours: [colour('#c3d6f0', '#94a3b8')]
+		},
+		block:
+			'M2 5C4 2 8 1 12 2S20 0 24 2S27 6 26 9S28 14 24 15S15 14 12 15S6 16 3 15S0 12 1 10S1 7 2 5z'
 	},
 	halloween: {
 		piece: LEAF,
 		colours: LEAVES,
 		width: 14,
 		turn: 80,
-		heap: { width: 190, height: 32, parts: heapOfLeaves(190, 32) }
+		heap: { width: 190, height: 32, parts: heapOfLeaves(190, 32) },
+		crumb: { d: LEAF, width: 15, colours: LEAVES }
 	}
 };
 
@@ -91,8 +103,25 @@ export function weatherFor(symbols: Symbols | null): Weather | undefined {
 	);
 }
 
-/** How much lies on a board, from 0 to 1. Every number that the player finds adds the same. */
-export function heightOn(cells: Pick<SudokuCell, 'isFixed' | 'isGiven'>[]): number {
+/** How much of the height is gone when the edges fall off */
+const LOST = 0.6;
+
+/** What lies on a board */
+export interface OnBoard {
+	/** From 0 to 1 */
+	height: number;
+	/** Whether there was too much already, so that the edges fell off */
+	hasFallen: boolean;
+}
+
+/**
+ * Every number that the player finds adds the same, and a finished board is always full. On 8×8 and
+ * 9×9 the edges fall off once, after two thirds of the game. More often would be nothing special.
+ */
+export function heapOn(cells: Pick<SudokuCell, 'isFixed' | 'isGiven'>[]): OnBoard {
 	const own = cells.filter(({ isGiven }) => !isGiven);
-	return own.filter(({ isFixed }) => isFixed).length / (own.length || 1);
+	const share = own.filter(({ isFixed }) => isFixed).length / (own.length || 1);
+	if (cells.length < 64) return { height: share, hasFallen: false };
+	const all = (1 + LOST) * share;
+	return all < 1 ? { height: all, hasFallen: false } : { height: all - LOST, hasFallen: true };
 }

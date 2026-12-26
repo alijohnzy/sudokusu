@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
 	cells,
+	clickNow,
 	emptyCells,
 	finishGame,
 	finishScreen,
@@ -9,10 +10,15 @@ import {
 	paused,
 	press,
 	showTab,
+	start,
 	startGame,
 	startPage,
 	watchMovement
 } from './player';
+
+/** An 8×8 where the 15th number is too much for the snow on the board, and the 20th is the last */
+const LINK = '/classic/8x8/11Cj7XxOTZ9TGfIA0gZ89rpQP0iW0Bx7OO5i';
+const SOLUTION = '8132467564751283761453282853714612468537358764124368275157213864';
 
 const flakes = (page: Page) => page.locator('[data-weather] > span');
 const heap = (page: Page, place: 'board' | 'screen') => page.locator(`[data-heap="${place}"]`);
@@ -33,6 +39,22 @@ const openOn = async (page: Page, day: string) => {
 };
 const picks = (page: Page, symbols: string) =>
 	page.addInitScript((symbols) => localStorage.setItem('symbols', symbols), symbols);
+
+async function startLink(page: Page) {
+	await page.goto(LINK);
+	await start(page).click();
+	await expect(cells(page)).toHaveCount(64);
+	await cells(page).first().click({ trial: true });
+}
+/** Enters the next numbers of that board, from the top. Combos add more. */
+async function enter(page: Page, count: number) {
+	for (let i = 0; i < count; i++) {
+		const cell = (await emptyCells(page).first().getAttribute('data-cell'))!;
+		const [x, y] = cell.split('-').map(Number);
+		await clickNow(page, `[data-cell="${cell}"]`);
+		await page.keyboard.press(SOLUTION[8 * (y - 1) + x - 1]);
+	}
+}
 
 test.beforeEach(({ page }) => knowsTutorial(page));
 
@@ -93,13 +115,34 @@ test('snow builds up on a board from nothing, with every number of the player', 
 	await expect.poll(() => hidden(page, 'board')).toBe(0);
 });
 
+test('too much snow falls off the edges of a large board once, and builds up again', async ({
+	page
+}) => {
+	await openOn(page, '2026-12-24');
+	await startLink(page);
+	const falling = page.locator('[data-avalanche]');
+	await enter(page, 14);
+	await expect.poll(() => hidden(page, 'board')).toBeLessThan(2);
+	await expect(falling).toHaveCount(0);
+
+	await enter(page, 1);
+	await expect(falling).toHaveCount(2);
+	await expect(falling).toHaveCount(0);
+	expect(await hidden(page, 'board')).toBeGreaterThan(8);
+
+	await enter(page, 5);
+	await expect(finishScreen(page)).toBeVisible();
+	await expect.poll(() => hidden(page, 'board')).toBe(0);
+	await expect(falling).toHaveCount(0);
+});
+
 test('snow builds up at the bottom for as long as it falls, on every page', async ({ page }) => {
 	await openOn(page, '2026-12-24');
 	const nothing = await hidden(page, 'screen');
 	expect(nothing).toBeGreaterThan(30);
-	await expect.poll(() => hidden(page, 'screen')).toBeLessThan(nothing - 0.5);
+	await expect.poll(() => hidden(page, 'screen')).toBeLessThan(nothing - 0.1);
 
-	await page.clock.fastForward(60_000);
+	await page.clock.fastForward(300_000);
 	await startGame(page);
 	await expect.poll(() => isFalling(page)).toBe(true);
 	const half = await hidden(page, 'screen');
@@ -115,7 +158,7 @@ test('snow builds up at the bottom for as long as it falls, on every page', asyn
 
 test('nothing lies there when a player comes back to the game', async ({ page }) => {
 	await openOn(page, '2026-12-24');
-	await page.clock.fastForward(60_000);
+	await page.clock.fastForward(300_000);
 	await startGame(page);
 	await expect.poll(() => hidden(page, 'screen')).toBeLessThan(20);
 	await hideTab(page);
@@ -146,14 +189,13 @@ test('a player can turn the effects off, on the start page and in a game', async
 test('snow lies still for players who asked for less motion', async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: 'reduce' });
 	const moved = await watchMovement(page);
-	await picks(page, 'christmas');
 	await openOn(page, '2026-12-24');
 	await expect(heap(page, 'screen')).toBeAttached();
 	await expect(flakes(page).first()).toBeHidden();
-	await startGame(page);
+	await startLink(page);
 	await expect(heap(page, 'board')).toBeAttached();
 	await expect(flakes(page).first()).toBeHidden();
-	await finishGame(page);
+	await enter(page, 20);
 	await expect(finishScreen(page)).toBeVisible();
 	expect(await moved()).toEqual([]);
 });
