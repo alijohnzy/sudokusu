@@ -6,6 +6,7 @@ import {
 	type WebSocketRoute
 } from '@playwright/test';
 import { findSolution } from '../src/lib/rules/board.ts';
+import { dailyGivens, readDaily } from '../src/lib/rules/daily.ts';
 
 // What a player does, shared by all tests
 
@@ -144,8 +145,11 @@ export async function solve(page: Page, { mistakes = 0, solution = SOLUTION } = 
 	await expect(finishScreen(page)).toBeVisible();
 }
 
-/** Of the 4×4 on the screen */
+/** Of the 4×4 on the screen. A Daily Level shows Symbols, but its board comes from the day. */
 export async function solutionOf(page: Page): Promise<string> {
+	const daily = readDaily(new URL(page.url()).pathname);
+	const known = daily && dailyGivens(daily.day, 4);
+	if (known) return findSolution(4, known)!.join('');
 	const shown = await cells(page).evaluateAll((cells) =>
 		cells.map((cell) => {
 			const { dataset, textContent } = cell as HTMLElement;

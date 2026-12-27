@@ -9,7 +9,7 @@ One fixed board with exactly one solution, in one Game Mode, that anyone can ope
 _Avoid_: Puzzle, map, difficulty
 
 **Daily Level**:
-A Level that every player gets on the same day, from midnight to midnight UTC. Each day has one per Size, except 2×2.
+A Level that every player gets on the same day, from midnight to midnight UTC. Each day has one per Size, except 2×2, and all of them have the Symbols of the day.
 _Avoid_: Daily puzzle, daily board
 
 **Streak**:
@@ -89,7 +89,7 @@ The playback of what happened in a Match since the player last looked.
 _Avoid_: Replay, history
 
 **Symbols**:
-What a board shows in place of the numbers, such as letters, shapes or holiday pictures. They never change the rules, and everyone on a Level or in a Match sees the same ones. Every new board draws other letters or pictures from its set.
+What a board shows in place of the numbers, such as letters, shapes or holiday pictures. They never change the rules, and everyone on a Level or in a Match sees the same ones. Only on a Daily Level can a player have numbers instead, for half the XP. Every new board draws other letters or pictures from its set.
 _Avoid_: Theme, skin, design, Game Mode
 
 **Collection**:
@@ -145,7 +145,7 @@ The ranking of players by the Points they earned in one calendar month, across a
 _Avoid_: Leaderboard, global ranking, overall ranking
 
 **XP**:
-What a signed-in player earns by playing Daily Levels, with more for every day of a Streak, and by finishing Quests. It never goes away.
+What a signed-in player earns by playing Daily Levels, half as much with numbers in place of the Symbols, with more for every day of a Streak, and by finishing Quests. It never goes away.
 _Avoid_: Points, Score, experience
 
 **Player Level**:

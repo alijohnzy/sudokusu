@@ -32,12 +32,12 @@ export async function addXp(ctx: MutationCtx, id: Id<'players'>, xp: number): Pr
  */
 export async function changeXp(
 	ctx: MutationCtx,
-	{ player, level, mistakes }: Infer<typeof vResult> & { player: Id<'players'> },
+	{ player, level, mistakes, withNumbers }: Infer<typeof vResult> & { player: Id<'players'> },
 	change: 'add' | 'remove'
 ): Promise<void> {
 	const daily = readDaily(level);
 	if (!daily) return;
-	const xp = xpFor(daily.size, mistakes);
+	const xp = xpFor(daily.size, mistakes, withNumbers);
 	await addXp(ctx, player, change === 'add' ? xp : -xp);
 }
 
@@ -68,5 +68,9 @@ export async function readDailyResults(
 			q.eq('player', player).gte('level', `/daily/${from}`).lt('level', `/daily/${until}`)
 		)
 		.collect();
-	return results.map(({ level, mistakes }) => ({ ...readDaily(level)!, mistakes }));
+	return results.map(({ level, mistakes, withNumbers }) => ({
+		...readDaily(level)!,
+		mistakes,
+		withNumbers
+	}));
 }

@@ -5,7 +5,7 @@ import { ConvexError, v } from 'convex/values';
 import { components, internal } from './_generated/api';
 import { env, internalMutation, mutation } from './_generated/server';
 import { makeBoard } from '../lib/rules/board.ts';
-import { addDays, dayOf } from '../lib/rules/daily.ts';
+import { addDays, dailyGivens, dayOf } from '../lib/rules/daily.ts';
 import { LEVEL_SIZES } from '../lib/rules/level.ts';
 import { weekOf } from '../lib/rules/quests.ts';
 import { LIFETIMES } from './auth';
@@ -62,7 +62,7 @@ export const makeYesterday = mutation({
 				.withIndex('by_day_size', (q) => q.eq('day', day).eq('size', size))
 				.unique();
 			if (known) continue;
-			const { givens } = makeBoard(size);
+			const givens = dailyGivens(day, size) ?? makeBoard(size).givens;
 			await ctx.db.insert('dailyLevels', { day, size, givens, isOpen: true });
 		}
 		return null;

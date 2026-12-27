@@ -385,13 +385,19 @@ export function isSymbols(word: unknown, size?: number): word is Symbols {
 	);
 }
 
-/** What a new board shows: others each time */
-export function drawSymbols(set: SymbolSet | null, size: Size): Symbols | null {
+/** What a new board shows: others each time, unless `random` always gives the same numbers */
+export function drawSymbols(set: SymbolSet, size: Size, random?: () => number): Symbols;
+export function drawSymbols(
+	set: SymbolSet | null,
+	size: Size,
+	random?: () => number
+): Symbols | null;
+export function drawSymbols(set: SymbolSet | null, size: Size, random?: () => number) {
 	if (!set) return null;
 	const { alphabet, twins }: SetOfSymbols = SYMBOLS[set];
 
 	const drawn: string[] = [];
-	for (const letter of shuffle([...alphabet])) {
+	for (const letter of shuffle([...alphabet], random)) {
 		const others = twins.filter((group) => group.includes(letter)).flat();
 		if (drawn.length < size && !others.some((other) => drawn.includes(other))) drawn.push(letter);
 	}

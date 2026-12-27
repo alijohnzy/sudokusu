@@ -1,5 +1,5 @@
 import type { Size } from '#lib/rules/board.ts';
-import type { SymbolSet } from '#lib/rules/symbols.ts';
+import type { Symbols, SymbolSet } from '#lib/rules/symbols.ts';
 import type { SvelteSet } from 'svelte/reactivity';
 
 export interface BoxSize {
@@ -97,6 +97,9 @@ export interface SavedLevel extends SavedGame {
 	playedAt: number;
 	/** The time of the place that the account has */
 	sentTime?: number;
+	/** The Symbols of a Daily Level while there are numbers in their place */
+	removed?: Symbols;
+	withNumbers?: boolean;
 }
 
 /** How a player finished a Level the first time */
@@ -104,6 +107,8 @@ export interface Result {
 	mistakes: number;
 	/** In seconds, cut to tenths */
 	time: number;
+	/** Only on a Daily Level: the player had numbers in place of its Symbols, which gives less XP. */
+	withNumbers?: boolean;
 	/** The account has given its answer. Missing for as long as the Result has to be sent. */
 	isSent?: boolean;
 	/** Why this is not what the player played, see src/convex/sync.ts */
@@ -124,6 +129,7 @@ export interface Place {
 	pencilMarks: number[][];
 	time: number;
 	mistakes: number;
+	withNumbers?: boolean;
 }
 
 /** What this device knows about the account of the player */

@@ -22,13 +22,23 @@ async function start(day = '2026-12-24') {
 // Nothing here finishes a quest of this week, see quests.spec.ts for those
 const level = (day: string, size = 4) => `/daily/${day}/${size}x${size}`;
 
+interface Result {
+	mistakes: number;
+	time: number;
+	withNumbers: boolean;
+}
+
 /** Returns what the account says about it */
-async function finish(player: Player, level: string, { mistakes = 0, time = 100 } = {}) {
+async function finish(
+	player: Player,
+	level: string,
+	{ mistakes = 0, time = 100, withNumbers }: Partial<Result> = {}
+) {
 	const answers = await player.mutation(api.sync.save, {
 		device: 'phone',
 		statistics: { modes: {}, totalMistakes: 0, totalGamesWon: 0 },
 		startedLevels: [],
-		results: [{ level, time, mistakes }]
+		results: [{ level, time, mistakes, withNumbers }]
 	});
 	return answers[0];
 }
@@ -53,6 +63,68 @@ test('a Daily Level gives XP, and the first one of a day more for the Streak', a
 	await wait(backend, '2026-12-27');
 	expect((await finish(ada, level('2026-12-27'))).earned).toEqual({ result: 9, streak: 5 });
 	expect(await xp(ada)).toBe(31 + 19 + 14);
+});
+
+test('with numbers in place of its Symbols, a Daily Level gives half the XP', async () => {
+	const backend = await start();
+	const ada = await join(backend, 'Ada');
+	const path = level('2026-12-24', 9);
+	const answer = { withNumbers: true, earned: { result: 9, streak: 5 } };
+	expect(await finish(ada, path, { mistakes: 1, withNumbers: true })).toMatchObject(answer);
+	expect(await xp(ada)).toBe(14);
+	// The Points stay the same, and other devices get to know about it
+	const month = (await backend.query(api.monthlyRanking.list, {}))!.thisMonth;
+	expect(month.rows[0]).toMatchObject({ nickname: 'Ada', points: 12 });
+	const { results } = (await ada.query(api.sync.changes, {}))!;
+	expect(results).toEqual([{ level: path, time: 100, mistakes: 1, withNumbers: true }]);
+	// Finishing it again with the Symbols changes nothing
+	expect(await finish(ada, path)).toMatchObject({ withNumbers: true });
+	expect(await xp(ada)).toBe(14);
+
+	const link = `https://sudokusu.app${path}`;
+	await backend.mutation(internal.owner.removeResult, { nickname: 'Ada', link });
+	expect(await xp(ada)).toBe(5);
+});
+
+test('it is also half when they had numbers on another device, or for a while', async () => {
+	const backend = await start();
+	const ada = await join(backend, 'Ada');
+	const path = level('2026-12-24');
+	const leave = (place: { time: number; withNumbers?: boolean }) =>
+		ada.mutation(api.sync.save, {
+			device: 'phone',
+			statistics: { modes: {}, totalMistakes: 0, totalGamesWon: 0 },
+			startedLevels: [
+				{
+					level: path,
+					numbers: Array(16).fill(0),
+					pencilMarks: Array(16).fill([]),
+					mistakes: 0,
+					...place
+				}
+			],
+			results: []
+		});
+	await leave({ time: 10, withNumbers: true });
+	// An older version of the game says nothing about it
+	await leave({ time: 20 });
+	const { startedLevels } = (await ada.query(api.sync.changes, {}))!;
+	expect(startedLevels).toMatchObject([{ time: 20, withNumbers: true }]);
+	expect(await finish(ada, path)).toMatchObject({ withNumbers: true, earned: { result: 5 } });
+});
+
+test('a board without Symbols always gives all the XP', async () => {
+	const backend = await start();
+	await backend.run(async (ctx) => {
+		for (const { _id } of await ctx.db.query('dailyLevels').collect())
+			await ctx.db.patch('dailyLevels', _id, { symbols: undefined });
+	});
+	const ada = await join(backend, 'Ada');
+	const answer = await finish(ada, level('2026-12-24'), { withNumbers: true });
+	expect(answer.earned).toEqual({ result: 9, streak: 5 });
+	expect(answer).not.toHaveProperty('withNumbers');
+	const shared = await finish(ada, '/classic/4x4/greek/10439xb0', { withNumbers: true });
+	expect(shared).not.toHaveProperty('withNumbers');
 });
 
 test('only a Result that counts for a Daily Level gives XP, and only once', async () => {

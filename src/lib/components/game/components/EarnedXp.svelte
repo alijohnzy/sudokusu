@@ -43,6 +43,10 @@ moves then.
 					<span class="truncate text-sm text-gray-600 dark:text-gray-400">
 						{earned.streak} for your streak
 					</span>
+				{:else if result.withNumbers}
+					<span class="truncate text-sm text-gray-600 dark:text-gray-400">
+						Half, with numbers
+					</span>
 				{/if}
 			{:else}
 				<span class="text-sm">

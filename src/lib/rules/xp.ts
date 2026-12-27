@@ -2,8 +2,11 @@ import type { Size } from './board.ts';
 import { continueStreak, type Streak } from './daily.ts';
 import { pointsFor } from './points.ts';
 
-/** For finishing a Daily Level: 6 to 21 */
-export const xpFor = (size: Size, mistakes: number) => 5 + pointsFor(size, mistakes);
+/** For finishing a Daily Level: 6 to 21, or half of that with numbers in place of its Symbols */
+export function xpFor(size: Size, mistakes: number, withNumbers = false): number {
+	const xp = 5 + pointsFor(size, mistakes);
+	return withNumbers ? Math.ceil(xp / 2) : xp;
+}
 
 /** For the first Daily Level of a day, on top. It grows for a week. */
 export const streakXp = (days: number) => 5 * Math.min(days, 7);
@@ -27,9 +30,14 @@ export function playerLevel(total: number): PlayerLevel {
 }
 
 /** What a player would have earned with these Daily Levels, for the time before there was any XP */
-export function xpOfPast(results: { day: string; size: Size; mistakes: number }[]): number {
+export function xpOfPast(
+	results: { day: string; size: Size; mistakes: number; withNumbers?: boolean }[]
+): number {
 	const days = [...new Set(results.map(({ day }) => day))].sort();
-	let xp = results.reduce((sum, { size, mistakes }) => sum + xpFor(size, mistakes), 0);
+	let xp = results.reduce(
+		(sum, { size, mistakes, withNumbers }) => sum + xpFor(size, mistakes, withNumbers),
+		0
+	);
 	let streak: Streak | undefined;
 	for (const day of days) {
 		streak = continueStreak(streak, day);

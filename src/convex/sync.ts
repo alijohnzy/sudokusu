@@ -86,14 +86,20 @@ export const changes = query({
 		return {
 			player,
 			statistics: Object.fromEntries(devices.map(({ device, statistics }) => [device, statistics])),
-			startedLevels: places.map(({ level, numbers, pencilMarks, time, mistakes }) => ({
+			startedLevels: places.map(({ level, numbers, pencilMarks, time, mistakes, withNumbers }) => ({
 				level,
 				numbers,
 				pencilMarks,
 				time,
-				mistakes
+				mistakes,
+				withNumbers
 			})),
-			results: results.map(({ level, time, mistakes }) => ({ level, time, mistakes })),
+			results: results.map(({ level, time, mistakes, withNumbers }) => ({
+				level,
+				time,
+				mistakes,
+				withNumbers
+			})),
 			resultsUntil: Math.max(until, results.at(-1)?._creationTime ?? 0),
 			hasMore: results.length === BATCH
 		};
@@ -188,6 +194,7 @@ async function saveResult(
 			level,
 			time: known.time,
 			mistakes: known.mistakes,
+			withNumbers: known.withNumbers,
 			...(!isSame && { note: 'KNOWN' })
 		};
 	}
@@ -200,16 +207,20 @@ async function saveResult(
 	if (place) await ctx.db.delete('startedLevels', place._id);
 	const time = Math.max(result.time, cutToTenths(place?.time ?? 0));
 	const mistakes = Math.max(result.mistakes, place?.mistakes ?? 0);
-	await addResult(ctx, { player, level, time, mistakes });
+	// On any other board there is nothing to put them in place of
+	const canChoose = !!board.day && !!board.symbols;
+	const withNumbers = (canChoose && (sent.withNumbers || place?.withNumbers)) || undefined;
+	await addResult(ctx, { player, level, time, mistakes, withNumbers });
 	const isHigher = time > result.time || mistakes > result.mistakes;
 	return {
 		level,
 		time,
 		mistakes,
+		withNumbers,
 		...(isHigher && { note: 'SAVED_PLACE' }),
 		...(board.day && {
 			earned: {
-				result: xpFor(board.size, mistakes),
+				result: xpFor(board.size, mistakes, withNumbers),
 				streak: await keepStreak(ctx, player, board.day)
 			}
 		})
@@ -239,7 +250,9 @@ async function savePlace(ctx: MutationCtx, player: Id<'players'>, place: Place):
 	if (board.day && board.day < keptSince(dayOf(Date.now()))) return;
 	if (await findResult(ctx, player, place.level)) return;
 	const mistakes = Math.max(place.mistakes, known?.mistakes ?? 0);
-	if (known) return ctx.db.patch('startedLevels', known._id, { ...place, mistakes });
+	// Older versions of the game say nothing about it
+	const withNumbers = place.withNumbers || known?.withNumbers;
+	if (known) return ctx.db.patch('startedLevels', known._id, { ...place, mistakes, withNumbers });
 	await count(ctx, player, 'startLevel');
 	await ctx.db.insert('startedLevels', { ...place, player });
 }

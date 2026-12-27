@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { hasOneSolution } from '#lib/rules/board.ts';
-import { levelAt } from '#lib/rules/level.ts';
+import { dailyPath, dayOf } from '#lib/rules/daily.ts';
+import { levelAt, type Level } from '#lib/rules/level.ts';
 import { clearIndexedDB } from './indexedDB';
 import { Player } from './player.svelte';
 import type { SudokuGame } from './sudoku.svelte';
@@ -80,6 +81,71 @@ describe('the Collection', () => {
 		game.pause();
 		expect(player.statistics.collection).toBeUndefined();
 	});
+});
+
+describe('numbers in place of the Symbols of a Daily Level', () => {
+	const symbols = 'greek-0369';
+	const shared = levelAt(`/classic/4x4/${symbols}/10439xb0`)!;
+	const daily = (): Level => ({ ...shared, path: dailyPath(dayOf(Date.now()), 4) });
+	const shown = ({ symbols, withNumbers, canSwitch }: SudokuGame) => ({
+		symbols,
+		withNumbers,
+		canSwitch
+	});
+
+	it('count once the clock runs with them, and then they stay', async () => {
+		const { player, game } = await openLevel(daily());
+		game.resume();
+		game.pause();
+		expect(shown(game)).toEqual({ symbols, withNumbers: false, canSwitch: true });
+		game.switchSymbols();
+		expect(shown(game)).toEqual({ symbols: null, withNumbers: false, canSwitch: true });
+		// It was only a look
+		game.switchSymbols();
+		game.resume();
+		game.pause();
+		expect(shown(game)).toEqual({ symbols, withNumbers: false, canSwitch: true });
+
+		game.switchSymbols();
+		game.resume();
+		game.pause();
+		const now = { symbols: null, withNumbers: true, canSwitch: false };
+		expect(shown(game)).toEqual(now);
+		expect(game.toPlace()).toMatchObject({ withNumbers: true });
+		await expect
+			.poll(async () => {
+				const saved = (await openGame()).player.startedLevels.get(game.path!);
+				return saved && shown(saved);
+			})
+			.toEqual(now);
+
+		for (const [id, cell] of game.sudoku) game.enterNumber(id, cell.solution);
+		await game.handleGameWon();
+		expect(player.results.get(game.path!)).toMatchObject({ withNumbers: true });
+		expect(player.statistics.modes[4].gamesWon).toBe(1);
+
+		// For fun, both are possible at any time
+		game.startLevel(daily(), true);
+		game.resume();
+		game.pause();
+		expect(game.canSwitch).toBe(true);
+		game.switchSymbols();
+		expect(game.symbols).toBe(symbols);
+	});
+
+	it('are not there on a shared Level, which would be another one with them', async () => {
+		const { game } = await openLevel(shared, true);
+		game.resume();
+		game.pause();
+		expect(shown(game)).toEqual({ symbols, withNumbers: false, canSwitch: false });
+	});
+
+	async function openLevel(level: Level, wantsNumbers = false) {
+		const { player } = await openGame();
+		const game = player.levelGame(level.path, level.size);
+		game.startLevel(level, wantsNumbers);
+		return { player, game };
+	}
 });
 
 describe('entering a number', () => {

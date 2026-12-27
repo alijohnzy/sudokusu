@@ -23,7 +23,13 @@ export const vStatistics = v.object({
 });
 
 /** `level` is the address of the Level. Times are in seconds. */
-export const vResult = v.object({ level: v.string(), time: v.number(), mistakes: v.number() });
+export const vResult = v.object({
+	level: v.string(),
+	time: v.number(),
+	mistakes: v.number(),
+	/** Only on a Daily Level: the player had numbers in place of its Symbols, which gives less XP. */
+	withNumbers: v.optional(v.boolean())
+});
 
 /** Where a player stopped in a started Level */
 export const vPlace = vResult.extend({
@@ -89,7 +95,7 @@ export default defineSchema({
 		day: v.string(),
 		size: v.number(),
 		givens: v.array(v.number()),
-		/** Missing for numbers. Players cannot change it. */
+		/** Missing for numbers, which every board had before December 27, 2026 */
 		symbols: v.optional(v.string()),
 		/** False until the day starts, because nobody may see the board before */
 		isOpen: v.boolean()

@@ -160,7 +160,15 @@ const RELEASES = [
 			'Chinese New Year',
 			'20 new pictures, from lanterns to dragons. Around the holiday, petals fall behind the game.'
 		]
-	]
+	],
+	PUBLIC_CONVEX_URL
+		? [
+				[
+					'Symbols of the day',
+					"Today's Levels now have letters or pictures, with others every day. You can still play them with numbers, for half the XP."
+				]
+			]
+		: []
 ];
 
 /** How many releases the player has read about */

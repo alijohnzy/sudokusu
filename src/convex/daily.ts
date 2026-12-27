@@ -150,8 +150,8 @@ export const keepUp = internalMutation({
 			for (const size of LEVEL_SIZES) {
 				const known = await findBoard(ctx, day, size);
 				if (known?.isOpen) continue;
-				// A holiday or the way to make boards may be newer than a board that nobody has seen yet
-				const symbols = dailySymbols(day, size) ?? undefined;
+				// The way to make boards and to pick Symbols may be newer than a board that nobody has seen yet
+				const symbols = dailySymbols(day, size);
 				const givens = dailyGivens(day, size) ?? known?.givens ?? makeBoard(size).givens;
 				if (!known) await ctx.db.insert('dailyLevels', { day, size, givens, symbols, isOpen });
 				else if (isOpen || known.symbols !== symbols || String(known.givens) !== String(givens))

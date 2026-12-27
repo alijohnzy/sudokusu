@@ -54,6 +54,10 @@ export class SudokuGame {
 	isReplay = $state(false);
 	/** What the board shows. Null for numbers. */
 	symbols: Symbols | null = $state(null);
+	/** The Symbols of a Daily Level while the player has numbers in their place */
+	removed: Symbols | null = $state(null);
+	/** Whether the clock ever ran with numbers in place of them, which gives less XP */
+	withNumbers = $state(false);
 	/** In seconds */
 	timeElapsed = $state(0);
 	/** The clock runs only while the game is not paused */
@@ -90,15 +94,36 @@ export class SudokuGame {
 		this.player.save(this);
 	}
 
-	/** Starts the Attempt, or plays just for fun when there can be none any more. */
-	startLevel({ path, size, symbols, givens, solution }: Level) {
+	/**
+	 * Starts the Attempt, or plays just for fun when there can be none any more. Only a Daily Level can
+	 * have numbers in place of its Symbols: any other one would be another Level then.
+	 */
+	startLevel({ path, size, symbols, givens, solution }: Level, wantsNumbers = false) {
 		const daily = readDaily(path);
 		const isTooLate = !!daily && Date.now() >= endOf(daily.day);
 		this.isReplay = this.player.results.has(path) || isTooLate;
-		this.symbols = symbols;
+		this.showSymbols(symbols, !!daily && wantsNumbers);
+		this.withNumbers = false;
 		this.setBoard(size, givens, solution);
 		if (this.isReplay) return;
 		this.player.startedLevels.set(path, this);
+		this.player.save(this);
+	}
+
+	private showSymbols(symbols: Symbols | null, wantsNumbers: boolean) {
+		this.symbols = wantsNumbers ? null : symbols;
+		this.removed = wantsNumbers ? symbols : null;
+	}
+
+	/** Whether numbers can take the place of the Symbols, or go again. Once played with, they stay. */
+	get canSwitch(): boolean {
+		if (!this.path || !readDaily(this.path)) return false;
+		return this.removed ? this.isReplay || !this.withNumbers : !!this.symbols;
+	}
+
+	/** Puts numbers in place of the Symbols, or back. It counts once the clock runs again. */
+	switchSymbols() {
+		this.showSymbols(this.symbols ?? this.removed, !this.removed);
 		this.player.save(this);
 	}
 
@@ -129,6 +154,7 @@ export class SudokuGame {
 	resume() {
 		if (!this.isPaused || this.isPuzzleComplete()) return;
 		this.isPaused = false;
+		if (this.removed) this.withNumbers = true;
 		this.player.runningGame = this;
 		if (!this.isReplay) this.player.find(this.symbols, this.size);
 		this.updateInteraction();
@@ -366,8 +392,9 @@ export class SudokuGame {
 		// Not before Start, and not after the finish
 		if (this.player.startedLevels.get(this.path) !== this) return [];
 		this.playedAt = Date.now();
-		const { path, timeElapsed, playedAt, sentTime } = this;
-		return [levelEntry(path, { ...saved, timeElapsed, playedAt, sentTime })];
+		const { path, timeElapsed, playedAt, sentTime, withNumbers } = this;
+		const removed = this.removed ?? undefined;
+		return [levelEntry(path, { ...saved, timeElapsed, playedAt, sentTime, removed, withNumbers })];
 	}
 
 	/** Where the player is in this Level, for their other devices */
@@ -378,16 +405,18 @@ export class SudokuGame {
 			numbers: cells.map((cell) => cell.val),
 			pencilMarks: cells.map((cell) => [...cell.guess]),
 			time: this.timeElapsed,
-			mistakes: this.mistakes.current
+			mistakes: this.mistakes.current,
+			...(this.withNumbers && { withNumbers: true })
 		};
 	}
 
 	/** Goes to where the player was on another device. The board may be on the screen already. */
 	setPlace(
 		{ size, symbols, givens, solution }: Omit<Level, 'path'>,
-		{ numbers, pencilMarks, time, mistakes }: Omit<Place, 'level'>
+		{ numbers, pencilMarks, time, mistakes, withNumbers = false }: Omit<Place, 'level'>
 	) {
-		this.symbols = symbols;
+		this.showSymbols(symbols, withNumbers);
+		this.withNumbers = withNumbers;
 		if (!this.sudoku.size) this.setBoard(size, givens, solution);
 		for (const [i, cell] of [...this.sudoku.values()].entries()) {
 			cell.val = givens[i] || numbers[i];
