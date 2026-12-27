@@ -75,11 +75,12 @@ The four Levels of today and how everyone did, with the way to the Leaderboards 
 					disabled={!level}
 					onclick={() => onOpen(level!)}
 				>
-					<span class="flex items-center justify-between">
-						<span class="flex items-center gap-1.5 text-2xl font-bold">
-							{size}×{size}
+					<span class="flex items-center gap-1.5 text-2xl font-bold">
+						{size}×{size}
+						<!-- The ones without room are on a line that nobody sees -->
+						<span class="flex h-6 flex-1 flex-wrap gap-x-1.5 overflow-hidden">
 							{#if symbols}
-								<Sign number={1} {symbols} />
+								{#each { length: 3 }, i (i)}<Sign number={i + 1} {symbols} />{/each}
 								<span class="sr-only">{inSymbols(symbols)}</span>
 							{/if}
 						</span>

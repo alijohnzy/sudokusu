@@ -149,12 +149,13 @@ export class Sync {
 	private async take(changes: Changes): Promise<void> {
 		if (this.account?.player !== changes.player) await this.join(changes.player);
 		const entries: Entry[] = [];
-		for (const { level, time, mistakes } of changes.results) {
+		for (const { level, time, mistakes, withNumbers } of changes.results) {
 			const known = this.player.results.get(level as LevelPath);
 			// One that still has to be sent gets an answer of its own
 			if (known && !known.isSent) continue;
 			if (known?.time === time && known.mistakes === mistakes) continue;
-			entries.push(...this.player.setResult(level as LevelPath, { time, mistakes, isSent: true }));
+			const result = { time, mistakes, withNumbers, isSent: true };
+			entries.push(...this.player.setResult(level as LevelPath, result));
 		}
 		for (const place of changes.startedLevels) {
 			const level = await findLevel(place.level, this.signedIn).catch(() => null);
@@ -216,7 +217,7 @@ export class Sync {
 			startedLevels: results.length ? [] : places.slice(0, BATCH).map((game) => game.toPlace()),
 			results: results
 				.slice(0, BATCH)
-				.map(([level, { time, mistakes }]) => ({ level, time, mistakes }))
+				.map(([level, { time, mistakes, withNumbers }]) => ({ level, time, mistakes, withNumbers }))
 		};
 	}
 

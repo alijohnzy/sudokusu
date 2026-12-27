@@ -2,6 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { ConvexHttpClient } from 'convex/browser';
 import { api } from '../../src/convex/_generated/api.js';
 import { addDays, dailyGivens, dailyPath, dayOf } from '../../src/lib/rules/daily.ts';
+import { dailySymbols } from '../../src/lib/rules/holidays.ts';
+import { setOf, SYMBOLS } from '../../src/lib/rules/symbols.ts';
 import {
 	accountButton,
 	BACKEND,
@@ -34,6 +36,9 @@ const yesterday = (page: Page, size: number) =>
 	section(page).getByRole('button', {
 		name: new RegExp(`^${size}×${size} (Results|\\d+(st|nd|rd|th))$`)
 	});
+/** On the page of a Level: its Symbols, or numbers */
+const choice = (page: Page, name: string) =>
+	page.getByRole('group', { name: 'What the board shows' }).getByRole('button', { name });
 const home = (page: Page) => press(page, 'Home');
 
 async function finish(page: Page, { mistakes = 0 } = {}) {
@@ -164,6 +169,7 @@ test('days go on without a connection, with the same boards for everyone', async
 			await expect(section(page)).toContainText(' left');
 			await card(page, 9).click();
 			await expect(page).toHaveURL(dailyPath(day, 9));
+			await press(page, 'Numbers');
 			await start(page).click();
 			await expect(cells(page)).toHaveCount(81);
 			return cells(page).allTextContents();
@@ -333,8 +339,9 @@ async function takeOffline(page: Page) {
 test('a Daily Level shows the Symbols that the server gave it', async ({ page }) => {
 	await page.goto('/');
 	await expect(card(page, 4)).toBeEnabled();
+	await takeOffline(page);
 	const path = dailyPath(dayOf(Date.now()), 4);
-	// The server does this for a holiday, and a device keeps it next to the board
+	// As if this version of the game would pick others by itself
 	await page.evaluate(
 		(path) =>
 			new Promise<void>((resolve) => {
@@ -347,12 +354,75 @@ test('a Daily Level shows the Symbols that the server gave it', async ({ page })
 			}),
 		path
 	);
-	await takeOffline(page);
+	await page.reload();
 	await expect(card(page, 4)).toHaveAccessibleName(/^4×4 with Halloween pictures/);
 	await card(page, 4).click();
-	await expect(page.getByText('It has Halloween pictures in place of numbers.')).toBeVisible();
+	await expect(page.getByText('Symbols of the day: Halloween')).toBeVisible();
 	await startLevel(page);
 	await expect(page.getByRole('gridcell', { name: /: (pumpkin|bat|hat|candy)$/ })).not.toHaveCount(
 		0
 	);
+});
+
+test('a Daily Level has Symbols, and gives half the XP with numbers', async ({ page, browser }) => {
+	const name = await signUpAs(page);
+	const day = dayOf(Date.now());
+	const { name: set, text } = SYMBOLS[setOf(dailySymbols(day, 4))];
+	for (const size of [4, 6, 8, 9]) await expect(card(page, size)).toContainText(`with ${text}`);
+	await card(page, 4).click();
+	await expect(page.getByText(`Symbols of the day: ${set}`)).toBeVisible();
+	await expect(choice(page, `${set} Full XP`)).toHaveAttribute('aria-pressed', 'true');
+	await choice(page, 'Numbers Half the XP').click();
+	await expect(page.getByText('You play it with numbers.')).toBeVisible();
+	await finish(page);
+	await expect(cells(page).first()).toHaveText(/^\s*[1-4]\s*$/);
+	// 9 XP for the Level and 5 for the first day of a streak
+	await expect(finishScreen(page)).toContainText('+10 XP');
+
+	// The game remembers the choice for the next one
+	await press(page, "Next: today's 6×6");
+	await expect(choice(page, 'Numbers')).toHaveAttribute('aria-pressed', 'true');
+	await choice(page, set).click();
+	await expect(page.getByText(`Symbols of the day: ${set}`)).toBeVisible();
+	await start(page).click();
+	await expect(cells(page)).toHaveCount(36);
+	await expect(cells(page).filter({ hasText: /\d/ })).toHaveCount(0);
+
+	const other = await (await browser.newContext()).newPage();
+	await signIn(other, name);
+	await expect(accountButton(other)).toContainText('Synced');
+	await other.goto(dailyPath(day, 4));
+	await expect(result(other)).toContainText('0 Mistakes, with numbers');
+});
+
+test('numbers can take the place of the Symbols during a Daily Level, and then they stay', async ({
+	page
+}) => {
+	await signUpAs(page);
+	const { name: set } = SYMBOLS[setOf(dailySymbols(dayOf(Date.now()), 4))];
+	const window = page.getByRole('dialog', { name: 'Game Paused' });
+	const pause = () => page.getByRole('button', { name: 'Pause', exact: true }).click();
+	const resume = () => window.getByRole('button', { name: 'Resume' }).click();
+	await card(page, 4).click();
+	await startLevel(page);
+	await page.clock.fastForward(5000);
+
+	// Changing it back before going on costs nothing
+	await pause();
+	await window.getByRole('button', { name: 'Use numbers for half the XP' }).click();
+	await window.getByRole('button', { name: `Back to ${set} for full XP` }).click();
+	await resume();
+	await expect(cells(page).filter({ hasText: /\d/ })).toHaveCount(0);
+
+	await pause();
+	await window.getByRole('button', { name: 'Use numbers for half the XP' }).click();
+	await resume();
+	await expect(cells(page).filter({ hasText: /\d/ })).not.toHaveCount(0);
+	await page.reload();
+	await expect(window).toBeVisible();
+	await expect(window.getByRole('button', { name: /XP/ })).toHaveCount(0);
+	await resume();
+	await solve(page, { solution: await solutionOf(page) });
+	await expect(finishScreen(page)).toContainText('+10 XP');
+	await expect(ownRow(page)).toBeVisible();
 });

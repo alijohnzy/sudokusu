@@ -1,6 +1,6 @@
 import type { Cells } from '#lib/rules/board.ts';
 import type { LevelPath } from '#lib/rules/level.ts';
-import type { SymbolSet } from '#lib/rules/symbols.ts';
+import type { Symbols } from '#lib/rules/symbols.ts';
 import type {
 	Result,
 	Saved,
@@ -196,7 +196,7 @@ export async function fetchFromIndexedDB(key: string): Promise<unknown> {
 export interface DailyBoard {
 	level: LevelPath;
 	givens: Cells;
-	symbols: SymbolSet | null;
+	symbols: Symbols | null;
 }
 
 export async function loadBoard(level: LevelPath): Promise<DailyBoard | null> {
@@ -204,7 +204,7 @@ export async function loadBoard(level: LevelPath): Promise<DailyBoard | null> {
 		[BOARD, SYMBOLS].map((word) => fetchFromIndexedDB(word + level).catch(() => undefined))
 	);
 	return givens
-		? { level, givens: givens as Cells, symbols: (symbols as SymbolSet | undefined) ?? null }
+		? { level, givens: givens as Cells, symbols: (symbols as Symbols | undefined) ?? null }
 		: null;
 }
 
@@ -215,6 +215,7 @@ export async function saveBoards(boards: DailyBoard[], since = ''): Promise<void
 			for (const { level, givens, symbols } of boards) {
 				store.put(givens, BOARD + level);
 				if (symbols) store.put(symbols, SYMBOLS + level);
+				else store.delete(SYMBOLS + level);
 			}
 			const before = (word: string) =>
 				IDBKeyRange.bound(`${word}/daily/`, `${word}/daily/${since}`);

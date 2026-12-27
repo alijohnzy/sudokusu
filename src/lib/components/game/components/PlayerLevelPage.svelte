@@ -101,7 +101,9 @@ The Player Level: how far it is to the next one, and what gives XP.
 
 		<section class="{card} mt-2 p-4" aria-labelledby="daily">
 			<h2 id="daily" class="font-bold">Daily Levels</h2>
-			<p class={quiet}>Fewer Mistakes give more XP.</p>
+			<p class={quiet}>
+				Fewer Mistakes give more XP. With numbers in place of the Symbols of the day, you get half.
+			</p>
 			<dl class="mt-3 grid grid-cols-4 gap-1 text-center">
 				{#each LEVEL_SIZES as size (size)}
 					<div class="rounded-md border border-gray-300 py-1 dark:border-gray-600">

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { addDays } from './daily.ts';
 import { dailySymbols, fallingOn, isHatTime, seasonOn } from './holidays.ts';
+import { isSymbols, nameOf, setOf, SYMBOL_SETS, SYMBOLS } from './symbols.ts';
 
 /** Every day of two years, with the turn of a year in the middle */
 const days = Array.from({ length: 730 }, (_, i) => addDays('2026-07-01', i));
@@ -57,23 +58,51 @@ it('has a hat on the logo from December until the middle of January', () => {
 	]);
 });
 
-describe('a Daily Level', () => {
-	it('has pictures only on the holiday, and only in one Size', () => {
-		const special = days.slice(0, 365).flatMap((day) =>
-			([4, 6, 8, 9] as const).flatMap((size) => {
-				const symbols = dailySymbols(day, size);
-				return symbols ? [[day, size, symbols]] : [];
-			})
-		);
-		expect(special).toEqual([
-			['2026-10-31', 6, 'halloween'],
-			['2026-12-24', 6, 'christmas'],
-			['2026-12-25', 6, 'christmas'],
-			['2026-12-26', 6, 'christmas'],
-			['2027-02-05', 6, 'lunar'],
-			['2027-02-06', 6, 'lunar'],
-			['2027-02-07', 6, 'lunar']
+describe('the Symbols of the Daily Levels', () => {
+	const SIZES = [4, 6, 8, 9] as const;
+	const HOLIDAYS = ['halloween', 'christmas', 'lunar'];
+	const setOn = (day: string) => setOf(dailySymbols(day, 9));
+
+	it('are one set a day for every Size, and the ones of a holiday only then', () => {
+		for (const day of days)
+			expect(new Set(SIZES.map((size) => setOf(dailySymbols(day, size)))).size).toBe(1);
+		const special = days.slice(0, 365).filter((day) => HOLIDAYS.includes(setOn(day)));
+		expect(special.map((day) => [day, setOn(day)])).toEqual([
+			['2026-10-31', 'halloween'],
+			['2026-12-24', 'christmas'],
+			['2026-12-25', 'christmas'],
+			['2026-12-26', 'christmas'],
+			['2027-02-05', 'lunar'],
+			['2027-02-06', 'lunar'],
+			['2027-02-07', 'lunar']
 		]);
+	});
+
+	it('are all the others in turn, with letters and pictures one after the other', () => {
+		const spring = days.filter((day) => day >= '2027-03-01' && day < '2027-10-01').map(setOn);
+		const others = SYMBOL_SETS.filter((set) => !HOLIDAYS.includes(set)).sort();
+		for (const [i, set] of spring.slice(others.length).entries()) {
+			expect(spring.slice(i, i + others.length).sort()).toEqual(others);
+			expect('areLetters' in SYMBOLS[set]).not.toBe('areLetters' in SYMBOLS[spring[i + 9]]);
+		}
+	});
+
+	it('come from the day alone, and a bigger board has all of a smaller one', () => {
+		for (const day of days) {
+			const names = SIZES.map((size) => {
+				const symbols = dailySymbols(day, size);
+				expect(dailySymbols(day, size)).toBe(symbols);
+				expect(isSymbols(symbols, size), symbols).toBe(true);
+				return Array.from({ length: size }, (_, i) => nameOf(symbols, i + 1));
+			});
+			for (const [i, smaller] of names.slice(0, -1).entries())
+				expect(names[i + 1]).toEqual(expect.arrayContaining(smaller));
+		}
+	});
+
+	it('are others when their set comes back', () => {
+		const greek = days.filter((day) => setOn(day) === 'greek').map((day) => dailySymbols(day, 9));
+		expect(new Set(greek).size).toBe(greek.length);
 	});
 });
 
@@ -95,7 +124,8 @@ it('knows when the Chinese year begins, until 2035', () => {
 	// The holiday has the day before and the day after too
 	const middle = everyDay.filter(
 		(day) =>
-			dailySymbols(addDays(day, -1), 6) === 'lunar' && dailySymbols(addDays(day, 1), 6) === 'lunar'
+			setOf(dailySymbols(addDays(day, -1), 6)) === 'lunar' &&
+			setOf(dailySymbols(addDays(day, 1), 6)) === 'lunar'
 	);
 	expect(middle).toHaveLength(9);
 	for (const day of middle)

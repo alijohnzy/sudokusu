@@ -114,6 +114,8 @@ export class Player {
 			if (game.load(saved, saved.timeElapsed)) this.startedLevels.set(path, game);
 			game.playedAt = saved.playedAt;
 			game.sentTime = saved.sentTime;
+			game.removed = saved.removed ?? null;
+			game.withNumbers = !!saved.withNumbers;
 		}
 	}
 
@@ -235,10 +237,14 @@ export class Player {
 	}
 
 	/** Only the first finish of a Level counts */
-	private addResult(path: LevelPath, { mistakes, timeElapsed }: SudokuGame) {
+	private addResult(path: LevelPath, { mistakes, timeElapsed, withNumbers }: SudokuGame) {
 		this.startedLevels.delete(path);
 		if (this.results.has(path)) return;
-		const result = { mistakes: mistakes.current, time: timeElapsed };
+		const result = {
+			mistakes: mistakes.current,
+			time: timeElapsed,
+			...(withNumbers && { withNumbers })
+		};
 		this.results.set(path, result);
 		saveResult(path, result);
 	}
@@ -263,8 +269,8 @@ export class Player {
 
 	/** For another account, which has nothing yet. Returns what has to be saved. */
 	forgetSent(): Entry[] {
-		const results = [...this.results].flatMap(([path, { time, mistakes }]) =>
-			this.setResult(path, { time, mistakes })
+		const results = [...this.results].flatMap(([path, { time, mistakes, withNumbers }]) =>
+			this.setResult(path, { time, mistakes, withNumbers })
 		);
 		const places = [...this.startedLevels.values()].flatMap((game) => {
 			game.sentTime = undefined;

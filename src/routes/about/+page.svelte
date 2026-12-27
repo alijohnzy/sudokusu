@@ -32,10 +32,12 @@
 	{#if PUBLIC_CONVEX_URL}
 		<h2>Every day</h2>
 		<p>
-			Four new boards come out every day, and everyone gets the same ones. They earn Points for the
-			Monthly Ranking, and one a day keeps your streak. A new day starts at midnight UTC, everywhere
-			at the same moment. You can play them without a connection too, but they only count when you
-			are online again before the day ends.
+			Four new boards come out every day, and everyone gets the same ones. They have the Symbols of
+			the day, such as Greek letters or animals. You can play them with numbers instead, which gives
+			half the XP and changes nothing else. They earn Points for the Monthly Ranking, and one a day
+			keeps your streak. A new day starts at midnight UTC, everywhere at the same moment. You can
+			play them without a connection too, but they only count when you are online again before the
+			day ends.
 		</p>
 		<p>
 			With an account, they also give XP for your Player Level: more for bigger boards, for fewer

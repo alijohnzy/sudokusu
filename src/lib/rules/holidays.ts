@@ -1,12 +1,13 @@
 import type { Size } from './board.ts';
 import { addDays } from './daily.ts';
-import type { SymbolSet } from './symbols.ts';
+import { randomFrom } from './random.ts';
+import { drawSymbols, type Symbols, type SymbolSet } from './symbols.ts';
 
 interface Holiday {
 	symbols: SymbolSet;
 	/** When the start page suggests them. Both days belong to it, and it may go over New Year. */
 	season: { from: string; to: string };
-	/** When a Daily Level shows them */
+	/** When the Daily Levels show them */
 	days: string[];
 }
 
@@ -23,10 +24,7 @@ const CHINESE_NEW_YEARS = [
 	'2035-02-08'
 ];
 
-/**
- * The ones that begin in a year. The boards of Daily Levels are made a week ahead, so release a new
- * holiday long before its days.
- */
+/** The ones that begin in a year */
 function holidaysIn(year: number): Holiday[] {
 	const chineseNewYears = CHINESE_NEW_YEARS.filter((day) => day.startsWith(`${year}`));
 	return [
@@ -50,9 +48,6 @@ function holidaysIn(year: number): Holiday[] {
 }
 
 const yearOf = (day: string) => Number(day.slice(0, 4));
-
-/** One a day is enough, because nobody can change the Symbols of a Daily Level. */
-const DAILY_SIZE: Size = 6;
 
 export interface Season {
 	symbols: SymbolSet;
@@ -84,8 +79,30 @@ export function isHatTime(day: string): boolean {
 	return date >= '12-01' || date <= '01-15';
 }
 
-/** What a Daily Level shows in place of numbers, or null */
-export function dailySymbols(day: string, size: Size): SymbolSet | null {
-	if (size !== DAILY_SIZE) return null;
-	return holidaysIn(yearOf(day)).find(({ days }) => days.includes(day))?.symbols ?? null;
+/** What Daily Levels show between the holidays, one after the other. Letters and pictures take turns. */
+const DAILY_SETS: SymbolSet[] = [
+	'shapes',
+	'chinese',
+	'sea',
+	'katakana',
+	'animals',
+	'greek',
+	'space',
+	'japanese',
+	'food',
+	'korean'
+];
+const DAY = 24 * 60 * 60 * 1000;
+
+function dailySet(day: string): SymbolSet {
+	const holiday = holidaysIn(yearOf(day)).find(({ days }) => days.includes(day));
+	return holiday?.symbols ?? DAILY_SETS[(Date.parse(day) / DAY) % DAILY_SETS.length];
 }
+
+/**
+ * What a Daily Level shows in place of numbers. All Sizes of a day have the same set, and a bigger board
+ * has every letter or picture of the smaller ones. A device without a connection makes them too, but what
+ * the backend says counts, so a new version may change them.
+ */
+export const dailySymbols = (day: string, size: Size): Symbols =>
+	drawSymbols(dailySet(day), size, randomFrom(`${day} symbols`));

@@ -13,6 +13,7 @@ was started before opens on its paused board.
 	import { setOf, SYMBOLS } from '#lib/rules/symbols.ts';
 	import { getPlayer, setSudokusuContent } from '../ts';
 	import Sudoku from '../Sudoku.svelte';
+	import { chosenSymbols } from '../utils/chosenSymbols.svelte.ts';
 	import { dayName, timeLeft } from '../utils/day.svelte.ts';
 	import { formatTime } from '../utils/formatTime';
 	import { change, travel } from '../utils/travel';
@@ -38,6 +39,8 @@ was started before opens on its paused board.
 	const perStar = pointsPerStar(size);
 	const isOver = $derived(daily !== null && !left);
 	const result = $derived(player.results.get(path));
+	/** Only on a Daily Level, because a shared one would be another Level then */
+	const wantsNumbers = $derived(!!daily && chosenSymbols.wantsNumbers);
 	let isBoardOpen = $state(player.startedLevels.has(path));
 
 	// What the player does on another device arrives here too
@@ -49,7 +52,7 @@ was started before opens on its paused board.
 	function start() {
 		if (isBoardOpen) return;
 		change(() => {
-			game.startLevel(level);
+			game.startLevel(level, wantsNumbers);
 			isBoardOpen = true;
 			game.resume();
 		});
@@ -81,10 +84,27 @@ was started before opens on its paused board.
 				{/if}
 			</p>
 			{#if symbols}
-				<p class="mt-4">It has {SYMBOLS[setOf(symbols)].text} in place of numbers.</p>
-				<div class="mt-2 flex justify-center gap-3 [--sign-size:1.75rem]">
-					{#each { length: size }, i (i)}<Sign number={i + 1} {symbols} />{/each}
+				{@const { name, text } = SYMBOLS[setOf(symbols)]}
+				<p class="mt-4">
+					{#if !daily}It has {text} in place of numbers.
+					{:else if wantsNumbers}You play it with numbers.
+					{:else}Symbols of the day: {name}{/if}
+				</p>
+				<div
+					class="mt-2 flex h-7 justify-center gap-1.5 text-2xl leading-7 font-bold [--sign-size:1.75rem] sm:gap-3"
+				>
+					{#each { length: size }, i (i)}
+						<span class="grid w-7 place-items-center">
+							<Sign number={i + 1} symbols={wantsNumbers ? null : symbols} />
+						</span>
+					{/each}
 				</div>
+				{#if daily}
+					<div class="mt-3 grid grid-cols-2 gap-3" role="group" aria-label="What the board shows">
+						{@render choice(false, name, 'Full XP')}
+						{@render choice(true, 'Numbers', 'Half the XP')}
+					</div>
+				{/if}
 			{/if}
 
 			{#if result}
@@ -96,7 +116,9 @@ was started before opens on its paused board.
 						<h2 class="font-bold">Your Result</h2>
 						<p class="text-sm text-gray-600 dark:text-gray-400">
 							{result.mistakes}
-							{result.mistakes === 1 ? 'Mistake' : 'Mistakes'}
+							{result.mistakes === 1 ? 'Mistake' : 'Mistakes'}{result.withNumbers
+								? ', with numbers'
+								: ''}
 						</p>
 					</div>
 					<div class="text-right">
@@ -132,3 +154,20 @@ was started before opens on its paused board.
 		</BottomBar>
 	</div>
 {/if}
+
+{#snippet choice(numbers: boolean, name: string, xp: string)}
+	{@const isChosen = numbers === wantsNumbers}
+	<button
+		class="rounded-lg border bg-white px-1 py-1.5 dark:bg-gray-800 {isChosen
+			? 'border-blue-600 ring-2 ring-blue-600 dark:border-blue-400 dark:ring-blue-400'
+			: 'border-gray-300 dark:border-gray-700'}"
+		aria-pressed={isChosen}
+		onclick={() => chosenSymbols.chooseForDaily(numbers)}
+	>
+		<span class="block font-bold">{name}</span>
+		<!-- A Replay and a day that has ended give none -->
+		{#if !result && left}
+			<span class="block text-sm text-gray-600 dark:text-gray-400">{xp}</span>
+		{/if}
+	</button>
+{/snippet}

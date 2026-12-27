@@ -17,6 +17,8 @@ const KEY = 'symbols';
 const TRIED = 'symbols-tried';
 /** The highest Player Level whose pictures the player has picked */
 const TRIED_LEVEL = 'pictures-tried';
+/** Whether the player last took numbers on a Daily Level */
+const DAILY = 'daily-numbers';
 
 /** What the game offers. Without a backend there are no Player Levels, so nobody could unlock the others. */
 export const OFFERED_SETS = SYMBOL_SETS.filter((set) => account || !playerLevelFor(set));
@@ -49,6 +51,9 @@ class ChosenSymbols {
 		return suggested && suggested !== this.current ? suggested : null;
 	});
 
+	/** Whether Daily Levels start with numbers in place of their Symbols, for less XP */
+	wantsNumbers = $state(localStorage.getItem(DAILY) === 'true');
+
 	constructor() {
 		const saved = localStorage.getItem(KEY);
 		if (isSymbolSet(saved)) this.#chosen = saved;
@@ -68,6 +73,12 @@ class ChosenSymbols {
 		if (symbols !== this.#season?.symbols) return;
 		this.#tried = this.#season.name;
 		localStorage.setItem(TRIED, this.#tried);
+	}
+
+	chooseForDaily(wantsNumbers: boolean) {
+		this.wantsNumbers = wantsNumbers;
+		if (wantsNumbers) localStorage.setItem(DAILY, 'true');
+		else localStorage.removeItem(DAILY);
 	}
 
 	/** The smallest board is there to learn the game, so it always has numbers. */

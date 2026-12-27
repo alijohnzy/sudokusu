@@ -184,7 +184,7 @@ The board of the game that the page chose, with everything around it. `level` is
 			{size}
 			nextSize={SIZES[SIZES.indexOf(size) + 1]}
 			onNewGame={handleNewGame}
-			onReplay={level && (() => startOver(() => game.startLevel(level)))}
+			onReplay={level && (() => startOver(() => game.startLevel(level, !!game.removed)))}
 			onHome={() => travel('/')}
 		/>
 	{/if}

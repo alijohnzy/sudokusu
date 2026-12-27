@@ -5,7 +5,7 @@ import { findSolution, type Cells } from '#lib/rules/board.ts';
 import { addDays, dailyGivens, dailyPath, dayOf, keptSince, readDaily } from '#lib/rules/daily.ts';
 import { dailySymbols } from '#lib/rules/holidays.ts';
 import { levelAt, LEVEL_SIZES, type Level, type LevelPath } from '#lib/rules/level.ts';
-import { isSymbolSet } from '#lib/rules/symbols.ts';
+import { isSymbols } from '#lib/rules/symbols.ts';
 import { timeLeft } from '../utils/day.svelte.ts';
 import { loadBoard, saveBoards, type DailyBoard } from './indexedDB';
 
@@ -105,7 +105,11 @@ function makeDaily(level: LevelPath): DailyBoard | null {
 const boardFrom = (
 	level: LevelPath,
 	{ givens, symbols }: { givens: Cells; symbols?: string }
-): DailyBoard => ({ level, givens, symbols: isSymbolSet(symbols) ? symbols : null });
+): DailyBoard => ({
+	level,
+	givens,
+	symbols: isSymbols(symbols, readDaily(level)!.size) ? symbols : null
+});
 
 /**
  * Any Level that can be played now, or null when there is none at this address. Fails when only the

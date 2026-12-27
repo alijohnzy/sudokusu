@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { getPlayer, getSudokusuContent } from '../ts';
 	import type { Size } from '#lib/rules/board.ts';
+	import { setOf, SYMBOLS } from '#lib/rules/symbols.ts';
 	import { theme } from '#lib/theme.svelte.ts';
 	import { effects } from '../utils/effects.svelte.ts';
 	import { formatTime } from '../utils/formatTime';
@@ -97,6 +98,18 @@
 			>
 				Show Tutorial
 			</button>
+			{#if game.canSwitch}
+				<button
+					class="rounded-full bg-teal-700 px-3 py-1 text-sm text-white hover:bg-teal-800"
+					onclick={() => game.switchSymbols()}
+				>
+					{#if game.removed}
+						Back to {SYMBOLS[setOf(game.removed)].name}{game.isReplay ? '' : ' for full XP'}
+					{:else}
+						Use numbers{game.isReplay ? '' : ' for half the XP'}
+					{/if}
+				</button>
+			{/if}
 		</div>
 
 		<div class="flex flex-col gap-3">
