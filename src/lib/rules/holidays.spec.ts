@@ -63,18 +63,18 @@ describe('the Symbols of the Daily Levels', () => {
 	const HOLIDAYS = ['halloween', 'christmas', 'lunar'];
 	const setOn = (day: string) => setOf(dailySymbols(day, 9));
 
-	it('are one set a day for every Size, and the ones of a holiday only then', () => {
-		for (const day of days)
-			expect(new Set(SIZES.map((size) => setOf(dailySymbols(day, size)))).size).toBe(1);
-		const special = days.slice(0, 365).filter((day) => HOLIDAYS.includes(setOn(day)));
-		expect(special.map((day) => [day, setOn(day)])).toEqual([
-			['2026-10-31', 'halloween'],
-			['2026-12-24', 'christmas'],
-			['2026-12-25', 'christmas'],
-			['2026-12-26', 'christmas'],
-			['2027-02-05', 'lunar'],
-			['2027-02-06', 'lunar'],
-			['2027-02-07', 'lunar']
+	it('are one set a day for every Size, and the ones of a holiday for its whole season', () => {
+		for (const day of days) {
+			const sets = new Set(SIZES.map((size) => setOf(dailySymbols(day, size))));
+			expect(sets.size).toBe(1);
+			const [set] = sets;
+			expect(HOLIDAYS.includes(set) ? set : undefined, day).toBe(seasonOn(day)?.symbols);
+		}
+		expect(['2026-12-28', '2027-01-07', '2027-01-08', '2027-02-06'].map(setOn)).toEqual([
+			'christmas',
+			'christmas',
+			'space',
+			'lunar'
 		]);
 	});
 
@@ -121,11 +121,9 @@ it('knows when the Chinese year begins, until 2035', () => {
 		);
 	};
 	const everyDay = Array.from({ length: 9 * 365 + 2 }, (_, i) => addDays('2027-01-01', i));
-	// The holiday has the day before and the day after too
-	const middle = everyDay.filter(
-		(day) =>
-			setOf(dailySymbols(addDays(day, -1), 6)) === 'lunar' &&
-			setOf(dailySymbols(addDays(day, 1), 6)) === 'lunar'
+	// The season has two weeks before the day and two after it
+	const middle = everyDay.filter((day) =>
+		[-14, 14].every((days) => seasonOn(addDays(day, days))?.symbols === 'lunar')
 	);
 	expect(middle).toHaveLength(9);
 	for (const day of middle)

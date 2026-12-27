@@ -5,10 +5,11 @@ import { drawSymbols, type Symbols, type SymbolSet } from './symbols.ts';
 
 interface Holiday {
 	symbols: SymbolSet;
-	/** When the start page suggests them. Both days belong to it, and it may go over New Year. */
+	/**
+	 * When the Daily Levels show them and the start page suggests them. Both days belong to it, and it may
+	 * go over New Year.
+	 */
 	season: { from: string; to: string };
-	/** When the Daily Levels show them */
-	days: string[];
 }
 
 /** Another day every year, by the moon */
@@ -30,19 +31,16 @@ function holidaysIn(year: number): Holiday[] {
 	return [
 		{
 			symbols: 'halloween',
-			season: { from: `${year}-10-17`, to: `${year}-10-31` },
-			days: [`${year}-10-31`]
+			season: { from: `${year}-10-17`, to: `${year}-10-31` }
 		},
 		{
 			symbols: 'christmas',
-			season: { from: `${year}-12-01`, to: `${year + 1}-01-07` },
-			days: [`${year}-12-24`, `${year}-12-25`, `${year}-12-26`]
+			season: { from: `${year}-12-01`, to: `${year + 1}-01-07` }
 		},
 		// It ends with the Lantern Festival
 		...chineseNewYears.map((day): Holiday => ({
 			symbols: 'lunar',
-			season: { from: addDays(day, -14), to: addDays(day, 14) },
-			days: [addDays(day, -1), day, addDays(day, 1)]
+			season: { from: addDays(day, -14), to: addDays(day, 14) }
 		}))
 	];
 }
@@ -79,7 +77,7 @@ export function isHatTime(day: string): boolean {
 	return date >= '12-01' || date <= '01-15';
 }
 
-/** What Daily Levels show between the holidays, one after the other. Letters and pictures take turns. */
+/** What Daily Levels show between the seasons, one after the other. Letters and pictures take turns. */
 const DAILY_SETS: SymbolSet[] = [
 	'shapes',
 	'chinese',
@@ -94,10 +92,8 @@ const DAILY_SETS: SymbolSet[] = [
 ];
 const DAY = 24 * 60 * 60 * 1000;
 
-function dailySet(day: string): SymbolSet {
-	const holiday = holidaysIn(yearOf(day)).find(({ days }) => days.includes(day));
-	return holiday?.symbols ?? DAILY_SETS[(Date.parse(day) / DAY) % DAILY_SETS.length];
-}
+const dailySet = (day: string): SymbolSet =>
+	seasonOn(day)?.symbols ?? DAILY_SETS[(Date.parse(day) / DAY) % DAILY_SETS.length];
 
 /**
  * What a Daily Level shows in place of numbers. All Sizes of a day have the same set, and a bigger board

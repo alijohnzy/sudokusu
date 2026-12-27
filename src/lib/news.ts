@@ -165,7 +165,7 @@ const RELEASES = [
 		? [
 				[
 					'Symbols of the day',
-					"Today's Levels now have letters or pictures, with others every day. You can still play them with numbers, for half the XP."
+					"Today's Levels now have letters or pictures, with others every day. Around a holiday, they are all about it. You can still play them with numbers, for half the XP."
 				]
 			]
 		: []
