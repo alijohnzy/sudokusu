@@ -119,27 +119,27 @@ test('a Result from a device whose clock is ahead waits for its day', async () =
 });
 
 test('every day has its own Symbols, the same set on all four boards', async () => {
-	const backend = await start('2026-12-26T12:00:00Z');
+	const backend = await start('2027-01-07T12:00:00Z');
 	const shown = async (day: string) => {
 		await wait(backend, `${day}T00:00:00Z`);
 		return (await today(backend)).levels.map(({ symbols }) => symbols);
 	};
 	const sizes = [4, 6, 8, 9] as const;
 	for (const [day, set] of [
-		['2026-12-26', 'christmas'],
-		['2026-12-27', 'animals'],
-		['2026-12-28', 'greek']
+		['2027-01-07', 'christmas'],
+		['2027-01-08', 'space'],
+		['2027-01-09', 'japanese']
 	]) {
 		const symbols = await shown(day);
 		expect(symbols).toEqual(sizes.map((size) => dailySymbols(day, size)));
 		for (const word of symbols) expect(word).toMatch(new RegExp(`^${set}-`));
 	}
 
-	const path = level('2026-12-28', 6);
+	const path = level('2027-01-09', 6);
 	const { givens, symbols } = (await today(backend)).levels[1];
 	const ask = (path: string) => backend.query(api.daily.level, { level: path });
 	expect(await ask(path)).toEqual({ givens, symbols });
-	expect(await ask(level('2026-12-29', 6))).toBeNull();
+	expect(await ask(level('2027-01-10', 6))).toBeNull();
 	expect(await ask('/classic/4x4/greek/10439xb0')).toBeNull();
 	// Pages from before there were Symbols show the same board in numbers
 	expect(await board(backend, path)).toEqual(givens);
