@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
+	offered,
 	clickNow,
 	emptyCells,
 	finishGame,
@@ -38,7 +39,7 @@ test('a tap on the board counts while the start page is still changing into it',
 	expect(await page.evaluate(() => document.getAnimations().length)).toBeGreaterThan(0);
 	await clickNow(page, cell);
 	await expect(page.locator(cell)).toHaveAttribute('aria-selected', 'true');
-	await page.keyboard.press('1');
+	await page.keyboard.press((await offered(page))[0]);
 	await expect(page.locator(cell)).not.toHaveAttribute('data-empty');
 });
 
@@ -50,7 +51,7 @@ test('a tap on the board counts while a window is still closing', async ({ page 
 
 	await clickNow(page, '[role="dialog"] button:text-is("Resume")');
 	await clickNow(page, cell);
-	await page.keyboard.press('1');
+	await page.keyboard.press((await offered(page))[0]);
 	await expect(page.locator(cell)).not.toHaveAttribute('data-empty');
 });
 

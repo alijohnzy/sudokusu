@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
+	offered,
 	board,
 	emptyCells,
 	finishGame,
@@ -33,7 +34,7 @@ test('an unfinished game waits on the start page', async ({ page }) => {
 	await startGame(page);
 	await emptyCells(page).first().click();
 	await page.keyboard.press('c');
-	await page.keyboard.press('2');
+	await page.keyboard.press((await offered(page))[0]);
 	const before = await board(page);
 	await expect(time(page, '0:01')).toBeVisible();
 	await page.getByRole('button', { name: 'Pause', exact: true }).click();

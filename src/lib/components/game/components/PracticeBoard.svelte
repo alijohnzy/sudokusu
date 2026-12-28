@@ -66,8 +66,11 @@ The board of one lesson with its keys. It works like the real one, but nothing o
 		selectedCell = cell;
 	}
 
+	const isBlocked = (number: number) =>
+		!(isGuess && selectedCell?.guess.has(number)) && !!usedNumbers?.has(number);
+
 	function press(number: number) {
-		if (!selectedCell || selectedCell.isFixed) return;
+		if (!selectedCell || selectedCell.isFixed || isBlocked(number)) return;
 		const { x, y, guess } = selectedCell;
 		if (isGuess) {
 			if (!guess.delete(number) && number) guess.add(number);
@@ -135,8 +138,8 @@ The board of one lesson with its keys. It works like the real one, but nothing o
 				isSmall
 				{isGuess}
 				{highlightedNumber}
-				isNumberDisabled={(number) =>
-					!(isGuess && selectedCell?.guess.has(number)) && !!usedNumbers?.has(number)}
+				marks={selectedCell?.val ? null : selectedCell?.guess}
+				isNumberDisabled={isBlocked}
 				onNumberSelect={press}
 				onToggleGuess={toggleGuess}
 			/>

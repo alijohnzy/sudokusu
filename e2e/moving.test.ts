@@ -1,5 +1,6 @@
 import { expect, test, type BrowserContext, type Page, type Route } from '@playwright/test';
 import {
+	offered,
 	board,
 	emptyCells,
 	finishGame,
@@ -83,8 +84,9 @@ test('a player of the old address arrives at the new one with everything', async
 		const cell = emptyCells(page).first();
 		await cell.click();
 		await page.keyboard.press('c');
-		await page.keyboard.press('3');
-		await expect(cell).toHaveText('3');
+		const [number] = await offered(page);
+		await page.keyboard.press(number);
+		await expect(cell).toHaveText(number);
 		before = await board(page);
 		await expect(page.getByText('Time: 0:01')).toBeVisible();
 		await page.getByRole('button', { name: 'Pause', exact: true }).click();

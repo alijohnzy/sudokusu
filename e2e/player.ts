@@ -80,6 +80,12 @@ export async function clickNow(page: Page, selector: string) {
 	await page.mouse.click(x, y);
 }
 
+/** The numbers that can go in the selected cell. The keys and a keyboard enter no others. */
+export const offered = (page: Page) =>
+	page
+		.locator('[data-numpad]:enabled')
+		.evaluateAll((keys) => keys.map((key) => (key as HTMLElement).dataset.numpad!));
+
 /** Tries every number in every empty cell, until the board is finished. */
 export async function finishGame(page: Page) {
 	const positions = await emptyCells(page).evaluateAll((cells) =>
@@ -88,7 +94,7 @@ export async function finishGame(page: Page) {
 	for (const position of positions) {
 		const cell = `[data-cell="${position}"]`;
 		await clickNow(page, cell);
-		for (const number of ['1', '2', '3', '4']) {
+		for (const number of await offered(page)) {
 			await page.keyboard.press(number);
 			if (!(await page.locator(cell).getAttribute('aria-invalid'))) break;
 		}
@@ -138,10 +144,14 @@ export async function solve(page: Page, { mistakes = 0, solution = SOLUTION } = 
 		const [x, y] = position.split('-').map(Number);
 		const right = Number(solution[4 * (y - 1) + x - 1]);
 		await page.locator(`[data-cell="${position}"]`).click();
-		for (; mistakes > 0; mistakes--)
-			await page.keyboard.press(String(((right + mistakes) % 4) + 1));
+		for (const wrong of (await offered(page)).filter((number) => Number(number) !== right)) {
+			if (!mistakes) break;
+			await page.keyboard.press(wrong);
+			mistakes--;
+		}
 		await page.keyboard.press(String(right));
 	}
+	expect(mistakes).toBe(0);
 	await expect(finishScreen(page)).toBeVisible();
 }
 

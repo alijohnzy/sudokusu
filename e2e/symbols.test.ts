@@ -170,12 +170,12 @@ test('a Symbol can be a Pencil Mark, and a wrong one is crossed out', async ({ p
 	const cell = cells(page).first();
 	await cell.click();
 	await page.keyboard.press('c');
-	for (const key of ['1', '2', '3', '4']) await page.keyboard.press(key);
-	await expect(cell.locator('.guess svg')).toHaveCount(4);
+	for (const key of ['2', '4']) await page.keyboard.press(key);
+	await expect(cell.locator('.guess svg')).toHaveCount(2);
 
 	await page.keyboard.press('c');
-	await page.keyboard.press('1');
-	await expect(cell).toHaveAccessibleName('Row 1, column 1: pumpkin');
+	await page.keyboard.press('2');
+	await expect(cell).toHaveAccessibleName('Row 1, column 1: bat');
 	await expect(cell.locator('.crossed svg')).toBeVisible();
 	await page.keyboard.press('4');
 	await expect(cell).toHaveAccessibleName('Row 1, column 1: candy');

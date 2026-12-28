@@ -346,6 +346,8 @@ test('Open Pencil Marks take a Turn, and the next one has to be a number', async
 	await prepare(ben.page, open[0], second);
 	await enter(ben.page).click();
 	await expect(marks(ada.page, open[0])).toHaveCount(2);
+	await cells(ada.page).nth(open[0]).click();
+	await expect(ada.page.locator('[data-numpad][data-marked]')).toHaveCount(2);
 	const colours = await marks(ada.page, open[0]).evaluateAll((all) =>
 		all.map((mark) => getComputedStyle(mark).color)
 	);

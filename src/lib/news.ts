@@ -168,7 +168,17 @@ const RELEASES = [
 					"Today's Levels now have letters or pictures, with others every day. Around a holiday, they are all about it. You can still play them with numbers, for half the XP."
 				]
 			]
-		: []
+		: [],
+	[
+		[
+			'Pencil Marks on the keys',
+			'The numbers that you have noted in a cell now have a green border on their keys.'
+		],
+		[
+			'Better on a computer',
+			'The game fills the whole window, and your keyboard skips every number that the row, column or box already has.'
+		]
+	]
 ];
 
 /** How many releases the player has read about */

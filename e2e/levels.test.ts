@@ -1,5 +1,6 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import {
+	offered,
 	board,
 	emptyCells,
 	finishGame,
@@ -204,7 +205,7 @@ test('a tab that was in the background knows what happened in another one', asyn
 	await startGame(normal, 6);
 	await normal.locator('[data-cell][data-empty]').first().click();
 	await normal.keyboard.press('c');
-	await normal.keyboard.press('2');
+	await normal.keyboard.press((await offered(normal))[0]);
 	await expect(time(normal, '0:01')).toBeVisible();
 	const before = await board(normal);
 	await hideTab(normal);

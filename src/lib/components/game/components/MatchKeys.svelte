@@ -37,6 +37,7 @@ The keys of a Match. A number waits until the player presses Enter, because a Tu
 			{symbols}
 			size={now.size}
 			highlightedNumber={game.highlighted}
+			marks={game.selectedCell?.guess}
 			isNumberDisabled={game.isBlocked}
 			left={game.left}
 			onNumberSelect={game.press}
