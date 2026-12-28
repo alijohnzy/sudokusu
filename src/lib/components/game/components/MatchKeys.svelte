@@ -6,6 +6,7 @@ The keys of a Match. A number waits until the player presses Enter, because a Tu
 	import { hasExtraMove } from '#lib/rules/match.ts';
 	import type { MatchGame } from '../ts/matchGame.svelte.ts';
 	import { isMobile } from '../utils/isMobile.ts';
+	import { keepFocus } from '../utils/keepFocus.ts';
 	import NumberPad from './NumberPad.svelte';
 	import Sign from './Sign.svelte';
 
@@ -31,7 +32,7 @@ The keys of a Match. A number waits until the player presses Enter, because a Tu
 	const quiet = `${key} border-gray-300 bg-white disabled:opacity-40 dark:border-gray-600 dark:bg-gray-800`;
 </script>
 
-<div class="relative" data-area="keys">
+<div class="relative" data-area="keys" {@attach keepFocus}>
 	<div class={game.tips.frame('numbers')}>
 		<NumberPad
 			{symbols}

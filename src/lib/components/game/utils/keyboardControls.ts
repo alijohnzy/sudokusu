@@ -28,6 +28,9 @@ export function handleKeyboardInput(
 	isPaused: boolean,
 	size: number
 ) {
+	// A shortcut of the browser, such as Ctrl+R
+	if (event.ctrlKey || event.metaKey || event.altKey) return;
+
 	// Prevent all inputs except space when paused
 	if (isPaused && event.key !== ' ') {
 		return;
