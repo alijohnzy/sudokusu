@@ -29,6 +29,37 @@
 				document.documentElement
 			).backgroundColor;
 		</script>
+		<script>
+			// Without one of its files the page would stay empty for good. An update brings new files, and one
+			// that never arrives is enough. So when nothing has arrived for a while, the page opens again,
+			// from what the service worker saved. See +layout.svelte for the start of the game
+			{
+				const PATIENCE = 5; // in seconds, and twice as long each time
+				const MOST = 3;
+				const tries = Number(sessionStorage.getItem('tries'));
+				let arrived = 0;
+				let quiet = 0;
+
+				const watch = setInterval(() => {
+					const files = performance.getEntriesByType('resource').length;
+					quiet = files === arrived ? quiet + 1 : 0;
+					arrived = files;
+					if (quiet < PATIENCE * 2 ** tries) return;
+					clearInterval(watch);
+					if (tries === MOST) return;
+					sessionStorage.setItem('tries', tries + 1);
+					navigator.serviceWorker?.controller?.postMessage('files are missing');
+					location.reload();
+				}, 1000);
+
+				addEventListener('game-started', () => {
+					clearInterval(watch);
+					sessionStorage.removeItem('tries');
+				});
+				// On the way to another page, such as from the old address
+				addEventListener('beforeunload', () => clearInterval(watch));
+			}
+		</script>
 		%sveltekit.head%
 	</head>
 	<body data-sveltekit-preload-data="hover">

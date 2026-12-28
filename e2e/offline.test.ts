@@ -6,6 +6,8 @@ import { board, knowsTutorial, paused, startGame, startPage, unfinishedGame } fr
 /** Passes everything on to the real server, until a test makes it fail. */
 class Connection {
 	state: 'works' | 'gone' | 'server error' | 'no answer' = 'works';
+	/** A file that has another name since an update, and never arrives. Such as `entry/start` */
+	silent: string | null = null;
 	url = '';
 }
 
@@ -16,6 +18,7 @@ const test = base.extend<{ connection: Connection }>({
 			if (connection.state === 'gone') return request.socket.destroy();
 			if (connection.state === 'no answer') return;
 			if (connection.state === 'server error') return response.writeHead(503).end('Server error');
+			if (request.url!.includes('/updated/')) return;
 
 			const answer = await fetch(new URL(request.url!, baseURL));
 			const headers: Record<string, string> = {};
@@ -23,7 +26,14 @@ const test = base.extend<{ connection: Connection }>({
 				const value = answer.headers.get(name);
 				if (value) headers[name] = value;
 			}
-			response.writeHead(answer.status, headers).end(Buffer.from(await answer.arrayBuffer()));
+			response.writeHead(answer.status, headers);
+			if (connection.silent && headers['content-type']?.startsWith('text/html')) {
+				const page = await answer.text();
+				return response.end(
+					page.replaceAll(`/${connection.silent}.`, `/updated/${connection.silent}.`)
+				);
+			}
+			response.end(Buffer.from(await answer.arrayBuffer()));
 		});
 		await new Promise<void>((resolve) => server.listen(0, resolve));
 		connection.url = `http://localhost:${(server.address() as AddressInfo).port}`;
@@ -62,6 +72,28 @@ for (const state of ['gone', 'server error', 'no answer'] as const) {
 		await expect(unfinishedGame(page)).toBeVisible();
 	});
 }
+
+// Whatever the reason is, the window stayed empty until the player loaded it again
+for (const file of ['entry/start', 'assets/0']) {
+	test(`the game opens when a file of an update never arrives: ${file}`, async ({
+		page,
+		connection
+	}) => {
+		await visitOnce(page, connection);
+
+		connection.silent = file;
+		await page.goto(connection.url, { waitUntil: 'commit' });
+		await expect(startPage(page)).toBeVisible({ timeout: 15_000 });
+		await expect(unfinishedGame(page)).toBeVisible();
+	});
+}
+
+test('the first visit starts again when a file never arrives', async ({ page, connection }) => {
+	connection.silent = 'entry/start';
+	await page.goto(connection.url, { waitUntil: 'commit' });
+	connection.silent = null;
+	await expect(startPage(page)).toBeVisible({ timeout: 15_000 });
+});
 
 test('a Level that was never opened before starts without a connection', async ({
 	page,
