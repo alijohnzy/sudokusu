@@ -61,6 +61,9 @@ The board of the game that the page chose, with everything around it. `level` is
 	let selectedCell = $state.raw<SudokuCell | null>(null);
 	let usedNumbers = $derived(selectedCell ? game.getUsedNumbers(selectedCell) : new Set<number>());
 
+	/** The Pencil Marks that the board shows in the selected cell */
+	const marks = $derived(game.isPaused || selectedCell?.val ? null : selectedCell?.guess);
+
 	function startOver(setUp: () => void) {
 		setUp();
 		selectedCell = null;
@@ -128,7 +131,7 @@ The board of the game that the page chose, with everything around it. `level` is
 		game.updateInteraction();
 
 		const cell = selectedCell;
-		if (!cell || cell.isFixed) return;
+		if (!cell || cell.isFixed || isNumberDisabled(num)) return;
 
 		let solved: Solved[] = [];
 		if (isGuess) {
@@ -153,7 +156,7 @@ The board of the game that the page chose, with everything around it. `level` is
 	}
 
 	function isNumberDisabled(num: number): boolean {
-		// A Pencil Mark from a keyboard or an older version can still be removed
+		// A Pencil Mark from an older version can still be removed
 		if (isGuess && selectedCell?.guess.has(num)) return false;
 		return !game.isPaused && usedNumbers.has(num);
 	}
@@ -200,6 +203,7 @@ The board of the game that the page chose, with everything around it. `level` is
 			{size}
 			{isGuess}
 			{highlightedNumber}
+			{marks}
 			{isNumberDisabled}
 			onNumberSelect={handleNumberSelect}
 			onToggleGuess={toggleGuessMode}

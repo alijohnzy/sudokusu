@@ -9,6 +9,7 @@
 		size,
 		isGuess = false,
 		highlightedNumber,
+		marks,
 		isNumberDisabled,
 		left,
 		isSmall = false,
@@ -19,6 +20,8 @@
 		size: Size;
 		isGuess?: boolean;
 		highlightedNumber: number | null;
+		/** The Pencil Marks in the selected cell. Their keys have a green border. */
+		marks?: ReadonlySet<number> | null;
 		isNumberDisabled: (number: number) => boolean;
 		/** How many of each are still to place. With them, the keys are lower. */
 		left?: (number: number) => number;
@@ -38,10 +41,16 @@
 		{@const letter = 'QWERT'[number - 5]}
 		{@const reading = readingOf(symbols, number)}
 		{@const meaning = meaningOf(symbols, number)}
+		{@const isMarked = marks?.has(number)}
 		<button
 			data-numpad={number}
-			aria-label={symbols && nameOf(symbols, number) + (meaning ? `, ${meaning}` : '')}
-			class="relative grid {shape} touch-manipulation place-items-center rounded-md border border-gray-500 text-xl font-bold dark:border-gray-600 dark:text-white
+			data-marked={isMarked || undefined}
+			aria-label={symbols || isMarked
+				? [nameOf(symbols, number), meaning, isMarked && 'noted'].filter(Boolean).join(', ')
+				: null}
+			class="relative grid {shape} touch-manipulation place-items-center rounded-md border text-xl font-bold dark:text-white {isMarked
+				? 'border-green-600 ring-2 ring-green-600 dark:border-green-400 dark:ring-green-400'
+				: 'border-gray-500 dark:border-gray-600'}
             {highlightedNumber === number
 				? 'bg-yellow-100 dark:bg-yellow-900'
 				: ' bg-white dark:bg-gray-800'}

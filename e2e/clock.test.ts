@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
+	offered,
 	board,
 	emptyCells,
 	finishGame,
@@ -126,7 +127,7 @@ test('the board is hidden whenever the clock is stopped', async ({ page }) => {
 	await startTimedGame(page);
 	await page.getByRole('button', { name: 'Pencil Marks' }).click();
 	await emptyCells(page).first().click();
-	await page.keyboard.press('1');
+	await page.keyboard.press((await offered(page))[0]);
 	const before = await board(page);
 	expect(before.replaceAll('|', '')).toMatch(/^[1-4]{6,}$/);
 	await page.clock.runFor(3000);

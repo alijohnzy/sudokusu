@@ -109,11 +109,12 @@ test('a tap counts while cells are opening, and shows the rest at once', async (
 
 test('a Mistake opens nothing, and a Combo counts none', async ({ page }) => {
 	await startLevel(page);
-	await enter(page, { ...FIRST, number: 2 });
+	await enter(page, { ...FIRST, number: 3 });
 	await expect(emptyCells(page)).toHaveCount(13);
 	await expect(page.locator(at(FIRST.cell))).toHaveAttribute('aria-invalid', 'true');
 	// One that the next Combo opens
-	await enter(page, { cell: FIRST.opens[0], number: 6 });
+	await enter(page, { cell: FIRST.opens[3], number: 1 });
+	await expect(page.locator('[aria-invalid]')).toHaveCount(2);
 
 	await enter(page, FIRST);
 	await expect(page.locator('[aria-invalid]')).toHaveCount(0);
