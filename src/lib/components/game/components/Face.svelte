@@ -14,7 +14,7 @@ square, so nobody needs the colours to find themselves. Says nothing to a screen
 	}: {
 		player: Pick<MatchPlayer, 'nickname' | 'colour'>;
 		isMe?: boolean;
-		/** In pixels */
+		/** In pixels, or more in a game that grows with its window */
 		size?: number;
 	} = $props();
 </script>
@@ -23,9 +23,9 @@ square, so nobody needs the colours to find themselves. Says nothing to a screen
 	class="inline-grid flex-none place-items-center font-extrabold text-white dark:text-gray-900 {isMe
 		? 'rounded-[28%]'
 		: 'rounded-full'}"
-	style:width="{size}px"
-	style:height="{size}px"
-	style:font-size="{size * 0.42}px"
+	style:width="calc({size} * var(--px, 1px))"
+	style:height="calc({size} * var(--px, 1px))"
+	style:font-size="calc({size * 0.42} * var(--px, 1px))"
 	style:background="var(--player-{player.colour})"
 	aria-hidden="true"
 >

@@ -6,6 +6,8 @@
 @custom-variant dark (&:where(.dark, .dark *));
 /* A phone with the bars of its browser, or a small laptop */
 @custom-variant short (@media (max-height: 760px));
+/* A window of a computer that is wider than high, or a tablet on its side: the keys are next to the board */
+@custom-variant beside (@media (min-width: 900px) and (min-height: 480px) and (min-aspect-ratio: 1/1));
 
 :root {
 	--pop: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -33,6 +35,44 @@
 	--player-5: #f3d192;
 	--player-6: #b6f627;
 	--player-7: #22accc;
+}
+
+/*
+ * A game grows with its window. `--px` is how large one pixel gets: the board is 500 of them wide, and
+ * everything together `--high` of them high. The sizes of Tailwind follow it, so all stays in proportion.
+ */
+@utility fits-window {
+	@media (min-width: 540px) {
+		--px: clamp(1px, min((100vw - 2.5rem) / 500, (100svh - 2.5rem) / var(--high)), 3px);
+		@variant beside {
+			--px: min((100vw - 2.5rem) / 944, (100svh - 2.5rem) / 500, 3px);
+		}
+		--spacing: calc(4 * var(--px));
+		--text-xs: calc(12 * var(--px));
+		--text-sm: calc(14 * var(--px));
+		--text-base: calc(16 * var(--px));
+		--text-lg: calc(18 * var(--px));
+		--text-xl: calc(20 * var(--px));
+		--text-2xl: calc(24 * var(--px));
+		--text-9xl: calc(128 * var(--px));
+		max-width: calc(500 * var(--px));
+		font-size: var(--text-base);
+	}
+	margin-inline: auto;
+	@variant beside {
+		display: grid;
+		max-width: calc(944 * var(--px));
+		grid-template-columns: 500fr 420fr;
+		grid-template-rows: repeat(3, auto) 1fr;
+		align-items: start;
+		column-gap: calc(24 * var(--px));
+	}
+}
+/* The board of a game that `fits-window` */
+@utility fits-window-board {
+	@variant beside {
+		grid-area: 1 / 1 / -1;
+	}
 }
 
 @layer base {

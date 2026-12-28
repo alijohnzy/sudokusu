@@ -125,19 +125,19 @@ plays stands out.
 	.name,
 	.turn {
 		max-width: 100%;
-		font-size: 0.75rem;
+		font-size: 0.75em;
 	}
 	.now .name {
 		font-weight: 700;
 	}
 	.tag {
-		font-size: 0.625rem;
+		font-size: 0.625em;
 		font-weight: 600;
 		white-space: nowrap;
 	}
 	.bar {
 		position: absolute;
-		inset: auto 0.4rem 0.2rem;
+		inset: auto 0.4em 0.2em;
 		height: 4px;
 		overflow: hidden;
 		border-radius: 2px;
@@ -151,7 +151,7 @@ plays stands out.
 	}
 
 	/* How much fits depends on the number of players and on the screen */
-	@container (max-width: 4.75rem) {
+	@container (max-width: 4.75em) {
 		.player {
 			align-content: start;
 			padding-top: 1px;
@@ -160,21 +160,21 @@ plays stands out.
 			display: none;
 		}
 		.bar {
-			inset: auto 0.2rem 1px;
+			inset: auto 0.2em 1px;
 			height: 3px;
 		}
 		.face {
 			zoom: 0.86;
 		}
 		.turn {
-			font-size: 0.6875rem;
+			font-size: 0.6875em;
 		}
 	}
-	@container (min-width: 4.75rem) and (max-width: 8.5rem) {
+	@container (min-width: 4.75em) and (max-width: 8.5em) {
 		.player {
 			grid-template-columns: auto auto;
 			justify-content: center;
-			column-gap: 0.35rem;
+			column-gap: 0.35em;
 		}
 		.name,
 		.turn {
@@ -184,38 +184,38 @@ plays stands out.
 			grid-row: 2;
 		}
 		.turn {
-			min-height: 0.875rem;
+			min-height: 1.17em;
 		}
 		b {
-			font-size: 1.1rem;
+			font-size: 1.1em;
 		}
 	}
-	@container (min-width: 8.5rem) {
+	@container (min-width: 8.5em) {
 		.player {
 			grid-template-columns: auto minmax(0, 1fr) auto;
-			column-gap: 0.5rem;
+			column-gap: 0.5em;
 			justify-items: start;
-			padding: 0 0.6rem;
+			padding: 0 0.6em;
 		}
 		.face {
 			grid-row: 1 / 3;
 		}
 		.name {
-			font-size: 0.95rem;
+			font-size: 0.95em;
 		}
 		.turn {
 			grid-area: 2 / 2;
-			min-height: 1rem;
-			font-size: 0.875rem;
+			min-height: 1.15em;
+			font-size: 0.875em;
 		}
 		.score {
 			grid-area: 1 / 3 / 3;
 		}
 		b {
-			font-size: 1.25rem;
+			font-size: 1.25em;
 		}
 		.tag {
-			font-size: 0.75rem;
+			font-size: 0.75em;
 		}
 	}
 

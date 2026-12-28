@@ -12,12 +12,12 @@
 	const game = getSudokusuContent();
 </script>
 
-<div class="mb-4 flex justify-center {game.symbols ? 'gap-2 sm:gap-4' : 'gap-4'}">
+<div class="mb-4 flex justify-center {game.symbols ? 'gap-2 sm:gap-4' : 'gap-4'} beside:gap-2">
 	{#if game.remainingNumbers}
 		{#each game.remainingNumbers as [number, count] (number)}
 			<div class="flex flex-col items-center">
 				<span
-					class="grid h-7 place-items-center text-lg font-bold [--sign-size:1.4rem] {highlightedNumber ===
+					class="grid h-7 place-items-center text-lg font-bold [--sign-size:1.25em] {highlightedNumber ===
 					number
 						? 'bg-yellow-300 dark:bg-yellow-800'
 						: ''}"

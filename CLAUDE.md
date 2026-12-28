@@ -272,7 +272,7 @@ There are twelve routes for the game, all with `ssr = false`. Everything they sh
 - **Joining and creating need an account and a Nickname.** The player says once what they want (`utils/wish.svelte.ts`), and `WishWindow.svelte` asks for what is missing. The wish is in `sessionStorage`, so it survives the way to Google. Whoever says "Not now" or cancels at Google never joins later by accident.
 - **In a quick Match only those who are here play.** The waiting page says "I am here" every 10 seconds while it is in sight, and keeps the screen on. Browser tests use `testPlayers:goAway` in place of waiting for 25 seconds.
 - **Times come from the server** (`src/lib/serverTime.svelte.ts`), because the clock of a device can be wrong. So everyone sees 3, 2, 1 at the same moment.
-- **A whole Turn fits on the screen**, also with the bars of a browser: the board of a Match gets smaller on a `short:` screen. Count the height again when something above or below the board changes.
+- **A whole Turn fits on the screen**, also with the bars of a browser: the board of a Match gets smaller on a `short:` screen. Count the height again when something above or below the board changes, also `--high` in `RunningMatch.svelte`.
 - The colours of the players are `--player-0` to `--player-7` in `src/app.css`. They differ in brightness too, for players who are colour-blind, and every player also has two letters (`Face.svelte`).
 - **Nobody moves in the list of players** (`MatchPlayers.svelte`). The one who is looking is in front, all places are equally wide, and whoever plays has the frame. The order of a Round is only in "next" and in what a screen reader says.
 - **Simulated players**: `bun scripts/play-matches.ts` plays many Matches at once against `bun run backend`, with lost connections and deleted accounts. Run it after every change to the backend of Matches.
@@ -296,6 +296,12 @@ There are twelve routes for the game, all with `ssr = false`. Everything they sh
 - Every lesson has a small board of its own to try something on. That is a real `SudokuGame`, so it always works like the game does, but its clock never runs and nothing on it is saved or counted.
 - The player's own game waits until the window closes, and its first number appears after that.
 - When the game changes, look through `LESSONS`. Give the player something to do in a new lesson, and keep it as short as the others: the buttons stay in the same place.
+
+**A game grows with its window** (`fits-window` in `src/app.css`), and nobody has to scroll on a computer. Phones and windows without room for more keep the usual sizes.
+
+- `--px` is how much one pixel has grown. The spaces and text sizes of Tailwind follow it, so inside a game write `text-sm`, `gap-2` or `em`, and never `rem` or a fixed number of pixels for something that has to grow.
+- `--high` is how high everything is together with a board of 500 pixels. Count it again when something is added.
+- In a window that is wider than high (`beside:`), the keys and everything else are next to the board. The board has the class `fits-window-board` there.
 
 **Movement** follows the "Smooth" version agreed in issue #20.
 

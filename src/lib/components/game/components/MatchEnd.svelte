@@ -128,10 +128,10 @@ The end of a Match: who won, the final ranking, and the way to the next one.
 	.row {
 		display: flex;
 		width: 100%;
-		min-height: 2.75rem;
+		min-height: 2.75em;
 		align-items: center;
-		gap: 0.6rem;
-		padding: 0.25rem 0.6rem;
+		gap: 0.6em;
+		padding: 0.25em 0.6em;
 		border-radius: 0.6rem;
 		text-align: left;
 	}
