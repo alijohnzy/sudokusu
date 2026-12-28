@@ -12,6 +12,11 @@
 	// Every page shows the same games
 	const player = setPlayer();
 
+	// Until then, src/app.html watches whether everything arrives
+	$effect(() => {
+		if (!player.isLoading) dispatchEvent(new Event('game-started'));
+	});
+
 	$effect(() => {
 		if (account && !player.isLoading) return player.sync.follow(account);
 	});

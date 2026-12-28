@@ -55,6 +55,12 @@ sw.addEventListener('fetch', (event: FetchEvent) => {
 	// Everything else goes straight to the server
 });
 
+/** True when a page of the server did not get all its files. The saved one has them. */
+let areFilesMissing = false;
+sw.addEventListener('message', ({ data }: ExtendableMessageEvent) => {
+	if (data === 'files are missing') areFilesMissing = true;
+});
+
 const saved = (path: string) => caches.match(path, { cacheName: CACHE });
 
 async function openFile(request: Request, path: string): Promise<Response> {
@@ -65,6 +71,10 @@ async function openFile(request: Request, path: string): Promise<Response> {
 async function openPage(request: Request, path: string): Promise<Response> {
 	const page = await saved(PAGES.includes(path) ? path : START_PAGE);
 	if (!page) return fetch(request);
+	if (areFilesMissing) {
+		areFilesMissing = false;
+		return page;
+	}
 
 	const answer = fetch(request).then(
 		(response) => (response.status < 500 ? response : page),
