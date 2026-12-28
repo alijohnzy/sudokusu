@@ -137,7 +137,7 @@ The board of any game. It shows the cells that it gets and knows no rules.
 	aria-label="Board"
 	aria-activedescendant={selected ? `${uid}-${cellID(selected)}` : undefined}
 	tabindex="0"
-	class="relative mx-auto grid max-w-[500px] rounded-md border {isGuess
+	class="relative grid rounded-md border {isGuess
 		? 'border-green-500 dark:border-green-600'
 		: 'border-gray-500 dark:border-gray-600'}"
 	style:grid-template-columns={`repeat(${size}, minmax(0, 1fr))`}

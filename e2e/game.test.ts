@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import { cells, emptyCells, knowsTutorial, LINK, startGame, startLevel } from './player';
 
 test('clicking a cell focuses the grid and keeps keyboard input working', async ({ page }) => {
@@ -103,13 +103,44 @@ test.describe('with a finger', () => {
 test('no background shows between the cells', async ({ page }) => {
 	await page.goto('/');
 	await startGame(page, 9);
-	for (const width of [360, 375, 390, 393, 412]) {
-		await page.setViewportSize({ width, height: 844 });
+	const phones = [360, 375, 390, 393, 412].map((width) => ({ width, height: 844 }));
+	const computers = [
+		{ width: 1229, height: 1347 },
+		{ width: 1366, height: 653 }
+	];
+	for (const viewport of [...phones, ...computers]) {
+		await page.setViewportSize(viewport);
 		const gaps = await cells(page).evaluateAll((all) => {
 			const places = all.map((cell) => cell.getBoundingClientRect());
 			// The next row begins exactly where a cell ends. Browsers count in 1/64 of a pixel.
 			return places.slice(9).filter(({ top }, i) => top - places[i].bottom > 0.01).length;
 		});
-		expect(gaps, `${width} px wide`).toBe(0);
+		expect(gaps, `${viewport.width} px wide`).toBe(0);
+	}
+});
+
+test('the board and the keys grow with the window, and nobody has to scroll', async ({ page }) => {
+	await page.goto('/');
+	await startGame(page, 9);
+	const key = page.locator('[data-numpad="1"]');
+	const widthOf = async (part: Locator) => (await part.boundingBox())!.width;
+	for (const [width, height, board, isBeside] of [
+		[412, 860, 380, false],
+		[1229, 1347, 690, false],
+		[820, 1180, 600, false],
+		[1920, 950, 900, true],
+		[1280, 680, 630, true]
+	] as const) {
+		await page.setViewportSize({ width, height });
+		const name = `${width}×${height}`;
+		expect(await widthOf(page.getByRole('grid')), name).toBeGreaterThanOrEqual(board);
+		expect(await widthOf(key), name).toBeGreaterThan(board / 7);
+		const [grid, first] = [await page.getByRole('grid').boundingBox(), await key.boundingBox()];
+		expect(first!.x > grid!.x + grid!.width, name).toBe(isBeside);
+		const over = await page.evaluate(() => {
+			const { scrollWidth, scrollHeight } = document.documentElement;
+			return [scrollWidth - innerWidth, scrollHeight - innerHeight];
+		});
+		expect(Math.max(...over), name).toBeLessThanOrEqual(0);
 	}
 });

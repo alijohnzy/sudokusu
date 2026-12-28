@@ -43,7 +43,7 @@ What flies over the board after a move, and the light around it. Only to look at
 		const [x, y] = [column + 0.5, row ? row - 0.2 : 1.3].map((at) => (100 * at) / now.size);
 		// A name can be as wide as the board
 		const isLong = text.length > 'Combo +9'.length;
-		return `left: ${isLong ? '50%' : `clamp(3.2rem, ${x}%, 100% - 3.2rem)`}; top: ${y}%`;
+		return `left: ${isLong ? '50%' : `clamp(2.3em, ${x}%, 100% - 2.3em)`}; top: ${y}%`;
 	}
 </script>
 
@@ -69,7 +69,7 @@ What flies over the board after a move, and the light around it. Only to look at
 	.word {
 		position: absolute;
 		translate: -50% -50%;
-		font-size: 1.4rem;
+		font-size: 1.4em;
 		font-weight: 900;
 		line-height: 1;
 		white-space: nowrap;
@@ -82,7 +82,7 @@ What flies over the board after a move, and the light around it. Only to look at
 		-webkit-text-stroke-color: var(--color-gray-900);
 	}
 	.word.big {
-		font-size: min(2.6rem, 11vw);
+		font-size: min(2.6em, 11vw);
 		animation-duration: 1700ms;
 	}
 	.ring {

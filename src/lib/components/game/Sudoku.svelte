@@ -174,11 +174,38 @@ The board of the game that the page chose, with everything around it. `level` is
 	style:view-transition-name="game"
 >
 	<Weather symbols={game.symbols} isStill={game.isPaused && !celebration} />
-	<GameHeader />
+	<div class="fits-window [--high:943]">
+		<GameHeader />
+		<RemainingNumbers {highlightedNumber} />
+		<div class="relative fits-window-board">
+			<Heap symbols={game.symbols} onBoard={heapOn(cells)} />
+			<SudokuGrid
+				{size}
+				{cells}
+				symbols={game.symbols}
+				isPaused={game.isPaused}
+				isComplete={game.isPuzzleComplete()}
+				{isGuess}
+				{selectedCell}
+				{highlightedNumber}
+				{glow}
+				hint={game.hint}
+				onKeydown={handleKeydown}
+				onCellClick={handleCellClick}
+				onToggleGuess={toggleGuessMode}
+			/>
+		</div>
+		<NumberPad
+			symbols={game.symbols}
+			{size}
+			{isGuess}
+			{highlightedNumber}
+			{isNumberDisabled}
+			onNumberSelect={handleNumberSelect}
+			onToggleGuess={toggleGuessMode}
+		/>
+	</div>
 
-	<RemainingNumbers {highlightedNumber} />
-
-	<!-- Add a win message with reset option -->
 	{#if isWon && !celebration}
 		<WinModal
 			{size}
@@ -187,30 +214,7 @@ The board of the game that the page chose, with everything around it. `level` is
 			onReplay={level && (() => startOver(() => game.startLevel(level, !!game.removed)))}
 			onHome={() => travel('/')}
 		/>
-	{/if}
-
-	<!-- Sudoku grid -->
-	<div class="relative mx-auto max-w-[500px]">
-		<Heap symbols={game.symbols} onBoard={heapOn(cells)} />
-		<SudokuGrid
-			{size}
-			{cells}
-			symbols={game.symbols}
-			isPaused={game.isPaused}
-			isComplete={game.isPuzzleComplete()}
-			{isGuess}
-			{selectedCell}
-			{highlightedNumber}
-			{glow}
-			hint={game.hint}
-			onKeydown={handleKeydown}
-			onCellClick={handleCellClick}
-			onToggleGuess={toggleGuessMode}
-		/>
-	</div>
-
-	<!-- Pause Overlay -->
-	{#if learning}
+	{:else if learning}
 		<Tutorial onClose={closeTutorial} />
 	{:else if game.isPaused && !isWon}
 		<PauseModal
@@ -220,15 +224,4 @@ The board of the game that the page chose, with everything around it. `level` is
 			onLearn={() => (learning = 'again')}
 		/>
 	{/if}
-
-	<!-- Number pad -->
-	<NumberPad
-		symbols={game.symbols}
-		{size}
-		{isGuess}
-		{highlightedNumber}
-		{isNumberDisabled}
-		onNumberSelect={handleNumberSelect}
-		onToggleGuess={toggleGuessMode}
-	/>
 </div>

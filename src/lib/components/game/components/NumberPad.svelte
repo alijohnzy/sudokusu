@@ -33,11 +33,7 @@
 	const shape = $derived(left ? 'min-h-12 short:min-h-11' : 'aspect-square');
 </script>
 
-<div
-	class="mx-auto mt-4 grid max-w-[500px] grid-cols-5 gap-2 {left
-		? 'short:mt-2.5 short:gap-y-1.5'
-		: ''}"
->
+<div class="mt-4 grid grid-cols-5 gap-2 {left ? 'short:mt-2.5 short:gap-y-1.5' : ''}">
 	{#each Array.from({ length: size }, (_, i) => i + 1) as number (number)}
 		{@const letter = 'QWERT'[number - 5]}
 		{@const reading = readingOf(symbols, number)}
@@ -59,12 +55,12 @@
 				{@const count = left(number)}
 				<span
 					class="grid justify-items-center gap-0.5 leading-none {reading
-						? '[--sign-size:1.25rem]'
-						: '[--sign-size:1.5rem]'}"
+						? '[--sign-size:1em]'
+						: '[--sign-size:1.2em]'}"
 				>
 					<Sign {number} {symbols} />
-					{#if reading}<span class="text-[0.6875rem] font-medium">({reading})</span>{/if}
-					<span class="font-medium {reading ? 'text-[0.625rem] opacity-70' : 'text-xs'}">
+					{#if reading}<span class="text-[0.55em] font-medium">({reading})</span>{/if}
+					<span class="font-medium {reading ? 'text-[0.5em] opacity-70' : 'text-xs'}">
 						{count ? `${count} left` : 'done'}
 					</span>
 				</span>
@@ -77,14 +73,14 @@
 			{:else if symbols}
 				<span
 					class="grid justify-items-center {meaning
-						? 'gap-0.5 [--sign-size:1.6rem]'
-						: 'gap-1 [--sign-size:2rem]'}"
+						? 'gap-0.5 [--sign-size:1.28em]'
+						: 'gap-1 [--sign-size:1.6em]'}"
 				>
 					<Sign {number} {symbols} />
-					{#if reading}<span class="text-[0.6875rem] leading-none font-medium">
+					{#if reading}<span class="text-[0.55em] leading-none font-medium">
 							({reading})
 						</span>{/if}
-					{#if meaning}<span class="text-[0.6875rem] leading-none font-medium opacity-70">
+					{#if meaning}<span class="text-[0.55em] leading-none font-medium opacity-70">
 							{meaning}
 						</span>{/if}
 					{#if !isMobile}

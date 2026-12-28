@@ -160,13 +160,13 @@ A Match after its start: the players, the board that they share, and the keys.
 <svelte:window {onkeydown} onclickcapture={game.skip} />
 
 <div
-	class="isolate min-h-screen px-2.5 pt-1 pb-6 transition-colors duration-500 dark:text-white short:pb-2 {game.isMarking
+	class="isolate min-h-screen px-2.5 pt-1 pb-6 transition-colors duration-500 dark:text-white short:pb-2 beside:py-5 {game.isMarking
 		? 'bg-green-50 dark:bg-[#08130b]'
 		: 'bg-yellow-50 dark:bg-gray-900'}"
 	style:view-transition-name="game"
 >
 	<Weather symbols={settings.symbols} />
-	<main class="mx-auto max-w-[500px]">
+	<main class="fits-window [--high:862]">
 		<header class="flex items-center justify-between">
 			<button
 				class={corner}
@@ -189,7 +189,7 @@ A Match after its start: the players, the board that they share, and the keys.
 
 		<!-- Nobody has to scroll to the keys in every Turn. The rest of the page has a fixed height. -->
 		<div
-			class="relative mx-auto max-w-[clamp(300px,100svh-362px,500px)] short:max-w-[clamp(300px,100svh-324px,500px)] {game.tips.frame(
+			class="relative mx-auto w-full max-w-[max(300px,100svh-362px)] fits-window-board short:max-w-[max(300px,100svh-324px)] beside:max-w-none {game.tips.frame(
 				'board'
 			)}"
 		>
