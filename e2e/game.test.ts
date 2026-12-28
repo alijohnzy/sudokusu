@@ -84,6 +84,44 @@ test('the keys show the Pencil Marks of the selected cell', async ({ page }) => 
 	await expect.poll(noted).toEqual([]);
 });
 
+test('a keyboard goes on after a click on a key or a window, and shortcuts enter nothing', async ({
+	page
+}) => {
+	await knowsTutorial(page);
+	await page.goto(LINK);
+	await startLevel(page);
+	const cell = page.locator('[data-cell="4-1"]');
+	const pencil = page.getByRole('button', { name: 'Pencil Marks' });
+	const marks = cell.locator('.guess');
+
+	await cell.click();
+	for (const shortcut of ['Control+2', 'Control+c', 'Alt+4', 'Meta+1'])
+		await page.keyboard.press(shortcut);
+	await expect(cell).toHaveAttribute('data-empty');
+	await expect(page.getByText('Mistakes: 0')).toBeVisible();
+	await expect(pencil).toHaveAttribute('aria-pressed', 'false');
+
+	await pencil.click();
+	await page.keyboard.press('1');
+	await page.locator('[data-numpad="2"]').click();
+	await page.keyboard.press('4');
+	await expect(marks).toHaveText(['1', '2', '4']);
+
+	// The space bar pauses, and does not press the last key again
+	const paused = page.getByRole('dialog', { name: 'Game Paused' });
+	await page.keyboard.press(' ');
+	await expect(paused).toBeVisible();
+	await paused.getByRole('button', { name: 'Resume' }).click();
+	await expect(marks).toHaveText(['1', '2', '4']);
+	await page.keyboard.press('1');
+	await expect(marks).toHaveText(['2', '4']);
+
+	// Somebody without a mouse can still press a button
+	await page.getByRole('button', { name: 'Pause', exact: true }).focus();
+	await page.keyboard.press(' ');
+	await expect(paused).toBeVisible();
+});
+
 test.describe('with a finger', () => {
 	test.use({ hasTouch: true });
 

@@ -96,8 +96,14 @@ The board of the game that the page chose, with everything around it. `level` is
 		isGuess = !isGuess;
 	}
 
-	// Handle keyboard input
+	/** Wherever the last click was, because only the board needs a keyboard here */
 	function handleKeydown(event: KeyboardEvent) {
+		if (isWon || learning) return;
+		// A button that somebody went to with the keyboard
+		const isOnButton =
+			event.target instanceof Element && event.target.closest('button:not([data-cell])');
+		if (isOnButton && [' ', 'Enter'].includes(event.key)) return;
+
 		const handlers: KeyboardHandlers = {
 			onNumberSelect: handleNumberSelect,
 			onToggleGuess: toggleGuessMode,
@@ -168,7 +174,11 @@ The board of the game that the page chose, with everything around it. `level` is
 	}}
 />
 <!-- A tap or key skips the rest of the celebration -->
-<svelte:window onpointerdowncapture={endCelebration} onkeydowncapture={endCelebration} />
+<svelte:window
+	onkeydown={handleKeydown}
+	onpointerdowncapture={endCelebration}
+	onkeydowncapture={endCelebration}
+/>
 
 <div
 	class="isolate min-h-screen p-4 transition-colors duration-500 {isGuess
@@ -193,7 +203,6 @@ The board of the game that the page chose, with everything around it. `level` is
 				{highlightedNumber}
 				{glow}
 				hint={game.hint}
-				onKeydown={handleKeydown}
 				onCellClick={handleCellClick}
 				onToggleGuess={toggleGuessMode}
 			/>

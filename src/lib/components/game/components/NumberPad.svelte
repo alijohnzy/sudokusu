@@ -2,6 +2,7 @@
 	import type { Size } from '#lib/rules/board.ts';
 	import { meaningOf, nameOf, readingOf, type Symbols } from '#lib/rules/symbols.ts';
 	import { isMobile } from '../utils/isMobile.ts';
+	import { keepFocus } from '../utils/keepFocus.ts';
 	import Sign from './Sign.svelte';
 
 	let {
@@ -36,7 +37,10 @@
 	const shape = $derived(left ? 'min-h-12 short:min-h-11' : 'aspect-square');
 </script>
 
-<div class="mt-4 grid grid-cols-5 gap-2 {left ? 'short:mt-2.5 short:gap-y-1.5' : ''}">
+<div
+	{@attach keepFocus}
+	class="mt-4 grid grid-cols-5 gap-2 {left ? 'short:mt-2.5 short:gap-y-1.5' : ''}"
+>
 	{#each Array.from({ length: size }, (_, i) => i + 1) as number (number)}
 		{@const letter = 'QWERT'[number - 5]}
 		{@const reading = readingOf(symbols, number)}
